@@ -130,9 +130,9 @@ describe('HU-10 · El catálogo está traducido', () => {
       </QueryClientProvider>,
     );
 
-    // The form lays the whole catalog out as chips, so the names are on screen
-    // without opening a picker.
+    // The form shows the one it filled in; the rest are in the search it opens.
     expect(await screen.findByText('Groceries')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(/^Category: /));
     expect(screen.getByText('Eating out')).toBeTruthy();
     expect(screen.getByText('Gimnasio')).toBeTruthy();
     expect(screen.queryByText('Mercado')).toBeNull();

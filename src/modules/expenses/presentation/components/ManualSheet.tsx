@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
+import { CategoryPicker } from '@/modules/categories/presentation/components/CategoryPicker';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import type {
   MovementField,
@@ -22,17 +23,17 @@ import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStor
 import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
+import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import { useCaptureMemory } from '../hooks/useCaptureMemory';
 
 import {
   AmountInput,
-  ChipRow,
+  CategoryPill,
   DescriptionInput,
   EntryFooter,
   EntryPill,
   useCompactEntry,
-  type ChipItem,
 } from './EntryParts';
 
 /** Values the form opens with — how an agent draft lands here already filled in,
@@ -62,7 +63,7 @@ type Props = {
   rejectedField?: MovementField | null;
 };
 
-type Picker = 'source' | 'destination' | 'date' | null;
+type Picker = 'category' | 'source' | 'destination' | 'date' | null;
 
 /**
  * Who put a value there. Memory may only replace what nobody chose: a default,
@@ -83,7 +84,7 @@ type Form = {
   occurredOn: string;
   /** HU-13: a zero amount was refused on the tap, and the amount says so. */
   flagged: boolean;
-  /** The words memory answered for — shown under the chips while they apply. */
+  /** The words memory answered for — shown under the category while they apply. */
   remembered: string | null;
 };
 
@@ -91,7 +92,7 @@ type Category = { id: string; name: string; icon: string; flow: string };
 
 const TYPES: MovementType[] = ['expense', 'income', 'transfer'];
 
-/** The chip that leaves an income without a category (HU-14). */
+/** «Sin categoría»: an income left without one (HU-14). */
 const NO_CATEGORY = '__none__';
 
 /** `type:id` keeps a source option unique — two accounts may share a name. */
@@ -346,8 +347,9 @@ export function ManualSheet({
     }));
 
   const openPicker = (next: Picker) => {
-    // The pickers rise from the bottom, where the keyboard is.
-    Keyboard.dismiss();
+    // The pickers rise from the bottom, where the keyboard is. The category
+    // search is the exception: it wants the keyboard, so it is handed over.
+    if (next !== 'category') Keyboard.dismiss();
     setPicker(next);
   };
 
@@ -398,18 +400,21 @@ export function ManualSheet({
     });
   };
 
-  const chips: ChipItem[] =
-    type === 'transfer'
-      ? []
-      : [
-          ...(type === 'income'
-            ? [{ key: NO_CATEGORY, label: t('expenses.form.noCategory') }]
-            : []),
-          ...ordered.map((item) => ({ key: item.id, label: item.name, icon: item.icon })),
-        ];
+  const categoryLabel = category?.name ?? t('expenses.form.noCategory');
+  // What the search is filing, said at its top: «Para $25.000 · Almuerzo».
+  const words = form.description.trim();
+  const pickerContext =
+    amount > 0
+      ? words
+        ? t('categories.picker.context', {
+            amount: formatMoney(amount, currency),
+            description: words,
+          })
+        : t('categories.picker.contextAmount', { amount: formatMoney(amount, currency) })
+      : words || null;
 
-  // One line under the chips, always reserved, so nothing below it jumps when it
-  // fills. A refusal outranks the memory's note.
+  // One line under the category, always reserved, so nothing below it jumps when
+  // it fills. A refusal outranks the memory's note.
   const note = form.flagged
     ? { text: t('expenses.sheet.manualEntry.amountInvalid'), error: true }
     : errorMessage
@@ -501,6 +506,17 @@ export function ManualSheet({
       }
       overlays={
         <>
+          <CategoryPicker
+            visible={picker === 'category'}
+            flow={flow}
+            categories={ordered}
+            frequent={ranking}
+            value={categoryId}
+            allowNone={type === 'income'}
+            context={pickerContext}
+            onChange={(id) => pickCategory(id ?? NO_CATEGORY)}
+            onClose={() => setPicker(null)}
+          />
           <ChooseSheet
             visible={picker === 'source'}
             title={t(
@@ -566,14 +582,16 @@ export function ManualSheet({
           />
         </View>
 
-        {chips.length > 0 ? (
-          <View style={{ marginTop: compact ? 12 : 18 }}>
-            <ChipRow
-              items={chips}
-              selectedKey={
-                type === 'income' && categoryId === null ? NO_CATEGORY : categoryId
-              }
-              onSelect={pickCategory}
+        {type !== 'transfer' ? (
+          <View style={{ marginTop: compact ? 12 : 20, paddingHorizontal: 24 }}>
+            <CategoryPill
+              icon={category?.icon ?? 'tag'}
+              label={categoryLabel}
+              empty={category === undefined}
+              accessibilityLabel={t('expenses.form.categoryPill', {
+                name: categoryLabel,
+              })}
+              onPress={() => openPicker('category')}
             />
           </View>
         ) : null}

@@ -10,6 +10,7 @@ import {
   overridesFromMovement,
   prefillFromDraft,
 } from '@/modules/assistant/presentation/utils/draftForm';
+import { CategoryPicker } from '@/modules/categories/presentation/components/CategoryPicker';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import {
   InvalidMovementError,
@@ -26,6 +27,7 @@ import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStor
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
+import { useCaptureMemory } from '../hooks/useCaptureMemory';
 import { useQuickCapture, type ItemChange } from '../hooks/useQuickCapture';
 import {
   nextResultId,
@@ -94,6 +96,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
   const capture = useQuickCapture();
   const catalogs = useMovementCatalogs();
   const categories = useCategories();
+  const memory = useCaptureMemory();
   const accounts = useAccounts();
   const router = useRouter();
   const createMovement = useCreateMovement();
@@ -429,6 +432,11 @@ export function ExpenseSheet({ showFab = false }: Props) {
   });
 
   const pickedItem = items.find((item) => item.id === picker?.item) ?? null;
+  const pickedFlow = pickedItem?.type === 'income' ? 'income' : 'expense';
+  const pickedCategories = useMemo(
+    () => (categories.data ?? []).filter((category) => category.flow === pickedFlow),
+    [categories.data, pickedFlow],
+  );
   const correctingItem = items.find((item) => item.id === correcting) ?? null;
 
   // ── By hand ───────────────────────────────────────────────────────────
@@ -606,17 +614,26 @@ export function ExpenseSheet({ showFab = false }: Props) {
               }}
             />
 
-            <ChooseSheet
+            <CategoryPicker
               visible={picker?.field === 'category'}
-              title={t('expenses.sheet.manualEntry.category')}
-              options={(categories.data ?? [])
-                .filter(
-                  (category) => pickedItem === null || category.flow === pickedItem.type,
-                )
-                .map((category) => ({ value: category.id, label: category.name }))}
+              flow={pickedFlow}
+              categories={pickedCategories}
+              frequent={memory.categoryRanking(pickedFlow)}
               value={pickedItem?.categoryId ?? null}
-              onChange={(value: string) => {
-                if (pickedItem !== null && value !== pickedItem.categoryId) {
+              context={
+                pickedItem !== null
+                  ? t('categories.picker.context', {
+                      amount: formatMoney(pickedItem.amount, currency),
+                      description: pickedItem.description,
+                    })
+                  : null
+              }
+              onChange={(value) => {
+                if (
+                  value !== null &&
+                  pickedItem !== null &&
+                  value !== pickedItem.categoryId
+                ) {
                   change(
                     pickedItem,
                     'category',

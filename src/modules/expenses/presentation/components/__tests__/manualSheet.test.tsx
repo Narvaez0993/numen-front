@@ -21,8 +21,8 @@ import type { Movement } from '@/modules/movements/domain';
 
 import { ManualSheet, type ManualPrefill } from '../ManualSheet';
 
-// No history unless a test writes one: the chips keep the catalog's order and
-// nothing is recalled.
+// No history unless a test writes one: the categories keep the catalog's order
+// and nothing is recalled.
 let mockHistory: Movement[] = [];
 jest.mock('../../hooks/useCaptureMemory', () => {
   const { buildCaptureMemory } = jest.requireActual('../../utils/captureMemory');
@@ -84,6 +84,11 @@ jest.mock('@/modules/categories/presentation/hooks/useCategories', () => ({
   }),
 }));
 
+// Creating a category from the search is its own test's business.
+jest.mock('@/modules/categories/presentation/hooks/useCreateCategory', () => ({
+  useCreateCategory: () => ({ mutate: jest.fn(), isPending: false }),
+}));
+
 beforeAll(async () => {
   await i18n.changeLanguage('es');
   useCurrencyStore.setState({ currency: 'COP' });
@@ -128,9 +133,17 @@ const amountColor = () =>
 const typeAmount = (text: string) =>
   fireEvent.changeText(screen.getByLabelText('Monto'), text);
 
-/** A chip is the button around its name; `selected` is what lights it. */
-const chipSelected = (name: string) =>
-  screen.getByRole('button', { name }).props.accessibilityState?.selected === true;
+/** The category on the pill under the words — its label names it. */
+const pillShows = (name: string) =>
+  screen.queryByLabelText(`Categoría: ${name}. Toca para buscar otra`) !== null;
+
+const openSearch = () => fireEvent.press(screen.getByLabelText(/^Categoría: /));
+
+/** Opens the search from the pill and taps a category in it. */
+const chooseCategory = (name: string) => {
+  openSearch();
+  fireEvent.press(screen.getByRole('button', { name }));
+};
 
 describe('HU-13 · Monto inválido', () => {
   it('refuses to save a zero amount and marks the amount field', () => {
@@ -181,9 +194,9 @@ describe('HU-14 · La categoría de ingreso es opcional', () => {
       values: { description: 'Reembolso', amount: 80_000 },
     });
 
-    // The «Sin categoría» chip is the one lit, instead of a guessed «Salario».
-    expect(chipSelected('Sin categoría')).toBe(true);
-    expect(chipSelected('Salario')).toBe(false);
+    // The pill says «Sin categoría», instead of a guessed «Salario».
+    expect(pillShows('Sin categoría')).toBe(true);
+    expect(pillShows('Salario')).toBe(false);
     fireEvent.press(screen.getByText('Guardar ingreso'));
 
     expect(onSave).toHaveBeenCalledWith(
@@ -191,14 +204,15 @@ describe('HU-14 · La categoría de ingreso es opcional', () => {
     );
   });
 
-  it('offers a «Sin categoría» chip to undo a chosen one', () => {
+  it('offers «Sin categoría» in the search to undo a chosen one', () => {
     const { onSave } = mount({
       type: 'income',
       values: { description: 'Quincena', amount: 1_500_000, categoryId: 'salario' },
     });
-    expect(chipSelected('Salario')).toBe(true);
+    expect(pillShows('Salario')).toBe(true);
 
-    fireEvent.press(screen.getByText('Sin categoría'));
+    chooseCategory('Sin categoría');
+    expect(pillShows('Sin categoría')).toBe(true);
     fireEvent.press(screen.getByText('Guardar ingreso'));
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ categoryId: null }));
@@ -206,8 +220,10 @@ describe('HU-14 · La categoría de ingreso es opcional', () => {
 
   it('keeps preselecting a category for an expense', () => {
     mount({ values: { description: 'Bus', amount: 3_000 } });
-    expect(chipSelected('Transporte')).toBe(true);
-    expect(screen.queryByText('Sin categoría')).toBeNull();
+    expect(pillShows('Transporte')).toBe(true);
+
+    openSearch();
+    expect(screen.queryByRole('button', { name: 'Sin categoría' })).toBeNull();
   });
 });
 
@@ -260,7 +276,7 @@ describe('It remembers', () => {
       spent('Taxi', 'transporte', '2026-12-03'),
     ];
     const { onSave } = mount();
-    expect(chipSelected('Comida')).toBe(true);
+    expect(pillShows('Comida')).toBe(true);
 
     typeAmount('3000');
     fireEvent.press(screen.getByText('Guardar gasto'));
@@ -276,11 +292,11 @@ describe('It remembers', () => {
       spent('Almuerzo', 'comida', '2026-12-03'),
     ];
     mount();
-    expect(chipSelected('Transporte')).toBe(true);
+    expect(pillShows('Transporte')).toBe(true);
 
     fireEvent.changeText(screen.getByLabelText('En qué fue'), 'almuerzo');
 
-    expect(chipSelected('Comida')).toBe(true);
+    expect(pillShows('Comida')).toBe(true);
     expect(screen.getByText('Como la última vez que escribiste «almuerzo»')).toBeTruthy();
 
     // Words it has never seen: the note goes, the choice stays where it was.
@@ -292,9 +308,36 @@ describe('It remembers', () => {
     mockHistory = [spent('Taxi', 'transporte', '2026-12-01')];
     mount();
 
-    fireEvent.press(screen.getByText('Comida'));
+    chooseCategory('Comida');
     fireEvent.changeText(screen.getByLabelText('En qué fue'), 'Taxi');
 
-    expect(chipSelected('Comida')).toBe(true);
+    expect(pillShows('Comida')).toBe(true);
+  });
+});
+
+describe('Finding the category', () => {
+  it('is typed in the search, and «Elegir» takes the first match', () => {
+    const { onSave } = mount({ values: { description: 'Almuerzo', amount: 25_000 } });
+    expect(pillShows('Transporte')).toBe(true);
+
+    openSearch();
+    // The search says what it is filing.
+    expect(screen.getByText('Para $25.000 · Almuerzo')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Buscar categoría…'), 'com');
+    fireEvent(screen.getByLabelText('Buscar categoría…'), 'submitEditing');
+
+    expect(pillShows('Comida')).toBe(true);
+    fireEvent.press(screen.getByText('Guardar gasto'));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: 'comida' }),
+    );
+  });
+
+  it('lists only the categories of what is being written', () => {
+    mount();
+    openSearch();
+
+    expect(screen.getByRole('button', { name: 'Comida' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Salario' })).toBeNull();
   });
 });

@@ -292,6 +292,20 @@
       "salario": "Salary",
       "freelance": "Freelance",
       "otro_ingreso": "Other"
+    },
+    "picker": {
+      "none": "No category",
+      "back": "Back",
+      "clear": "Clear search",
+      "choose": "Choose",
+      "frequent": "Most used",
+      "all": "All",
+      "missing": "You don't have “{{name}}”",
+      "create": "Create “{{name}}”",
+      "createPrefix": "Create ",
+      "quoted": "“{{name}}”",
+      "context": "For {{amount}} · {{description}}",
+      "contextAmount": "For {{amount}}"
     }
   },
   "subscriptions": {
@@ -1468,7 +1482,8 @@
       "incomeFallback": "Income",
       "categoryLabel": "Category {{name}}",
       "sourceLabel": "Account: {{name}}",
-      "dateLabel": "Date: {{name}}"
+      "dateLabel": "Date: {{name}}",
+      "categoryPill": "Category: {{name}}. Tap to search for another"
     },
     "quick": {
       "fab": "Record an expense",

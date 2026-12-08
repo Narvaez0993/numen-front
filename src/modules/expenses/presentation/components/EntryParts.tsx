@@ -1,14 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -274,102 +266,85 @@ export function DescriptionInput({
   );
 }
 
-export type ChipItem = { key: string; label: string; icon?: string };
-
-type ChipRowProps = {
-  items: ChipItem[];
-  selectedKey: string | null;
-  onSelect: (key: string) => void;
-  /** Matches the sheet's own side padding, so the first chip lines up. */
-  inset?: number;
+type CategoryPillProps = {
+  icon: string;
+  label: string;
+  /** «Sin categoría»: drawn quieter, since nothing is filed yet. */
+  empty?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
 };
 
 /**
- * The categories, one tap each, in a row that scrolls sideways.
- *
- * Taps go through with the keyboard up (`always`): the amount stays focused while
- * a category is picked, and the save button above the keyboard is the next tap.
- * When something other than a tap picks a chip — the memory of last time — the
- * row scrolls it into view, because a selection off screen reads as none.
+ * The category, already filled in — by memory, or by what is used most — as one
+ * pill under the words. Tapping it opens the search instead of a row to scroll:
+ * with twenty categories, finding one is two letters, not five swipes.
  */
-export function ChipRow({ items, selectedKey, onSelect, inset = 20 }: ChipRowProps) {
+export function CategoryPill({
+  icon,
+  label,
+  empty = false,
+  onPress,
+  accessibilityLabel,
+}: CategoryPillProps) {
   const { theme } = useTheme();
-  const scroll = useRef<ScrollView>(null);
-  const frames = useRef<Record<string, { x: number; width: number }>>({});
-  const offset = useRef(0);
-  const viewport = useRef(0);
-
-  useEffect(() => {
-    if (selectedKey === null) return;
-    const frame = frames.current[selectedKey];
-    if (!frame || viewport.current === 0) return;
-    const start = offset.current;
-    const end = start + viewport.current;
-    if (frame.x >= start + inset && frame.x + frame.width <= end - inset) return;
-    scroll.current?.scrollTo({ x: Math.max(frame.x - inset, 0), animated: true });
-  }, [selectedKey, inset]);
+  const ink = empty ? theme.colors.textSecondary : theme.palette.acc2;
 
   return (
-    <ScrollView
-      ref={scroll}
-      horizontal
-      keyboardShouldPersistTaps="always"
-      showsHorizontalScrollIndicator={false}
-      onLayout={(event) => {
-        viewport.current = event.nativeEvent.layout.width;
-      }}
-      onScroll={(event) => {
-        offset.current = event.nativeEvent.contentOffset.x;
-      }}
-      scrollEventThrottle={32}
-      style={{ alignSelf: 'stretch', flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: inset }}
-    >
-      {items.map((item) => {
-        const selected = item.key === selectedKey;
-        const ink = selected ? theme.palette.acc2 : theme.colors.textSecondary;
-        return (
-          <Pressable
-            key={item.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => onSelect(item.key)}
-            onLayout={(event: LayoutChangeEvent) => {
-              const { x, width } = event.nativeEvent.layout;
-              frames.current[item.key] = { x, width };
-            }}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 7,
-              height: 40,
-              paddingLeft: item.icon ? 12 : 14,
-              paddingRight: 14,
-              borderRadius: 20,
-              borderWidth: 1,
-              borderColor: selected
-                ? withAlpha(theme.palette.acc, 0.45)
-                : theme.colors.borderSubtle,
-              backgroundColor: selected
-                ? withAlpha(theme.palette.acc, 0.16)
-                : theme.colors.bgSurface,
-              opacity: pressed ? 0.8 : 1,
-              transform: [{ scale: pressed ? 0.97 : 1 }],
-            })}
-          >
-            {item.icon ? (
-              <Icon name={item.icon} size={16} stroke={1.9} color={ink} />
-            ) : null}
-            <Text
-              color={ink}
-              style={{ fontSize: 13, fontWeight: selected ? '500' : '400' }}
-            >
-              {item.label}
-            </Text>
-          </Pressable>
-        );
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'center',
+        gap: 10,
+        height: 46,
+        maxWidth: 300,
+        paddingLeft: 7,
+        paddingRight: 16,
+        borderRadius: 23,
+        borderWidth: 1,
+        borderColor: empty
+          ? theme.colors.borderSubtle
+          : withAlpha(theme.palette.acc, 0.4),
+        backgroundColor: empty
+          ? theme.colors.bgFloat
+          : withAlpha(theme.palette.acc, 0.14),
+        opacity: pressed ? 0.8 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
-    </ScrollView>
+    >
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 16,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: empty
+            ? withAlpha(theme.colors.textPrimary, 0.06)
+            : withAlpha(theme.palette.acc, 0.22),
+        }}
+      >
+        <Icon name={icon} size={16} stroke={1.9} color={ink} />
+      </View>
+      <Text
+        numberOfLines={1}
+        color={empty ? theme.colors.textSecondary : theme.colors.textPrimary}
+        style={{ flexShrink: 1, fontSize: 15, fontWeight: '500' }}
+      >
+        {label}
+      </Text>
+      <Icon
+        name="chevron-down"
+        size={12}
+        stroke={2.4}
+        color={empty ? theme.colors.textTertiary : withAlpha(theme.palette.acc2, 0.8)}
+      />
+    </Pressable>
   );
 }
 
