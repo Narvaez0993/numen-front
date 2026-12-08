@@ -27,11 +27,7 @@ import { useUpdateMovement } from '@/modules/movements/presentation/hooks/useMov
 import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
 import { useBudgets } from '@/modules/budgets/presentation/hooks/useBudgets';
 import { useCapRows } from '@/modules/budgets/presentation/hooks/useCapRows';
-import {
-  capStatusLine,
-  monthPace,
-  touchedByAll,
-} from '@/modules/budgets/presentation/utils/caps';
+import { touchedByAll } from '@/modules/budgets/presentation/utils/caps';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
@@ -43,6 +39,7 @@ import {
   useExpenseSheetStore,
   type CaptureItem,
 } from '../stores/useExpenseSheetStore';
+import { pickResultAlert, type ResultAlert } from '../utils/resultAlert';
 
 import { CaptureFab } from './CaptureFab';
 import {
@@ -54,7 +51,7 @@ import {
 import { CorrectSheet } from './CorrectSheet';
 import { HoldOverlay } from './HoldOverlay';
 import { ManualSheet } from './ManualSheet';
-import { ResultCard, type ResultCap, type ResultCardModel } from './ResultCard';
+import { ResultCard, type ResultCardModel } from './ResultCard';
 
 /** Which inline picker a chip opened, and for which card. */
 type OpenPicker = { item: string; field: 'category' | 'source' | 'date' } | null;
@@ -196,19 +193,6 @@ export function ExpenseSheet({ showFab = false }: Props) {
     item.debtDraft?.kind === 'payment'
       ? t('assistant.debtDraft.paymentPill')
       : t(`assistant.debtDraft.direction.${item.debtDraft?.direction ?? 'incoming'}`);
-  const metaOf = (item: CaptureItem) =>
-    (item.kind === 'debt'
-      ? [debtLabel(item), sourceName(item.source)]
-      : [
-          categoryName(item.categoryId),
-          // From a pocket, the line names the pocket: «Comida fuera · Gastos del mes».
-          (item.pocketId ? catalogs.pocketNameById[item.pocketId] : undefined) ??
-            sourceName(item.source),
-          day(item.occurredOn),
-        ]
-    )
-      .filter((part): part is string => part !== null)
-      .join(' · ');
 
   const sameKind = (list: CaptureItem[]) => {
     const expenses = list.every(
@@ -221,12 +205,12 @@ export function ExpenseSheet({ showFab = false }: Props) {
     return { expenses, incomes, total };
   };
 
-  // «Contó en N topes»: read off the snapshot, which the save already invalidated, so
-  // the card shows the cap AFTER this expense and fills in a beat after «Deshacer»
-  // appears. Nothing matching leaves the card exactly as it was.
-  const touchedResultCaps = (own: CaptureItem[]): ResultCap[] => {
+  // The one cap worth a word after a save, read off the snapshot the save already
+  // invalidated — so it is the cap AFTER this expense, and it fills in a beat after
+  // «Deshacer» appears. Caps that are fine say nothing.
+  const resultAlert = (own: CaptureItem[]): ResultAlert | null => {
     const snapshot = budgetsSnapshot.data;
-    if (!snapshot) return [];
+    if (!snapshot) return null;
     const movements = own
       .filter((item) => item.kind === 'movement' && item.record !== null)
       .map((item) => ({
@@ -237,22 +221,11 @@ export function ExpenseSheet({ showFab = false }: Props) {
         occurredOn: item.occurredOn,
       }));
     const ids = new Set(touchedByAll(snapshot, movements).map((cap) => cap.id));
-    const pace = monthPace(snapshot);
-    return capRows
-      .filter((row) => ids.has(row.id))
-      .map((row) => {
-        const line = capStatusLine(row.status, 'short', i18n.language);
-        return {
-          id: row.id,
-          name: row.name,
-          kindLabel: t(`topes.kind.${row.kind}`),
-          left: formatMoney(row.remaining, currency),
-          used: row.used,
-          pace,
-          tone: row.status.tone,
-          line: t(line.key, line.vars),
-        };
-      });
+    return pickResultAlert(
+      capRows
+        .filter((row) => ids.has(row.id))
+        .map((row) => ({ name: row.name, tone: row.status.tone })),
+    );
   };
 
   const resultModel = ((): ResultCardModel | null => {
@@ -281,22 +254,21 @@ export function ExpenseSheet({ showFab = false }: Props) {
         meta: descriptions,
       };
     }
-    const caps = touchedResultCaps(own);
+    const alert = resultAlert(own);
     const only = own.length === 1 ? own[0] : undefined;
     if (only !== undefined) {
       return {
         phase: 'saved',
-        caps,
+        alert,
         title: only.description,
         amount: signed(only),
         income: only.incoming,
-        meta: metaOf(only),
       };
     }
     const { expenses, incomes, total } = sameKind(own);
     return {
       phase: 'saved',
-      caps,
+      alert,
       title: t(
         expenses
           ? 'expenses.quick.result.savedExpenses'
@@ -311,7 +283,6 @@ export function ExpenseSheet({ showFab = false }: Props) {
           ? `+${formatMoney(total, currency)}`
           : '',
       income: incomes,
-      meta: descriptions,
     };
   })();
 

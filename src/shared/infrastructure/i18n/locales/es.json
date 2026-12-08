@@ -1755,9 +1755,10 @@
       "fast_other": "{{count}} van rápido"
     },
     "result": {
-      "title_one": "Contó en {{count}} tope",
-      "title_other": "Contó en {{count}} topes",
-      "left": "te quedan"
+      "over": "{{name}} se pasó",
+      "fast": "{{name}} va rápido",
+      "more_one": "y {{count}} más",
+      "more_other": "y {{count}} más"
     }
   },
   "pockets": {

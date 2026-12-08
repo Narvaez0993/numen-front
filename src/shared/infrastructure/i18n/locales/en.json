@@ -1755,9 +1755,10 @@
       "fast_other": "{{count}} running fast"
     },
     "result": {
-      "title_one": "Counted in {{count}} cap",
-      "title_other": "Counted in {{count}} caps",
-      "left": "left"
+      "over": "{{name}} went over",
+      "fast": "{{name}} is running fast",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
     }
   },
   "pockets": {

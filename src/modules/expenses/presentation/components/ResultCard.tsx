@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PanResponder, Pressable, View } from 'react-native';
+import { PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -13,25 +13,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { toneColor } from '@/modules/budgets/presentation/components/capTone';
 import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
-import { CapBar } from '@/modules/budgets/presentation/components/CapBar';
-import { toneColor } from '@/modules/budgets/presentation/components/capTone';
-import type { CapTone } from '@/modules/budgets/presentation/utils/caps';
 
-/** One cap an expense counted in, already worded: the card only draws it. */
-export type ResultCap = {
-  id: string;
-  name: string;
-  kindLabel: string;
-  /** «$ 120.000» — what is left, negative once over. */
-  left: string;
-  used: number;
-  pace: number;
-  tone: CapTone;
-  line: string;
-};
+import type { ResultAlert } from '../utils/resultAlert';
 
 export type ResultCardModel =
   | { phase: 'thinking'; phrase: string }
@@ -40,22 +27,24 @@ export type ResultCardModel =
       title: string;
       amount: string;
       income: boolean;
-      meta: string;
-      /** The caps it counted in; empty or absent leaves the card as it was. */
-      caps?: ResultCap[];
+      /** A cap that needs attention after this save; none leaves it one line. */
+      alert?: ResultAlert | null;
     }
   | { phase: 'incomplete'; title: string; meta: string }
   | { phase: 'failed'; title: string; meta: string; action: string }
   | { phase: 'hint'; title: string };
 
-/** Long enough to read and reach «Deshacer»; short enough to stay out of the way. */
+/** Long enough to reach «Deshacer»; short enough to stay out of the way. */
 const LINGER_MS: Record<ResultCardModel['phase'], number | null> = {
   thinking: null,
-  saved: 5000,
+  saved: 4000,
   incomplete: 9000,
   failed: 8000,
   hint: 2800,
 };
+
+/** How far a sideways drag has to go before letting go throws the pill away. */
+const THROW_DISTANCE = 90;
 
 type Props = {
   /** Changes with every capture, so a timer armed for one never closes the next. */
@@ -68,67 +57,132 @@ type Props = {
 };
 
 /**
- * What became of a capture, floating over the tabs.
+ * What became of a capture: a pill over the tabs, just above the +.
  *
- * The capture never makes you wait on a screen: the words leave, this card says
- * «anotando…», and a beat later it says what was saved — with the one button
- * you might need, «Deshacer». A tap opens the list to correct it; a flick down
- * puts it away. It is a receipt, not a question.
+ * The capture never makes you wait on a screen: the words leave, this pill says
+ * «anotando…», and a beat later it says what was saved — with the one button you
+ * might need, «Deshacer». It is a receipt, not a report: a cap only gets a word
+ * when it went over or is running fast. A tap opens the list to correct it; a
+ * drag to either side (or a flick down) throws it away without waiting.
  */
 export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Props) {
   const { theme, mode } = useTheme();
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const dragX = useSharedValue(0);
   const dragY = useSharedValue(0);
+  const press = useSharedValue(1);
+  const tappable = model.phase !== 'thinking' && model.phase !== 'hint';
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
+  const openRef = useRef(onOpen);
+  openRef.current = onOpen;
+  const openableRef = useRef(tappable);
+  openableRef.current = tappable;
 
-  const hasCaps = model.phase === 'saved' && (model.caps?.length ?? 0) > 0;
   useEffect(() => {
-    const linger = hasCaps ? 8000 : LINGER_MS[model.phase];
+    const linger = LINGER_MS[model.phase];
     if (linger === null) return;
     const timer = setTimeout(() => dismissRef.current(), linger);
     return () => clearTimeout(timer);
-  }, [id, model.phase, hasCaps]);
+  }, [id, model.phase]);
 
-  const swipe = useMemo(
-    () =>
-      PanResponder.create({
-        // Capture: the card's own Pressable holds the touch, and a flick down
-        // has to win it from there.
-        onMoveShouldSetPanResponderCapture: (_, g) =>
-          g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-        onPanResponderMove: (_, g) => {
-          dragY.value = Math.max(g.dy, 0);
-        },
-        onPanResponderRelease: (_, g) => {
-          if (g.dy > 36 || g.vy > 0.6) {
-            dismissRef.current();
+  const swipe = useMemo(() => {
+    const dismiss = () => dismissRef.current();
+    const back = () => {
+      dragX.value = withSpring(0);
+      dragY.value = withSpring(0);
+    };
+    // The pill holds the touch from the start and decides when it lets go: barely
+    // moved is a tap, sideways or down throws it away. Distances come from the
+    // touch itself, not from the move events: a quick flick may send only a few.
+    let startX = 0;
+    let startY = 0;
+    let axis: 'x' | 'y' | null = null;
+    const follow = (dx: number, dy: number) => {
+      if (axis === null && Math.hypot(dx, dy) > 8) {
+        axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      }
+      if (axis === 'x') dragX.value = dx;
+      else if (axis === 'y') dragY.value = Math.max(dy, 0);
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      // «Deshacer» keeps its own taps; a drag that starts on it still moves the pill.
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 8 || g.dy > 8,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e, g) => {
+        startX = e.nativeEvent.pageX - g.dx;
+        startY = e.nativeEvent.pageY - g.dy;
+        axis = null;
+        press.value = withTiming(0.985, { duration: 90 });
+      },
+      onPanResponderMove: (e) => {
+        follow(e.nativeEvent.pageX - startX, e.nativeEvent.pageY - startY);
+      },
+      onPanResponderRelease: (e, g) => {
+        press.value = withTiming(1, { duration: 120 });
+        const dx = e.nativeEvent.pageX - startX;
+        const dy = e.nativeEvent.pageY - startY;
+        follow(dx, dy);
+        if (axis === null) {
+          if (openableRef.current) openRef.current();
+          return;
+        }
+        if (axis === 'x') {
+          if (Math.abs(dx) > THROW_DISTANCE || Math.abs(g.vx) > 0.5) {
+            const side = (Math.abs(dx) > 8 ? dx : g.vx) >= 0 ? 1 : -1;
+            dragX.value = withTiming(side * width, {
+              duration: 180,
+              easing: Easing.out(Easing.quad),
+            });
+            setTimeout(dismiss, 170);
             return;
           }
-          dragY.value = withSpring(0);
-        },
-        onPanResponderTerminate: () => {
-          dragY.value = withSpring(0);
-        },
-      }),
-    [dragY],
-  );
+          back();
+          return;
+        }
+        if (dy > 36 || g.vy > 0.6) {
+          dismiss();
+          return;
+        }
+        back();
+      },
+      onPanResponderTerminate: () => {
+        press.value = withTiming(1, { duration: 120 });
+        back();
+      },
+    });
+  }, [dragX, dragY, press, width]);
 
   const dragStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: dragY.value }],
-    opacity: 1 - Math.min(dragY.value / 120, 0.6),
+    transform: [{ translateX: dragX.value }, { translateY: dragY.value }],
+    opacity:
+      1 -
+      Math.min(Math.abs(dragX.value) / (width * 0.7), 0.85) -
+      Math.min(dragY.value / 120, 0.6),
   }));
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
 
+  const alert = model.phase === 'saved' ? (model.alert ?? null) : null;
+  const alertColor = alert ? toneColor(theme, alert.tone) : null;
   const border =
     model.phase === 'saved'
-      ? withAlpha(theme.colors.accentMint, 0.3)
+      ? alertColor
+        ? withAlpha(alertColor, 0.34)
+        : withAlpha(theme.colors.accentMint, 0.28)
       : model.phase === 'failed'
         ? withAlpha(theme.colors.accentCoral, 0.32)
         : model.phase === 'incomplete'
           ? withAlpha(theme.colors.accentAmber, 0.34)
           : withAlpha(theme.palette.acc, 0.26);
 
-  const tappable = model.phase !== 'thinking' && model.phase !== 'hint';
+  const nudge =
+    model.phase === 'failed'
+      ? theme.colors.accentCoral
+      : model.phase === 'incomplete'
+        ? theme.colors.accentAmber
+        : null;
 
   return (
     <Animated.View
@@ -140,166 +194,202 @@ export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Pro
         {...swipe.panHandlers}
         // The app's surfaces are translucent; this one floats over the Home list,
         // so it sits on the page colour and the list never shows through.
-        style={[{ borderRadius: 24, backgroundColor: theme.colors.bgBase }, dragStyle]}
+        style={[{ borderRadius: 29, backgroundColor: theme.colors.bgBase }, dragStyle]}
       >
-        <Pressable
+        <Animated.View
+          accessible
           accessibilityRole={tappable ? 'button' : undefined}
           accessibilityLiveRegion="polite"
-          disabled={!tappable}
-          onPress={onOpen}
-          style={({ pressed }) => ({
-            borderRadius: 24,
-            backgroundColor: theme.colors.bgElevated,
-            borderWidth: 1,
-            borderColor: border,
-            shadowColor: '#000',
-            shadowOpacity: mode === 'dark' ? 0.55 : 0.12,
-            shadowRadius: 22,
-            shadowOffset: { width: 0, height: 14 },
-            elevation: 10,
-            transform: [{ scale: pressed ? 0.985 : 1 }],
-          })}
-        >
-          <View
-            style={{
+          onAccessibilityTap={tappable ? onOpen : undefined}
+          onAccessibilityEscape={() => dismissRef.current()}
+          style={[
+            {
+              minHeight: 52,
+              borderRadius: 29,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 12,
-              minHeight: 62,
-              paddingVertical: 13,
-              paddingLeft: 16,
+              gap: 10,
+              paddingVertical: 8,
+              paddingLeft: 14,
               paddingRight: 6,
-            }}
-          >
-            {model.phase === 'thinking' ? (
-              <>
-                <Breathing />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
-                    {t('expenses.quick.result.thinking')}
-                  </Text>
-                  <Text numberOfLines={1} style={{ fontSize: 15, marginTop: 2 }}>
-                    «{model.phrase}»
-                  </Text>
-                </View>
-                <View style={{ width: 10 }} />
-              </>
-            ) : model.phase === 'hint' ? (
-              <>
-                <Icon
-                  name="microphone"
-                  size={17}
-                  stroke={1.9}
-                  color={theme.palette.acc2}
-                />
-                <Text
-                  color={theme.colors.textSecondary}
-                  style={{ flex: 1, fontSize: 13.5, lineHeight: 19, paddingRight: 10 }}
-                >
-                  {model.title}
+              backgroundColor: theme.colors.bgElevated,
+              borderWidth: 1,
+              borderColor: border,
+              shadowColor: '#000',
+              shadowOpacity: mode === 'dark' ? 0.55 : 0.12,
+              shadowRadius: 22,
+              shadowOffset: { width: 0, height: 14 },
+              elevation: 10,
+            },
+            pressStyle,
+          ]}
+        >
+          {model.phase === 'thinking' ? (
+            <>
+              <Breathing />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
+                  {t('expenses.quick.result.thinking')}
                 </Text>
-              </>
-            ) : (
-              <>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text numberOfLines={1} style={{ fontSize: 14.5, marginTop: 1 }}>
+                  «{model.phrase}»
+                </Text>
+              </View>
+              <View style={{ width: 8 }} />
+            </>
+          ) : model.phase === 'hint' ? (
+            <>
+              <Icon name="microphone" size={17} stroke={1.9} color={theme.palette.acc2} />
+              <Text
+                color={theme.colors.textSecondary}
+                style={{ flex: 1, fontSize: 13.5, lineHeight: 19, paddingRight: 8 }}
+              >
+                {model.title}
+              </Text>
+            </>
+          ) : (
+            <>
+              {model.phase === 'saved' ? (
+                <View
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: withAlpha(theme.colors.accentMint, 0.16),
+                  }}
+                >
+                  <Icon
+                    name="check"
+                    size={12}
+                    stroke={3}
+                    color={theme.colors.accentMint}
+                  />
+                </View>
+              ) : (
+                <View style={{ width: 22, height: 22, alignItems: 'center' }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      marginTop: 7,
+                      borderRadius: 4,
+                      backgroundColor: nudge ?? theme.colors.textTertiary,
+                    }}
+                  />
+                </View>
+              )}
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}>
+                  <Text
+                    numberOfLines={model.phase === 'failed' ? 2 : 1}
+                    style={{ flexShrink: 1, fontSize: 14.5, fontWeight: '500' }}
+                  >
+                    {model.title}
+                  </Text>
+                  {model.phase === 'saved' && model.amount ? (
                     <Text
-                      numberOfLines={model.phase === 'failed' ? 2 : 1}
-                      style={{ flex: 1, fontSize: 15, fontWeight: '500' }}
+                      tabular
+                      color={
+                        model.income ? theme.colors.accentMint : theme.colors.textPrimary
+                      }
+                      style={{ fontSize: 14.5, fontWeight: '500' }}
                     >
-                      {model.title}
+                      {model.amount}
                     </Text>
-                    {model.phase === 'saved' ? (
+                  ) : null}
+                </View>
+                {model.phase === 'saved' ? (
+                  alert && alertColor ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <View
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: alertColor,
+                        }}
+                      />
                       <Text
-                        tabular
-                        color={
-                          model.income
-                            ? theme.colors.accentMint
-                            : theme.colors.textPrimary
-                        }
-                        style={{ fontSize: 15, fontWeight: '500' }}
+                        numberOfLines={1}
+                        color={alertColor}
+                        style={{ flexShrink: 1, fontSize: 12.5 }}
                       >
-                        {model.amount}
+                        {t(`topes.result.${alert.tone}`, { name: alert.name })}
+                        {alert.more > 0
+                          ? ` · ${t('topes.result.more', { count: alert.more })}`
+                          : ''}
                       </Text>
-                    ) : null}
-                  </View>
+                    </View>
+                  ) : null
+                ) : (
                   <Text
                     numberOfLines={1}
                     color={theme.colors.textSecondary}
-                    style={{ fontSize: 12.5, marginTop: 3 }}
+                    style={{ fontSize: 12.5 }}
                   >
                     {model.meta}
                   </Text>
-                </View>
+                )}
+              </View>
 
+              <View
+                style={{
+                  width: 1,
+                  height: 26,
+                  backgroundColor: theme.colors.borderSubtle,
+                }}
+              />
+
+              {model.phase === 'saved' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onUndo}
+                  hitSlop={6}
+                  style={({ pressed }) => ({
+                    minHeight: 44,
+                    justifyContent: 'center',
+                    paddingHorizontal: 10,
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <Text
+                    color={theme.palette.acc2}
+                    style={{ fontSize: 13.5, fontWeight: '500' }}
+                  >
+                    {t('movements.actions.undo')}
+                  </Text>
+                </Pressable>
+              ) : (
                 <View
                   style={{
-                    width: 1,
-                    alignSelf: 'stretch',
-                    backgroundColor: theme.colors.borderSubtle,
+                    minHeight: 44,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: 10,
                   }}
-                />
-
-                {model.phase === 'saved' ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={onUndo}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                      minHeight: 44,
-                      justifyContent: 'center',
-                      paddingHorizontal: 10,
-                      opacity: pressed ? 0.6 : 1,
-                    })}
+                >
+                  <Text
+                    color={nudge ?? theme.colors.textSecondary}
+                    style={{ fontSize: 13.5, fontWeight: '500' }}
                   >
-                    <Text
-                      color={theme.palette.acc2}
-                      style={{ fontSize: 13, fontWeight: '500' }}
-                    >
-                      {t('movements.actions.undo')}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <View
-                    style={{
-                      minHeight: 44,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      paddingHorizontal: 10,
-                    }}
-                  >
-                    <Text
-                      color={
-                        model.phase === 'failed'
-                          ? theme.colors.accentCoral
-                          : theme.colors.accentAmber
-                      }
-                      style={{ fontSize: 13, fontWeight: '500' }}
-                    >
-                      {model.phase === 'failed'
-                        ? model.action
-                        : t('expenses.quick.result.complete')}
-                    </Text>
-                    <Icon
-                      name="chevron-right"
-                      size={13}
-                      stroke={2.2}
-                      color={
-                        model.phase === 'failed'
-                          ? theme.colors.accentCoral
-                          : theme.colors.accentAmber
-                      }
-                    />
-                  </View>
-                )}
-              </>
-            )}
-          </View>
-          {model.phase === 'saved' && model.caps && model.caps.length > 0 ? (
-            <CapsBlock caps={model.caps} />
-          ) : null}
-        </Pressable>
+                    {model.phase === 'failed'
+                      ? model.action
+                      : t('expenses.quick.result.complete')}
+                  </Text>
+                  <Icon
+                    name="chevron-right"
+                    size={13}
+                    stroke={2.2}
+                    color={nudge ?? theme.colors.textSecondary}
+                  />
+                </View>
+              )}
+            </>
+          )}
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );
@@ -330,9 +420,9 @@ function Breathing() {
     <Animated.View
       style={[
         {
-          width: 34,
-          height: 34,
-          borderRadius: 17,
+          width: 30,
+          height: 30,
+          borderRadius: 15,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: withAlpha(theme.palette.acc, 0.16),
@@ -340,68 +430,7 @@ function Breathing() {
         style,
       ]}
     >
-      <Icon name="sparkles" size={16} stroke={1.9} color={theme.palette.acc2} />
+      <Icon name="sparkles" size={15} stroke={1.9} color={theme.palette.acc2} />
     </Animated.View>
-  );
-}
-
-/** «CONTÓ EN 2 TOPES»: what the expense just did to each cap it counted in. */
-function CapsBlock({ caps }: { caps: ResultCap[] }) {
-  const { theme } = useTheme();
-  const { t } = useTranslation();
-  return (
-    <View
-      style={{
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.borderSubtle,
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 12,
-        gap: 10,
-      }}
-    >
-      <Text
-        color={theme.colors.textTertiary}
-        style={{ fontSize: 10.5, letterSpacing: 2 }}
-      >
-        {t('topes.result.title', { count: caps.length }).toUpperCase()}
-      </Text>
-      {caps.map((cap) => (
-        <View key={cap.id} style={{ gap: 5 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text
-              numberOfLines={1}
-              style={{ flex: 1, fontSize: 13.5, fontWeight: '500' }}
-            >
-              {cap.name}
-              <Text color={theme.colors.textTertiary} style={{ fontSize: 12 }}>
-                {` · ${cap.kindLabel}`}
-              </Text>
-            </Text>
-            <Text
-              tabular
-              color={
-                cap.tone === 'ok'
-                  ? theme.colors.textSecondary
-                  : toneColor(theme, cap.tone)
-              }
-              style={{ fontSize: 12.5 }}
-            >
-              {t('topes.result.left')} {cap.left}
-            </Text>
-          </View>
-          <CapBar used={cap.used} pace={cap.pace} tone={cap.tone} height={4} />
-          <Text
-            tabular
-            color={
-              cap.tone === 'ok' ? theme.colors.textTertiary : toneColor(theme, cap.tone)
-            }
-            style={{ fontSize: 11.5 }}
-          >
-            {cap.line}
-          </Text>
-        </View>
-      ))}
-    </View>
   );
 }
