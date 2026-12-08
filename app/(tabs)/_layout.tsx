@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useAgentFeed } from '@/modules/assistant/presentation/hooks/useAgentFeed';
+import { NewCapSheet } from '@/modules/budgets/presentation/components/NewCapSheet';
 import { ExpenseSheet } from '@/modules/expenses/presentation/components/ExpenseSheet';
 import { Icon } from '@/shared/presentation/components';
 import { GlassTabBar } from '@/shared/presentation/components/GlassTabBar';
@@ -89,6 +90,7 @@ export default function TabsLayout() {
       </Tabs>
       {/* The + is the capture's microphone, so it lives with the capture. */}
       <ExpenseSheet showFab={!hideFab} />
+      <NewCapSheet />
     </>
   );
 }

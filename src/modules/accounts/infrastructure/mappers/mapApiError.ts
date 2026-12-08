@@ -15,8 +15,8 @@ const BY_CODE: Record<string, () => Error> = {
   'accounts.card_limit_reached': () => new CreditCardLimitReachedError(),
   'accounts.not_found': () => new AccountNotFoundError(),
   'accounts.invalid': () => new InvalidAccountError(),
-  'accounts.pocket_over_free': () => new PocketOverFreeError(),
-  'accounts.pocket_over_balance': () => new PocketOverBalanceError(),
+  'accounts.pocket_exceeds_free': () => new PocketOverFreeError(),
+  'accounts.pocket_exceeds_balance': () => new PocketOverBalanceError(),
   'accounts.pocket_not_found': () => new PocketNotFoundError(),
 };
 

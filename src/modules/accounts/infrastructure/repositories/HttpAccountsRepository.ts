@@ -213,7 +213,8 @@ function toAccount(dto: AccountResponse): Account {
     balance: dto.balance,
     pockets: (dto.pockets ?? []).map((pocket) => toPocket(pocket, dto.id)),
     free:
-      dto.free ?? dto.balance - (dto.pockets ?? []).reduce((s, p) => s + p.balance, 0),
+      dto.free ??
+      dto.balance - (dto.pockets ?? []).reduce((s, p) => s + Math.max(0, p.balance), 0),
   };
 }
 
