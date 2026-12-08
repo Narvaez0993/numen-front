@@ -333,6 +333,21 @@ describe('Finding the category', () => {
     );
   });
 
+  it('hands the search what was typed while it was still opening', () => {
+    mount({ values: { description: 'Almuerzo', amount: 25_000 } });
+    openSearch();
+
+    // The words field still had the keyboard for a moment.
+    const words = screen.getByLabelText('En qué fue');
+    fireEvent(words, 'keyPress', { nativeEvent: { key: 'c' } });
+    fireEvent(words, 'keyPress', { nativeEvent: { key: 'o' } });
+
+    expect(screen.getByLabelText('Buscar categoría…').props.value).toBe('co');
+    // It refuses the letters itself, so they never show up there.
+    expect(words.props.maxLength).toBe('Almuerzo'.length);
+    expect(words.props.value).toBe('Almuerzo');
+  });
+
   it('lists only the categories of what is being written', () => {
     mount();
     openSearch();

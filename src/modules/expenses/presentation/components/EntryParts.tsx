@@ -226,6 +226,14 @@ type DescriptionInputProps = {
   inputRef?: RefObject<TextInput | null>;
   /** The keyboard's own return key. Without it, return only closes the keyboard. */
   onSubmit?: () => void;
+  /**
+   * Another field is about to take the keyboard: keep the text as it is, and
+   * hand each key to `onKeyPress` instead. Refused natively, so a fast typist
+   * never sees letters land here and vanish.
+   */
+  locked?: boolean;
+  /** Every key pressed, before the field decides to take it. */
+  onKeyPress?: (key: string) => void;
 };
 
 /** «¿En qué fue?» — one centred line, no box. */
@@ -235,6 +243,8 @@ export function DescriptionInput({
   autoFocus = false,
   inputRef,
   onSubmit,
+  locked = false,
+  onKeyPress,
 }: DescriptionInputProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -249,7 +259,8 @@ export function DescriptionInput({
       placeholderTextColor={theme.colors.textTertiary}
       selectionColor={theme.palette.acc}
       accessibilityLabel={t('expenses.form.descriptionLabel')}
-      maxLength={80}
+      maxLength={locked ? value.length : 80}
+      onKeyPress={onKeyPress ? (event) => onKeyPress(event.nativeEvent.key) : undefined}
       returnKeyType="done"
       onSubmitEditing={onSubmit}
       autoCapitalize="sentences"

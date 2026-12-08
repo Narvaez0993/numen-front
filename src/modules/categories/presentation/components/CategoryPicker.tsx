@@ -56,6 +56,11 @@ type Props = {
   context?: string | null;
   /** An income may go without a category (HU-14). */
   allowNone?: boolean;
+  /**
+   * Letters that reached the form's own field while this was still opening —
+   * that field keeps the keyboard for a moment. They are the start of the search.
+   */
+  typedAhead?: string;
 };
 
 type Row = { id: string; name: string; icon: string; start?: number; end?: number };
@@ -81,6 +86,7 @@ export function CategoryPicker({
   onClosed,
   context,
   allowNone = false,
+  typedAhead = '',
 }: Props) {
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
@@ -91,9 +97,17 @@ export function CategoryPicker({
 
   // Every opening starts empty — the sheet stays mounted between them.
   const [openedFor, setOpenedFor] = useState(visible);
+  const [taken, setTaken] = useState(0);
   if (visible !== openedFor) {
     setOpenedFor(visible);
-    if (visible) setQuery('');
+    if (visible) {
+      setQuery('');
+      setTaken(0);
+    }
+  }
+  if (visible && typedAhead.length > taken) {
+    setQuery((current) => current + typedAhead.slice(taken));
+    setTaken(typedAhead.length);
   }
 
   // `autoFocus` alone is not always honoured by a Modal still sliding in.
@@ -211,6 +225,8 @@ export function CategoryPicker({
     >
       <View
         onLayout={lift.onLayout}
+        // Leaving, it is no longer a list: a tap on its way out picked a row.
+        pointerEvents={visible ? 'auto' : 'none'}
         style={{ flex: 1, paddingBottom: lift.paddingBottom }}
       >
         <View

@@ -183,6 +183,10 @@ export function ManualSheet({
     flagged: rejectedField === 'amount',
   }));
   const [picker, setPicker] = useState<Picker>(null);
+  const searching = picker === 'category';
+  // What was typed here after the category search was asked for, before its
+  // field had the keyboard — handed over to it instead of landing here.
+  const [typedAhead, setTypedAhead] = useState('');
   const amountRef = useRef<TextInput>(null);
   const descriptionRef = useRef<TextInput>(null);
 
@@ -328,14 +332,25 @@ export function ManualSheet({
     return next;
   };
 
-  const changeDescription = (description: string) =>
+  const changeDescription = (description: string) => {
+    // The search has the next letters, not this field.
+    if (searching) return;
     setForm((f) => recall({ ...f, description }, description, f.type));
+  };
+
+  // A key that reached the words while the search was still opening: the search
+  // is where the person is already looking, so that is where it goes.
+  const keyWhileSearching = (key: string) => {
+    if (searching && key.length === 1) setTypedAhead((typed) => typed + key);
+  };
 
   const changeType = (next: MovementType) =>
     setForm((f) => recall({ ...f, type: next }, f.description, next));
 
-  const changeDigits = (digits: string) =>
+  const changeDigits = (digits: string) => {
+    if (searching) return;
     setForm((f) => ({ ...f, digits, flagged: false }));
+  };
 
   const pickCategory = (key: string) =>
     setForm((f) => ({
@@ -350,6 +365,7 @@ export function ManualSheet({
     // The pickers rise from the bottom, where the keyboard is. The category
     // search is the exception: it wants the keyboard, so it is handed over.
     if (next !== 'category') Keyboard.dismiss();
+    else setTypedAhead('');
     setPicker(next);
   };
 
@@ -371,7 +387,7 @@ export function ManualSheet({
   const ready = sourceKey !== null && (!needsDestination || destinationKey !== null);
 
   const handleSave = () => {
-    if (!ready || saving || sourceKey === null) return;
+    if (!ready || saving || sourceKey === null || searching) return;
     if (amount <= 0) {
       setForm((f) => ({ ...f, flagged: true }));
       amountRef.current?.focus();
@@ -514,6 +530,7 @@ export function ManualSheet({
             value={categoryId}
             allowNone={type === 'income'}
             context={pickerContext}
+            typedAhead={typedAhead}
             onChange={(id) => pickCategory(id ?? NO_CATEGORY)}
             onClose={() => setPicker(null)}
           />
@@ -577,6 +594,8 @@ export function ManualSheet({
             value={form.description}
             onChangeText={changeDescription}
             inputRef={descriptionRef}
+            locked={searching}
+            onKeyPress={keyWhileSearching}
             // «Listo» on the keyboard saves, like sending a message.
             onSubmit={ready ? handleSave : undefined}
           />
