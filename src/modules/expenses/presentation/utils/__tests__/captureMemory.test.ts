@@ -39,6 +39,7 @@ function movement(
     categoryId,
     occurredOn,
     capturedVia: 'manual',
+    pocketId: null,
     subscriptionId: null,
   };
 }

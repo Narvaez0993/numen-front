@@ -265,6 +265,7 @@ const spent = (
   categoryId,
   occurredOn,
   capturedVia: 'manual',
+  pocketId: null,
   subscriptionId: null,
 });
 

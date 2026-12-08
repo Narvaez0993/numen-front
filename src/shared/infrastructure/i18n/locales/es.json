@@ -852,7 +852,7 @@
   "tabs": {
     "home": "Inicio",
     "movements": "Movimientos",
-    "budgets": "Presupuestos",
+    "budgets": "Topes",
     "assistant": "Asistente"
   },
   "placeholder": {
@@ -970,7 +970,8 @@
       "accountsCount_other": "{{count}} cuentas",
       "cardsCount_one": "{{count}} tarjeta",
       "cardsCount_other": "{{count}} tarjetas",
-      "owedToMe": "{{amount}} a tu favor"
+      "owedToMe": "{{amount}} a tu favor",
+      "and": "y"
     },
     "autoCharges": {
       "title": "Se cobran solos",
@@ -1613,5 +1614,197 @@
       "MXN": "Peso mexicano"
     }
   },
-  "comingSoon": {}
+  "comingSoon": {},
+  "topes": {
+    "title": "Topes",
+    "subtitle_one": "{{month}} · queda {{count}} día",
+    "subtitle_other": "{{month}} · quedan {{count}} días",
+    "add": "Nuevo tope",
+    "loadError": "No pudimos cargar tus topes.",
+    "retry": "Reintentar",
+    "tabs": {
+      "label": "Tipo de tope",
+      "category": "Categorías",
+      "pocket": "Bolsillos",
+      "account": "Cuentas"
+    },
+    "summary": {
+      "over_one": "{{count}} se pasó",
+      "over_other": "{{count}} se pasaron",
+      "fast_one": "{{count}} va rápido",
+      "fast_other": "{{count}} van rápido",
+      "ok": "{{count}} bien",
+      "pocketsLeft": "Te quedan",
+      "pocketsOf": "de {{total}} que pusiste"
+    },
+    "columns": {
+      "category": "Categoría",
+      "pocket": "Bolsillo",
+      "account": "Cuenta",
+      "left": "Te quedan"
+    },
+    "of": "de {{amount}}",
+    "legend": "El color es lo que queda adentro; la rayita, lo que debería quedar hoy.",
+    "status": {
+      "over": "Te pasaste por {{amount}}",
+      "fastLong": "A este ritmo se acaba el {{date}}",
+      "fastShort": "se acaba el {{date}}",
+      "fits": "te alcanza",
+      "empty": "Sin gastos aún",
+      "used": "{{pct}}% usado",
+      "good": "Vas bien: te alcanza para el mes"
+    },
+    "kind": {
+      "category": "categoría",
+      "pocket": "bolsillo",
+      "account": "cuenta"
+    },
+    "empty": {
+      "category": "Ponle tope a una categoría y Deshka te avisa cómo vas.",
+      "pocket": "Ponle tope a un bolsillo para saber cuánto te queda de lo que pusiste.",
+      "account": "Ponle tope a una cuenta y mira todo lo que sale de ella.",
+      "cta": "Crear tope"
+    },
+    "detail": {
+      "back": "Volver",
+      "change": "Cambiar tope",
+      "subCategory": "Categoría · en todas tus cuentas",
+      "subPocket": "Bolsillo · en {{account}}",
+      "subAccount": "Cuenta · todo lo que sale de ella",
+      "left": "Te quedan",
+      "of": "de {{amount}}",
+      "used": "{{pct}}% usado",
+      "pace": "hoy deberías ir en {{pct}}%",
+      "runsOut": "Se acaba el",
+      "fits": "Te alcanza",
+      "fitsSub": "a este ritmo, llegas a fin de mes",
+      "overValue": "Te pasaste",
+      "overSub": "por {{amount}}",
+      "daysBefore_one": "a este ritmo, {{count}} día antes",
+      "daysBefore_other": "a este ritmo, {{count}} días antes",
+      "forIt": "Para que alcance",
+      "perDay": "{{amount}} al día",
+      "perDaySub": "hasta el {{day}} de {{month}}",
+      "noPerDay": "—",
+      "noPerDaySub": "ya no queda nada por repartir",
+      "counted_one": "Lo que contó · {{count}} gasto",
+      "counted_other": "Lo que contó · {{count}} gastos",
+      "seeAll": "Ver todos",
+      "none": "Aún no hay gastos este mes.",
+      "remove": "Quitar este tope",
+      "removeAsk": "¿Quitar este tope? Tus gastos no se tocan.",
+      "removeYes": "Quitar",
+      "removeNo": "Cancelar",
+      "gone": "Este tope ya no existe.",
+      "today": "Hoy"
+    },
+    "edit": {
+      "title": "Cambiar tope",
+      "label": "Cuánto al mes",
+      "save": "Guardar tope",
+      "failed": "No pudimos guardar el tope."
+    },
+    "new": {
+      "title": "¿Qué quieres vigilar?",
+      "hint": "Pones cuánto al mes y Deshka te avisa cómo vas.",
+      "close": "Cerrar",
+      "back": "Atrás",
+      "category": "Una categoría",
+      "categorySub": "{{name}}, de cualquier cuenta",
+      "categorySubPlain": "Lo que gastas en algo, de cualquier cuenta",
+      "pocket": "Un bolsillo",
+      "pocketSub": "{{name}}: lo que le pusiste",
+      "pocketSubPlain": "Lo que le pusiste a un bolsillo",
+      "account": "Una cuenta",
+      "accountSub": "{{name}}: todo lo que sale de ella",
+      "accountSubPlain": "Todo lo que sale de una cuenta",
+      "stepCategory": "Nuevo tope · Categoría",
+      "stepPocket": "Nuevo tope · Bolsillo",
+      "stepAccount": "Nuevo tope · Cuenta",
+      "whichCategory": "¿Cuál categoría?",
+      "whichPocket": "¿Cuál bolsillo?",
+      "whichAccount": "¿Cuál cuenta?",
+      "search": "Buscar",
+      "mostSpent": "Lo que más gastaste en {{month}}",
+      "categories": "Categorías",
+      "spentLast": "Gastaste {{amount}}",
+      "pocketHas": "Tienes {{amount}}",
+      "accountHas": "Tienes {{amount}}",
+      "hasCap": "Ya tiene tope",
+      "noPockets": "Aún no tienes bolsillos. Crea uno desde una cuenta.",
+      "noAccounts": "Aún no tienes cuentas.",
+      "howMuch": "¿Cuánto al mes?",
+      "useLast": "En {{month}} gastaste {{amount}} · Usar",
+      "usePocket": "Le pusiste {{amount}} · Usar",
+      "today": "Hoy llevas {{amount}}",
+      "wouldLeave": "te quedarían {{amount}}",
+      "fast": "Vas rápido: a este ritmo se acaba el {{date}}",
+      "over": "Ya te pasaste por {{amount}}",
+      "create": "Crear tope",
+      "failed": "No pudimos crear el tope.",
+      "limit": "Con Free puedes tener 2 topes. Hazte Plus para tener los que quieras.",
+      "exists": "Ya tienes un tope para eso: tócalo para cambiarlo."
+    },
+    "home": {
+      "title": "Topes",
+      "none": "Pon un tope",
+      "calm": "Todo en orden",
+      "overOne": "{{name}} se pasó",
+      "overMany": "{{count}} se pasaron",
+      "fast_one": "{{count}} va rápido",
+      "fast_other": "{{count}} van rápido"
+    },
+    "result": {
+      "title_one": "Contó en {{count}} tope",
+      "title_other": "Contó en {{count}} topes",
+      "left": "te quedan"
+    }
+  },
+  "pockets": {
+    "account": "Cuenta",
+    "sameAsBank": "Lo mismo que ves en el banco",
+    "split": "Así está partida",
+    "pocket": "Bolsillo",
+    "pocketGave": "Bolsillo · le pusiste {{amount}}",
+    "free": "Libre",
+    "freeSub": "Lo que no está en un bolsillo",
+    "create": "Crear bolsillo",
+    "move": "Pasar plata",
+    "notFound": "Esta cuenta ya no existe.",
+    "new": {
+      "title": "Nuevo bolsillo",
+      "name": "Nombre",
+      "placeholder": "Gastos del mes",
+      "within": "Dentro de",
+      "help": "Sale de lo libre: te quedan {{free}} libres. En el banco no se mueve nada.",
+      "over": "Solo tienes {{free}} libres.",
+      "create": "Crear bolsillo",
+      "failed": "No pudimos crear el bolsillo."
+    },
+    "pass": {
+      "title": "Pasar plata",
+      "pick": "Elige un bolsillo",
+      "toPocket": "Al bolsillo",
+      "toFree": "De vuelta a libre",
+      "helpIn": "Sale de lo libre: tienes {{free}}. En el banco no se mueve nada.",
+      "helpOut": "Vuelve a lo libre: el bolsillo tiene {{balance}}. En el banco no se mueve nada.",
+      "overIn": "Solo tienes {{free}} libres.",
+      "overOut": "El bolsillo solo tiene {{balance}}.",
+      "go": "Pasar",
+      "failed": "No pudimos pasar la plata.",
+      "noPockets": "Aún no hay bolsillos en esta cuenta.",
+      "remove": "Quitar bolsillo",
+      "removeConfirm": "Su saldo vuelve a ser libre"
+    },
+    "from": {
+      "title": "¿De dónde sale?",
+      "pocket": "Bolsillo",
+      "withoutPocket": "Sin bolsillo",
+      "withoutPockets": "Sin bolsillos",
+      "info": "Gastar de un bolsillo también baja la cuenta. Si no eliges bolsillo, sale de lo libre.",
+      "cards": "Tarjetas",
+      "cardSub": "Tarjeta de crédito",
+      "pillFree": "{{account}}"
+    }
+  }
 }

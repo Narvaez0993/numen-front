@@ -852,7 +852,7 @@
   "tabs": {
     "home": "Home",
     "movements": "Movements",
-    "budgets": "Budgets",
+    "budgets": "Caps",
     "assistant": "Assistant"
   },
   "placeholder": {
@@ -970,7 +970,8 @@
       "accountsCount_other": "{{count}} accounts",
       "cardsCount_one": "{{count}} card",
       "cardsCount_other": "{{count}} cards",
-      "owedToMe": "{{amount}} owed to you"
+      "owedToMe": "{{amount}} owed to you",
+      "and": "and"
     },
     "autoCharges": {
       "title": "They charge themselves",
@@ -1613,5 +1614,197 @@
       "MXN": "Mexican peso"
     }
   },
-  "comingSoon": {}
+  "comingSoon": {},
+  "topes": {
+    "title": "Caps",
+    "subtitle_one": "{{month}} · {{count}} day left",
+    "subtitle_other": "{{month}} · {{count}} days left",
+    "add": "New cap",
+    "loadError": "We couldn't load your caps.",
+    "retry": "Retry",
+    "tabs": {
+      "label": "Cap type",
+      "category": "Categories",
+      "pocket": "Pockets",
+      "account": "Accounts"
+    },
+    "summary": {
+      "over_one": "{{count}} went over",
+      "over_other": "{{count}} went over",
+      "fast_one": "{{count}} running fast",
+      "fast_other": "{{count}} running fast",
+      "ok": "{{count}} fine",
+      "pocketsLeft": "You have",
+      "pocketsOf": "left of {{total}} you put in"
+    },
+    "columns": {
+      "category": "Category",
+      "pocket": "Pocket",
+      "account": "Account",
+      "left": "Left"
+    },
+    "of": "of {{amount}}",
+    "legend": "The color is what's left inside; the tick is what should be left today.",
+    "status": {
+      "over": "Over by {{amount}}",
+      "fastLong": "At this pace it runs out on {{date}}",
+      "fastShort": "runs out {{date}}",
+      "fits": "on track",
+      "empty": "Nothing spent yet",
+      "used": "{{pct}}% used",
+      "good": "You're fine: it lasts the month"
+    },
+    "kind": {
+      "category": "category",
+      "pocket": "pocket",
+      "account": "account"
+    },
+    "empty": {
+      "category": "Cap a category and Deshka tells you how you're doing.",
+      "pocket": "Cap a pocket to see how much of what you put in is left.",
+      "account": "Cap an account to see everything that leaves it.",
+      "cta": "Create cap"
+    },
+    "detail": {
+      "back": "Back",
+      "change": "Change cap",
+      "subCategory": "Category · across all your accounts",
+      "subPocket": "Pocket · in {{account}}",
+      "subAccount": "Account · everything that leaves it",
+      "left": "Left",
+      "of": "of {{amount}}",
+      "used": "{{pct}}% used",
+      "pace": "today you should be at {{pct}}%",
+      "runsOut": "Runs out on",
+      "fits": "On track",
+      "fitsSub": "at this pace you make it to month end",
+      "overValue": "Over the cap",
+      "overSub": "by {{amount}}",
+      "daysBefore_one": "at this pace, {{count}} day early",
+      "daysBefore_other": "at this pace, {{count}} days early",
+      "forIt": "To make it last",
+      "perDay": "{{amount}} a day",
+      "perDaySub": "until {{month}} {{day}}",
+      "noPerDay": "—",
+      "noPerDaySub": "nothing left to spread",
+      "counted_one": "What counted · {{count}} expense",
+      "counted_other": "What counted · {{count}} expenses",
+      "seeAll": "See all",
+      "none": "No expenses yet this month.",
+      "remove": "Remove this cap",
+      "removeAsk": "Remove this cap? Your expenses stay as they are.",
+      "removeYes": "Remove",
+      "removeNo": "Cancel",
+      "gone": "This cap no longer exists.",
+      "today": "Today"
+    },
+    "edit": {
+      "title": "Change cap",
+      "label": "Per month",
+      "save": "Save cap",
+      "failed": "We couldn't save the cap."
+    },
+    "new": {
+      "title": "What do you want to watch?",
+      "hint": "Set how much per month and Deshka tells you how you're doing.",
+      "close": "Close",
+      "back": "Back",
+      "category": "A category",
+      "categorySub": "{{name}}, from any account",
+      "categorySubPlain": "What you spend on something, from any account",
+      "pocket": "A pocket",
+      "pocketSub": "{{name}}: what you put in it",
+      "pocketSubPlain": "What you put in a pocket",
+      "account": "An account",
+      "accountSub": "{{name}}: everything that leaves it",
+      "accountSubPlain": "Everything that leaves an account",
+      "stepCategory": "New cap · Category",
+      "stepPocket": "New cap · Pocket",
+      "stepAccount": "New cap · Account",
+      "whichCategory": "Which category?",
+      "whichPocket": "Which pocket?",
+      "whichAccount": "Which account?",
+      "search": "Search",
+      "mostSpent": "What you spent most on in {{month}}",
+      "categories": "Categories",
+      "spentLast": "You spent {{amount}}",
+      "pocketHas": "You have {{amount}}",
+      "accountHas": "You have {{amount}}",
+      "hasCap": "Already capped",
+      "noPockets": "You have no pockets yet. Create one from an account.",
+      "noAccounts": "You have no accounts yet.",
+      "howMuch": "How much per month?",
+      "useLast": "In {{month}} you spent {{amount}} · Use",
+      "usePocket": "You put in {{amount}} · Use",
+      "today": "So far {{amount}}",
+      "wouldLeave": "you'd have {{amount}} left",
+      "fast": "Running fast: at this pace it runs out on {{date}}",
+      "over": "You're already over by {{amount}}",
+      "create": "Create cap",
+      "failed": "We couldn't create the cap.",
+      "limit": "Free allows 2 caps. Go Plus for as many as you like.",
+      "exists": "You already have a cap for that: tap it to change it."
+    },
+    "home": {
+      "title": "Caps",
+      "none": "Set a cap",
+      "calm": "All good",
+      "overOne": "{{name}} went over",
+      "overMany": "{{count}} went over",
+      "fast_one": "{{count}} running fast",
+      "fast_other": "{{count}} running fast"
+    },
+    "result": {
+      "title_one": "Counted in {{count}} cap",
+      "title_other": "Counted in {{count}} caps",
+      "left": "left"
+    }
+  },
+  "pockets": {
+    "account": "Account",
+    "sameAsBank": "Same as what you see at the bank",
+    "split": "How it's split",
+    "pocket": "Pocket",
+    "pocketGave": "Pocket · you put in {{amount}}",
+    "free": "Free",
+    "freeSub": "What isn't in a pocket",
+    "create": "Create pocket",
+    "move": "Move money",
+    "notFound": "This account no longer exists.",
+    "new": {
+      "title": "New pocket",
+      "name": "Name",
+      "placeholder": "Monthly spending",
+      "within": "Inside",
+      "help": "Comes from what's free: you have {{free}} free. Nothing moves at the bank.",
+      "over": "You only have {{free}} free.",
+      "create": "Create pocket",
+      "failed": "We couldn't create the pocket."
+    },
+    "pass": {
+      "title": "Move money",
+      "pick": "Pick a pocket",
+      "toPocket": "Into the pocket",
+      "toFree": "Back to free",
+      "helpIn": "Comes from what's free: you have {{free}}. Nothing moves at the bank.",
+      "helpOut": "Goes back to free: the pocket has {{balance}}. Nothing moves at the bank.",
+      "overIn": "You only have {{free}} free.",
+      "overOut": "The pocket only has {{balance}}.",
+      "go": "Move",
+      "failed": "We couldn't move the money.",
+      "noPockets": "This account has no pockets yet.",
+      "remove": "Remove pocket",
+      "removeConfirm": "Its balance becomes free again"
+    },
+    "from": {
+      "title": "Where from?",
+      "pocket": "Pocket",
+      "withoutPocket": "No pocket",
+      "withoutPockets": "No pockets",
+      "info": "Spending from a pocket also lowers the account. If you pick no pocket, it comes from what's free.",
+      "cards": "Cards",
+      "cardSub": "Credit card",
+      "pillFree": "{{account}}"
+    }
+  }
 }
