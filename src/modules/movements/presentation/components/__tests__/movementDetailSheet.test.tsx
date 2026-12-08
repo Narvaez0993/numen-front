@@ -42,6 +42,7 @@ const INCOME: Movement = {
   categoryId: null,
   occurredOn: '2026-11-10',
   capturedVia: 'manual',
+  pocketId: null,
   subscriptionId: null,
 };
 
