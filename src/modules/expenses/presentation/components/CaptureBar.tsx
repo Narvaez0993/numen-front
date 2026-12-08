@@ -1,8 +1,9 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
-import { useEffect } from 'react';
 import Animated, {
   Easing,
+  FadeIn,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -14,54 +15,52 @@ import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 
-/** The bundle draws nine bars. Their resting heights are its own, kept verbatim
- *  so an idle mic looks like the design rather than a flat line. */
-const BAR_RESTS = [0.36, 0.72, 1, 0.54, 0.88, 0.4, 0.66, 0.3, 0.58];
+import { formatElapsed } from './HoldOverlay';
+import { VoiceWave } from './VoiceWave';
 
-/** The bundle's `orbBreath`: scale 1 → 1.045 → 1. Its one idle motion, reused
- *  here for the one moment the app is working and cannot say how long for. */
+/** The bundle's `orbBreath`: its one idle motion, for the wait it cannot time. */
 const BREATH_MS = 1400;
 
 type Props = {
   /** What has been typed so far. Empty means the round button is a microphone. */
   text: string;
   onChangeText: (next: string) => void;
+  placeholder: string;
+  /** Raise the keyboard when the field appears — the screen opened to type. */
+  autoFocus?: boolean;
   recording: boolean;
-  /** 0..1 input volume — moves the bars while recording. */
+  /** 0..1 input volume — moves the wave while recording. */
   level: number;
   /** Seconds elapsed, shown next to the wave. */
   elapsed: number;
   busy: boolean;
-  onSend: () => void;
+  /** The keyboard passes the field's text; the button sends what state holds. */
+  onSend: (typed?: string) => void;
   onStartRecording: () => void;
-  onStopRecording: () => void;
+  /** «Listo»: the words are complete. */
+  onDone: () => void;
   onCancelRecording: () => void;
 };
 
 /**
- * The bar the whole capture screen stands on.
+ * The bar the capture stands on, like a chat's: type, or tap the mic and talk.
  *
- * Speaking and typing are not two screens here — they are two states of one
- * control, and the round button on the right is the switch: a microphone while
- * the field is empty, an arrow the moment there is something to send. That is
- * the design's answer to "which way do I capture?", and it is a better one than
- * a menu, because the answer is whatever your thumb already did.
- *
- * While recording, the bar becomes the recorder: cancel, the wave, the clock,
- * and send. The wave is driven by real input volume, so it is the proof that the
- * mic is open — a looping animation would say the same thing whether or not
- * anything was being heard.
+ * While recording it becomes the recorder — cancel, the wave, the clock, and
+ * «Listo». Listo is a word and not an arrow on purpose: it is the one tap that
+ * saves, and it should say so.
  */
 export function CaptureBar({
   text,
   onChangeText,
+  placeholder,
+  autoFocus = false,
   recording,
   level,
   elapsed,
   busy,
   onSend,
   onStartRecording,
-  onStopRecording,
+  onDone,
   onCancelRecording,
 }: Props) {
   const { theme } = useTheme();
@@ -70,15 +69,17 @@ export function CaptureBar({
 
   if (recording) {
     return (
-      <View
+      <Animated.View
+        entering={FadeIn.duration(160)}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
+          minHeight: 62,
           paddingVertical: 9,
-          paddingLeft: 12,
+          paddingLeft: 6,
           paddingRight: 9,
-          borderRadius: 26,
+          borderRadius: 31,
           backgroundColor: theme.colors.bgFloat,
           borderWidth: 1,
           borderColor: withAlpha(theme.palette.acc, 0.3),
@@ -86,12 +87,12 @@ export function CaptureBar({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('common.cancel')}
+          accessibilityLabel={t('expenses.quick.cancelAndType')}
           onPress={onCancelRecording}
           style={({ pressed }) => ({
-            width: 42,
-            height: 42,
-            borderRadius: 21,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed ? 0.6 : 1,
@@ -100,19 +101,7 @@ export function CaptureBar({
           <Icon name="x" size={17} stroke={2} color={theme.colors.textTertiary} />
         </Pressable>
 
-        <View
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 3,
-            height: 26,
-          }}
-        >
-          {BAR_RESTS.map((rest, index) => (
-            <WaveBar key={index} rest={rest} level={level} index={index} />
-          ))}
-        </View>
+        <VoiceWave level={level} />
 
         <Text tabular color={theme.colors.textSecondary} style={{ fontSize: 13 }}>
           {formatElapsed(elapsed)}
@@ -120,21 +109,25 @@ export function CaptureBar({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('expenses.capture.send')}
-          onPress={onStopRecording}
+          onPress={onDone}
           style={({ pressed }) => ({
-            width: 42,
-            height: 42,
-            borderRadius: 21,
+            flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'center',
+            gap: 6,
+            height: 44,
+            paddingHorizontal: 18,
+            borderRadius: 22,
             backgroundColor: theme.palette.acc,
             opacity: pressed ? 0.85 : 1,
+            transform: [{ scale: pressed ? 0.97 : 1 }],
           })}
         >
-          <Icon name="arrow-up" size={19} stroke={2} color="#FFFFFF" />
+          <Icon name="check" size={16} stroke={2.2} color="#14101F" />
+          <Text color="#14101F" style={{ fontSize: 14, fontWeight: '600' }}>
+            {t('expenses.quick.done')}
+          </Text>
         </Pressable>
-      </View>
+      </Animated.View>
     );
   }
 
@@ -145,9 +138,9 @@ export function CaptureBar({
         alignItems: 'flex-end',
         gap: 9,
         paddingVertical: 9,
-        paddingLeft: 16,
+        paddingLeft: 18,
         paddingRight: 9,
-        borderRadius: 26,
+        borderRadius: 30,
         backgroundColor: theme.colors.bgFloat,
         borderWidth: 1,
         borderColor: theme.colors.borderSubtle,
@@ -156,18 +149,22 @@ export function CaptureBar({
       <TextInput
         value={text}
         onChangeText={onChangeText}
-        placeholder={t('expenses.capture.placeholder')}
+        placeholder={placeholder}
         placeholderTextColor={theme.colors.textTertiary}
+        autoFocus={autoFocus}
         multiline
+        submitBehavior="submit"
+        returnKeyType="send"
+        enablesReturnKeyAutomatically
         editable={!busy}
-        onSubmitEditing={typed ? onSend : undefined}
+        onSubmitEditing={typed ? (event) => onSend(event.nativeEvent.text) : undefined}
         style={{
           flex: 1,
           minHeight: 42,
           maxHeight: 110,
           paddingTop: 11,
           paddingBottom: 11,
-          fontSize: 15,
+          fontSize: 16,
           lineHeight: 21,
           color: theme.colors.textPrimary,
           fontFamily: 'Geist_400Regular',
@@ -175,9 +172,8 @@ export function CaptureBar({
       />
 
       {busy ? (
-        // The button does not grey out and wait — it breathes. Something the
-        // eye can see moving is the difference between "working" and "stuck",
-        // and this is the app's own idle motion rather than a borrowed spinner.
+        // Not a greyed-out button: it breathes. Something moving is the
+        // difference between «working» and «stuck».
         <Breathing>
           <View
             style={{
@@ -198,19 +194,20 @@ export function CaptureBar({
           accessibilityLabel={
             typed ? t('expenses.capture.send') : t('expenses.voice.mic')
           }
-          onPress={typed ? onSend : onStartRecording}
+          onPress={typed ? () => onSend() : onStartRecording}
           style={({ pressed }) => ({
             width: 42,
             height: 42,
             borderRadius: 21,
             alignItems: 'center',
             justifyContent: 'center',
-            // Filled once there is something to send: the accent marks the action
-            // that commits, and an empty field has nothing to commit.
+            // Filled once there is something to send: the accent marks the
+            // action that commits, and an empty field has nothing to commit.
             backgroundColor: typed
               ? theme.palette.acc
               : withAlpha(theme.palette.acc, 0.18),
             opacity: pressed ? 0.85 : 1,
+            transform: [{ scale: pressed ? 0.94 : 1 }],
           })}
         >
           <Icon
@@ -225,7 +222,6 @@ export function CaptureBar({
   );
 }
 
-/** `orbBreath`, as a wrapper. */
 function Breathing({ children }: { children: React.ReactNode }) {
   const scale = useSharedValue(1);
 
@@ -243,40 +239,4 @@ function Breathing({ children }: { children: React.ReactNode }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return <Animated.View style={style}>{children}</Animated.View>;
-}
-
-/** One bar of the wave. Its resting height is the design's; the voice pushes it
- *  up from there, so silence still looks like the mockup. */
-function WaveBar({ rest, level, index }: { rest: number; level: number; index: number }) {
-  const { theme } = useTheme();
-  const height = useSharedValue(rest);
-
-  // Neighbouring bars must not move as one block — offsetting each by its
-  // position turns a single volume reading into something that looks like sound
-  // travelling across the bar.
-  const swing = 0.35 + 0.65 * Math.abs(Math.sin(index * 1.7));
-  height.value = withTiming(Math.min(rest + level * swing, 1), { duration: 110 });
-
-  const style = useAnimatedStyle(() => ({
-    height: `${height.value * 100}%`,
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        {
-          flex: 1,
-          borderRadius: 2,
-          backgroundColor: withAlpha(theme.palette.acc, 0.55 + rest * 0.35),
-        },
-        style,
-      ]}
-    />
-  );
-}
-
-function formatElapsed(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
 }

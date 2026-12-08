@@ -1,21 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { CurrencyCode } from '@/shared/domain';
 import {
-  AmountSheet,
   Icon,
-  SheetFieldRow,
   SheetHeaderButton,
+  SheetShell,
   Text,
 } from '@/shared/presentation/components';
+import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 
+import {
+  AmountInput,
+  DescriptionInput,
+  EntryFooter,
+  useCompactEntry,
+} from './EntryParts';
+
 type Props = {
   visible: boolean;
-  /** Digits, not a number — the same string the keypad appends to. */
+  /** Digits, not a number — the string the amount field types into. */
   digits: string;
   description: string;
   currency?: CurrencyCode;
@@ -32,6 +39,10 @@ type Props = {
  * A sheet rather than a screen because it is a step inside a capture, not a
  * departure from it: the cards stay visible behind the scrim, so the thing being
  * fixed keeps its place in the list of three.
+ *
+ * It is the manual sheet's first two lines and nothing else — the amount on the
+ * phone's own keyboard, the words under it, Listo riding on the keyboard — so
+ * fixing a number the agent misheard is: tap, type, Listo.
  *
  * "Quitar" sits in the header next to the title, which looks unbalanced until
  * you notice what it prevents: without it, deleting something the agent got
@@ -51,34 +62,33 @@ export function CorrectSheet({
 }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const compact = useCompactEntry();
+  const lift = useKeyboardInset();
   const [draftDigits, setDraftDigits] = useState(digits);
   const [draftDescription, setDraftDescription] = useState(description);
-  const [editingName, setEditingName] = useState(false);
+  const descriptionRef = useRef<TextInput>(null);
 
-  // The sheet stays mounted between cards; each opening has to start from the
-  // card it was opened for, not from whatever the last one left behind.
-  useEffect(() => {
+  // The sheet stays mounted between cards; each opening starts from the card it
+  // was opened for. Done while rendering, so the first frame is already that card.
+  const [openedFor, setOpenedFor] = useState(visible);
+  if (visible !== openedFor) {
+    setOpenedFor(visible);
     if (visible) {
       setDraftDigits(digits);
       setDraftDescription(description);
-      setEditingName(false);
     }
-  }, [visible, digits, description]);
+  }
+
+  const done = () =>
+    onDone({ digits: draftDigits, description: draftDescription.trim() });
 
   return (
-    <AmountSheet
+    <SheetShell
       visible={visible}
       onClose={onClose}
-      size="correct"
-      digits={draftDigits}
-      onDigits={setDraftDigits}
-      currency={currency}
-      sign={sign}
-      amountColor={income ? theme.colors.accentMint : theme.colors.textPrimary}
-      primaryLabel={t('common.done')}
-      onPrimary={() =>
-        onDone({ digits: draftDigits, description: draftDescription.trim() })
-      }
+      fitContent
+      paddingBottom={lift.paddingBottom}
+      onLayout={lift.onLayout}
       header={
         <>
           <SheetHeaderButton icon="x" label={t('common.close')} onPress={onClose} />
@@ -110,33 +120,39 @@ export function CorrectSheet({
         </>
       }
     >
-      <SheetFieldRow
-        label={t('expenses.correct.what')}
-        onPress={() => setEditingName(true)}
+      <View
+        style={{
+          paddingTop: compact ? 10 : 22,
+          paddingBottom: compact ? 10 : 16,
+          gap: 2,
+        }}
       >
-        {editingName ? (
-          <TextInput
+        <View style={{ paddingHorizontal: 12 }}>
+          <AmountInput
+            digits={draftDigits}
+            onChangeDigits={setDraftDigits}
+            currency={currency}
+            sign={sign}
+            color={income ? theme.colors.accentMint : undefined}
+            autoFocus
+            onSubmit={() => descriptionRef.current?.focus()}
+          />
+        </View>
+        <View style={{ paddingHorizontal: 24 }}>
+          <DescriptionInput
             value={draftDescription}
             onChangeText={setDraftDescription}
-            autoFocus
-            onBlur={() => setEditingName(false)}
-            style={{
-              flex: 1,
-              textAlign: 'right',
-              fontSize: 13.5,
-              color: theme.colors.textPrimary,
-              fontFamily: 'Geist_400Regular',
-              padding: 0,
-            }}
+            inputRef={descriptionRef}
+            onSubmit={done}
           />
-        ) : (
-          <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', fontSize: 13.5 }}>
-            {draftDescription}
-          </Text>
-        )}
-        {/* A pencil, not a chevron: this row types rather than picks. */}
-        <Icon name="pencil" size={14} stroke={1.9} color={theme.colors.textTertiary} />
-      </SheetFieldRow>
-    </AmountSheet>
+        </View>
+      </View>
+
+      <EntryFooter
+        primaryLabel={t('common.done')}
+        onPrimary={done}
+        raised={lift.raised}
+      />
+    </SheetShell>
   );
 }

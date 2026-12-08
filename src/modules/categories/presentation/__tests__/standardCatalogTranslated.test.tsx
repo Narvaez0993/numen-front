@@ -130,11 +130,9 @@ describe('HU-10 · El catálogo está traducido', () => {
       </QueryClientProvider>,
     );
 
-    // The first expense category is preselected once the catalog arrives.
+    // The form lays the whole catalog out as chips, so the names are on screen
+    // without opening a picker.
     expect(await screen.findByText('Groceries')).toBeTruthy();
-    fireEvent.press(screen.getByText('Category'));
-
-    expect(screen.getAllByText('Groceries').length).toBeGreaterThan(1);
     expect(screen.getByText('Eating out')).toBeTruthy();
     expect(screen.getByText('Gimnasio')).toBeTruthy();
     expect(screen.queryByText('Mercado')).toBeNull();

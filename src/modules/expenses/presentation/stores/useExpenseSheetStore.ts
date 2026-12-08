@@ -5,126 +5,170 @@ import type {
   DebtDraft,
   MovementDraft,
 } from '@/modules/assistant/domain/types/Assistant';
-import type { MovementType } from '@/modules/movements/domain';
+import type { MovementType, SourceRef } from '@/modules/movements/domain';
 
-export type SheetFlow =
-  | 'entry'
-  | 'recording'
-  | 'processing'
-  | 'writing'
-  | 'photo'
-  | 'manual'
-  | 'confirm';
+/** What the capture screen is showing. `manual` is the form, a sheet of its own. */
+export type SheetFlow = 'entry' | 'recording' | 'processing' | 'manual' | 'review';
 
-export type SheetMethod = 'voice' | 'text' | 'photo';
+/**
+ * One thing a capture understood, as its card shows it.
+ *
+ * `record` is what makes it real: set, the movement (or debt) exists and every
+ * change made from the card is an edit of it; `null`, it is still a draft that
+ * could not be saved on its own — `problem` says why — and waits for a tap.
+ */
+export type CaptureItem = {
+  /** The draft's id — stable for the life of the card. */
+  id: string;
+  /** Which capture it came from: the result card undoes only its own. */
+  captureId: number;
+  kind: 'movement' | 'debt';
+  movementDraft: MovementDraft | null;
+  debtDraft: DebtDraft | null;
+  type: MovementType;
+  /** A debt the user is owed, or an income: drawn in the money-in colour. */
+  incoming: boolean;
+  description: string;
+  amount: number;
+  categoryId: string | null;
+  source: SourceRef | null;
+  occurredOn: string;
+  record: CapturedRecord | null;
+  problem: string | null;
+  /** «Cambiado de Café a Comida fuera» — the proof that a tap on a chip took. */
+  note: string | null;
+  /** Landed in a list the user was already reading. */
+  fresh: boolean;
+};
+
+/**
+ * The card that floats over the tabs once a capture has left the screen.
+ *
+ * Capturing does not wait for the agent: the screen goes away the moment the
+ * words are in, and this card says what became of them — first that they are
+ * being read, then what was saved, or what is missing.
+ */
+export type CaptureResult =
+  | { id: number; phase: 'thinking'; phrase: string }
+  | { id: number; phase: 'saved' }
+  | { id: number; phase: 'incomplete' }
+  | {
+      id: number;
+      phase: 'failed';
+      phrase: string;
+      message: string;
+      /** Where a tap on the card takes the user to fix it. */
+      next: 'retype' | 'manual';
+    }
+  /** A nudge that is not a failure: «mantén presionado mientras hablas». */
+  | { id: number; phase: 'hint'; message: string };
 
 type State = {
   open: boolean;
   flow: SheetFlow;
-  /** Which tab the manual form opens on — "registra un ingreso" should land on
-   * the income form, not on an expense the user has to switch. */
+  /** The screen opens with the microphone already on — tapping the orb means
+   *  «I am about to say something», so asking for a second tap was a toll. */
+  autoListen: boolean;
+  /** Which tab the manual form opens on. */
   initialType: MovementType;
-  method: SheetMethod;
-  /** What the mic heard — the «Dijiste "…"» echo of the confirm state. */
-  transcript: string | null;
-  /** Everything one capture staged, waiting for a yes. A list because a single
-   * breath can hold several expenses; each card settles on its own and leaves
-   * the queue, and the sheet closes when the last one does. */
-  drafts: MovementDraft[];
-  /** Debts from the same capture. A separate queue because lending is not
-   * spending: its card asks for a person, not a category. */
-  debtDrafts: DebtDraft[];
-  /** The single draft the manual form is editing — a different job from the
-   * queue above: saving the form confirms THIS draft through its overrides. */
+  /** What was said or typed, quoted over the cards. */
+  phrase: string | null;
+  /** Words handed back to the bar when a capture could not be understood. */
+  retype: string | null;
+  items: CaptureItem[];
+  /** The single agent draft the manual form is editing (from the chat). */
   editing: MovementDraft | null;
-  /** The agent's one short question when a capture was ambiguous. */
-  clarification: string | null;
-  /** An honest one-liner for the manual form (e.g. the AI quota ran out). */
+  /** An honest one-liner over the cards or on the form (quota ran out…). */
   notice: string | null;
-  /** Ids from the most recent parse, when it ADDED to a list that already had
-   *  cards. They get the accent border, which is the only way to tell what just
-   *  landed in a list you are already reading. */
-  freshIds: string[];
-  /** What a capture just saved without asking — the toast's undo works off this.
-   *  Survives `closeSheet`, because the toast outlives the sheet by design. */
-  saved: CapturedRecord[] | null;
+  error: string | null;
+  result: CaptureResult | null;
   openSheet: (
     flow?: SheetFlow,
     initialType?: MovementType,
     draft?: MovementDraft,
   ) => void;
+  /** Back to the cards of the last capture — what a tap on the result card does. */
+  openReview: () => void;
+  /** Back to the bar, with the words that need fixing already in it. */
+  openRetype: (text: string, error: string | null) => void;
+  /** Hides the screen. The capture it held lives on in `items` and `result`. */
   closeSheet: () => void;
   setFlow: (flow: SheetFlow) => void;
-  setMethod: (method: SheetMethod) => void;
-  setTranscript: (transcript: string | null) => void;
-  setDrafts: (drafts: MovementDraft[]) => void;
-  setDebtDrafts: (drafts: DebtDraft[]) => void;
-  /** Drops a settled draft from the queue — confirmed and discarded both leave. */
-  settleDraft: (draftId: string) => void;
-  settleDebtDraft: (draftId: string) => void;
-  setEditing: (draft: MovementDraft | null) => void;
-  setClarification: (clarification: string | null) => void;
+  setPhrase: (phrase: string | null) => void;
+  setItems: (items: CaptureItem[]) => void;
+  appendItems: (items: CaptureItem[]) => void;
+  removeItems: (ids: readonly string[]) => void;
+  patchItem: (id: string, patch: Partial<CaptureItem>) => void;
   setNotice: (notice: string | null) => void;
-  setFreshIds: (ids: string[]) => void;
-  setSaved: (saved: CapturedRecord[] | null) => void;
+  setError: (error: string | null) => void;
+  setResult: (result: CaptureResult | null) => void;
 };
+
+let resultSeq = 0;
+/** Every result gets its own id, so a timer armed for the last one never closes
+ *  the next. */
+export const nextResultId = () => ++resultSeq;
 
 export const useExpenseSheetStore = create<State>((set) => ({
   open: false,
   flow: 'entry',
+  autoListen: false,
   initialType: 'expense',
-  method: 'voice',
-  transcript: null,
-  drafts: [],
-  debtDrafts: [],
+  phrase: null,
+  retype: null,
+  items: [],
   editing: null,
-  clarification: null,
   notice: null,
-  freshIds: [],
-  saved: null,
+  error: null,
+  result: null,
   openSheet: (flow = 'entry', initialType = 'expense', draft) =>
     set({
       open: true,
       flow,
+      autoListen: flow === 'entry',
       initialType,
-      method: 'voice',
-      transcript: null,
-      drafts: [],
-      debtDrafts: [],
+      phrase: null,
+      retype: null,
+      items: [],
       editing: draft ?? null,
-      clarification: null,
       notice: null,
-      freshIds: [],
-      saved: null,
+      error: null,
+      // A new capture replaces whatever the last one left on screen.
+      result: null,
+    }),
+  openReview: () =>
+    set({
+      open: true,
+      flow: 'review',
+      autoListen: false,
+      retype: null,
+      error: null,
+      result: null,
+    }),
+  openRetype: (text, error) =>
+    set({
+      open: true,
+      flow: 'entry',
+      autoListen: false,
+      retype: text,
+      items: [],
+      phrase: null,
+      error,
+      result: null,
     }),
   closeSheet: () =>
-    set({
-      open: false,
-      flow: 'entry',
-      initialType: 'expense',
-      method: 'voice',
-      transcript: null,
-      drafts: [],
-      debtDrafts: [],
-      editing: null,
-      clarification: null,
-      notice: null,
-      freshIds: [],
-    }),
+    set({ open: false, autoListen: false, editing: null, retype: null, error: null }),
   setFlow: (flow) => set({ flow }),
-  setMethod: (method) => set({ method }),
-  setTranscript: (transcript) => set({ transcript }),
-  setDrafts: (drafts) => set({ drafts }),
-  setDebtDrafts: (debtDrafts) => set({ debtDrafts }),
-  settleDraft: (draftId) =>
-    set((state) => ({ drafts: state.drafts.filter((entry) => entry.id !== draftId) })),
-  settleDebtDraft: (draftId) =>
+  setPhrase: (phrase) => set({ phrase }),
+  setItems: (items) => set({ items }),
+  appendItems: (items) => set((state) => ({ items: [...state.items, ...items] })),
+  removeItems: (ids) =>
+    set((state) => ({ items: state.items.filter((item) => !ids.includes(item.id)) })),
+  patchItem: (id, patch) =>
     set((state) => ({
-      debtDrafts: state.debtDrafts.filter((entry) => entry.id !== draftId),
+      items: state.items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     })),
-  setEditing: (draft) => set({ editing: draft }),
-  setClarification: (clarification) => set({ clarification }),
   setNotice: (notice) => set({ notice }),
-  setFreshIds: (freshIds) => set({ freshIds }),
-  setSaved: (saved) => set({ saved }),
+  setError: (error) => set({ error }),
+  setResult: (result) => set({ result }),
 }));

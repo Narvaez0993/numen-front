@@ -1455,6 +1455,79 @@
       "title": "Correct",
       "remove": "Remove",
       "what": "What it was"
+    },
+    "form": {
+      "amountLabel": "Amount",
+      "descriptionLabel": "What it was for",
+      "descriptionPlaceholder": "What was it for?",
+      "remembered": "Same as last time you wrote «{{description}}»",
+      "noCategory": "No category",
+      "from": "From {{name}}",
+      "to": "To {{name}}",
+      "transferFallback": "{{from}} → {{to}}",
+      "incomeFallback": "Income",
+      "categoryLabel": "Category {{name}}",
+      "sourceLabel": "Account: {{name}}",
+      "dateLabel": "Date: {{name}}"
+    },
+    "quick": {
+      "fab": "Record an expense",
+      "fabHint": "Tap to say it or type it. Press and hold to dictate, then let go to save.",
+      "warming": "One moment…",
+      "listening": "Listening",
+      "listenPrompt": "Say what it was and how much…",
+      "listenHint": "You can say several things. Pauses don't cut you off: you decide when you're done.",
+      "listenFoot": "The ✕ lets you type it instead",
+      "cancelAndType": "Cancel and type",
+      "addAccount": "Add account",
+      "done": "Done",
+      "changed": "Changed from {{from}} to {{to}}",
+      "changedTo": "Now: {{to}}",
+      "hold": {
+        "example": "lunch, 25 thousand with Nequi",
+        "release": "Let go to save",
+        "releaseCancel": "Let go to cancel",
+        "slide": "Slide to cancel",
+        "cancelTitle": "Won't be saved"
+      },
+      "hint": {
+        "keepHolding": "Keep holding the + while you talk, then let go to save.",
+        "micDenied": "Deshka can't use the microphone. Turn it on in Settings."
+      },
+      "result": {
+        "thinking": "Writing it down…",
+        "savedExpenses_one": "Saved {{count}} expense",
+        "savedExpenses_other": "Saved {{count}} expenses",
+        "savedIncomes_one": "Saved {{count}} income",
+        "savedIncomes_other": "Saved {{count}} incomes",
+        "savedMixed_one": "Saved {{count}} record",
+        "savedMixed_other": "Saved {{count}} records",
+        "missing_one": "One detail missing",
+        "missing_other": "{{count}} details missing",
+        "complete": "Complete",
+        "write": "Type it",
+        "byHand": "By hand"
+      },
+      "review": {
+        "more": "Anything else? Say it or type it",
+        "savedExpenses_one": "Saved {{count}} expense · {{total}}",
+        "savedExpenses_other": "Saved {{count}} expenses · {{total}}",
+        "savedIncomes_one": "Saved {{count}} income · {{total}}",
+        "savedIncomes_other": "Saved {{count}} incomes · {{total}}",
+        "savedMixed_one": "Saved {{count}} record",
+        "savedMixed_other": "Saved {{count}} records",
+        "missing_one": "One detail missing",
+        "missing_other": "{{count}} details missing",
+        "undoAll_one": "Undo",
+        "undoAll_other": "Undo all {{count}}"
+      },
+      "problem": {
+        "noSource": "Pick the account it came from to save it.",
+        "noAccount": "You have no accounts yet: add one and I'll save it there.",
+        "saveFailed": "Couldn't save it. Tap a detail to try again.",
+        "debtQuestion": "One detail missing to save it.",
+        "editFailed": "Couldn't save the change. Try again."
+      }
     }
   },
   "notFound": {

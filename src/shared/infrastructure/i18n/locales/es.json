@@ -1455,6 +1455,79 @@
       "title": "Corregir",
       "remove": "Quitar",
       "what": "Qué fue"
+    },
+    "form": {
+      "amountLabel": "Monto",
+      "descriptionLabel": "En qué fue",
+      "descriptionPlaceholder": "¿En qué fue?",
+      "remembered": "Como la última vez que escribiste «{{description}}»",
+      "noCategory": "Sin categoría",
+      "from": "De {{name}}",
+      "to": "A {{name}}",
+      "transferFallback": "{{from}} → {{to}}",
+      "incomeFallback": "Ingreso",
+      "categoryLabel": "Categoría {{name}}",
+      "sourceLabel": "Cuenta: {{name}}",
+      "dateLabel": "Fecha: {{name}}"
+    },
+    "quick": {
+      "fab": "Registrar un gasto",
+      "fabHint": "Toca para decirlo o escribirlo. Mantén presionado para dictarlo y suelta para guardar.",
+      "warming": "Un momento…",
+      "listening": "Te escucho",
+      "listenPrompt": "Di qué fue y cuánto…",
+      "listenHint": "Puedes decir varias cosas. Las pausas no cortan: tú dices cuándo terminaste.",
+      "listenFoot": "La ✕ deja escribirlo en vez de decirlo",
+      "cancelAndType": "Cancelar y escribir",
+      "addAccount": "Agregar cuenta",
+      "done": "Listo",
+      "changed": "Cambiado de {{from}} a {{to}}",
+      "changedTo": "Ahora: {{to}}",
+      "hold": {
+        "example": "un almuerzo de 25 mil con Nequi",
+        "release": "Suelta para guardar",
+        "releaseCancel": "Suelta para cancelar",
+        "slide": "Desliza para cancelar",
+        "cancelTitle": "No se guardará"
+      },
+      "hint": {
+        "keepHolding": "Mantén presionado el + mientras hablas, y suelta para guardar.",
+        "micDenied": "Deshka no tiene permiso del micrófono. Actívalo en Ajustes."
+      },
+      "result": {
+        "thinking": "Anotando…",
+        "savedExpenses_one": "Guardé {{count}} gasto",
+        "savedExpenses_other": "Guardé {{count}} gastos",
+        "savedIncomes_one": "Guardé {{count}} ingreso",
+        "savedIncomes_other": "Guardé {{count}} ingresos",
+        "savedMixed_one": "Guardé {{count}} movimiento",
+        "savedMixed_other": "Guardé {{count}} movimientos",
+        "missing_one": "Falta un dato",
+        "missing_other": "Faltan {{count}} datos",
+        "complete": "Completar",
+        "write": "Escribir",
+        "byHand": "A mano"
+      },
+      "review": {
+        "more": "¿Algo más? Dilo o escríbelo",
+        "savedExpenses_one": "Guardé {{count}} gasto · {{total}}",
+        "savedExpenses_other": "Guardé {{count}} gastos · {{total}}",
+        "savedIncomes_one": "Guardé {{count}} ingreso · {{total}}",
+        "savedIncomes_other": "Guardé {{count}} ingresos · {{total}}",
+        "savedMixed_one": "Guardé {{count}} movimiento",
+        "savedMixed_other": "Guardé {{count}} movimientos",
+        "missing_one": "Falta un dato",
+        "missing_other": "Faltan {{count}} datos",
+        "undoAll_one": "Deshacer",
+        "undoAll_other": "Deshacer los {{count}}"
+      },
+      "problem": {
+        "noSource": "Elige de qué cuenta salió para guardarlo.",
+        "noAccount": "Aún no tienes cuentas: agrega una y lo guardo ahí.",
+        "saveFailed": "No se pudo guardar. Toca un dato para intentarlo otra vez.",
+        "debtQuestion": "Falta un dato para guardarla.",
+        "editFailed": "No se pudo guardar el cambio. Inténtalo otra vez."
+      }
     }
   },
   "notFound": {

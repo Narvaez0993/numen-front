@@ -1,129 +1,118 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
+import { useRouter } from 'expo-router';
 
-import type {
-  CapturedRecord,
-  DebtDraftOverrides,
-  DraftOverrides,
-} from '@/modules/assistant/domain/types/Assistant';
-import { DebtPaymentAccountRequiredError } from '@/modules/assistant/domain';
-import {
-  useConfirmDebtDraft,
-  useConfirmDraft,
-  useDiscardDebtDraft,
-  useDiscardDraft,
-} from '@/modules/assistant/presentation/hooks/useAssistantMutations';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
-import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
-import {
-  useDeleteDebt,
-  useRemoveDebtPayment,
-} from '@/modules/deudas/presentation/hooks/useDebtMutations';
+import { DebtDraftCard } from '@/modules/assistant/presentation/components/DebtDraftCard';
+import { useConfirmDraft } from '@/modules/assistant/presentation/hooks/useAssistantMutations';
 import {
   overridesFromMovement,
   prefillFromDraft,
 } from '@/modules/assistant/presentation/utils/draftForm';
-import { useCreateMovement } from '@/modules/movements/presentation/hooks/useCreateMovement';
-import { useDeleteMovement } from '@/modules/movements/presentation/hooks/useMovementMutations';
+import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import {
   InvalidMovementError,
   type MovementField,
   type NewMovement,
+  type SourceRef,
 } from '@/modules/movements/domain';
-import { DatePickerSheet, Toast } from '@/shared/presentation/components';
+import { useCreateMovement } from '@/modules/movements/presentation/hooks/useCreateMovement';
+import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useMovementCatalogs';
+import { DatePickerSheet } from '@/shared/presentation/components';
 import { ChooseSheet } from '@/shared/presentation/components/ChooseSheet';
+import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
-import { dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
-import { formatAmountDigits } from '@/shared/presentation/utils/formatMoney';
+import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
+import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
-import { useVoiceCapture } from '../hooks/useVoiceCapture';
-import { useExpenseSheetStore } from '../stores/useExpenseSheetStore';
+import { useQuickCapture, type ItemChange } from '../hooks/useQuickCapture';
+import {
+  nextResultId,
+  useExpenseSheetStore,
+  type CaptureItem,
+} from '../stores/useExpenseSheetStore';
 
-import { CaptureScreen, type DetectedCardModel } from './CaptureScreen';
+import { CaptureFab } from './CaptureFab';
+import {
+  CaptureScreen,
+  type CaptureMode,
+  type DetectedCardModel,
+  type ReviewHeadline,
+} from './CaptureScreen';
 import { CorrectSheet } from './CorrectSheet';
+import { HoldOverlay } from './HoldOverlay';
 import { ManualSheet } from './ManualSheet';
-
-/** Local, per-card corrections made from the chips before anything is saved.
- *  Nothing here has touched the server yet — Registrar is what commits them. */
-type Edit = {
-  digits?: string;
-  description?: string;
-  categoryId?: string;
-  sourceKey?: string;
-  occurredOn?: string;
-};
+import { ResultCard, type ResultCardModel } from './ResultCard';
 
 /** Which inline picker a chip opened, and for which card. */
-type OpenPicker = { card: string; field: 'category' | 'source' } | null;
+type OpenPicker = { item: string; field: 'category' | 'source' | 'date' } | null;
 
-const refKey = (type: string, id: string) => `${type}:${id}`;
+const refKey = (ref: SourceRef) => `${ref.type}:${ref.id}`;
+const parseRef = (key: string): SourceRef => {
+  const [type, ...rest] = key.split(':');
+  return { type: type as SourceRef['type'], id: rest.join(':') };
+};
 
-export function ExpenseSheet() {
+type Props = {
+  /** The + lives here, so it shares the capture's one microphone. Off on the
+   *  chat, where typing is the whole screen. */
+  showFab?: boolean;
+};
+
+/**
+ * Everything a capture is, mounted once under the tabs: the + that listens, the
+ * overlay of a held +, the card that reports what was saved, the screen that
+ * listens, types or reads back, and the form for doing it by hand.
+ */
+export function ExpenseSheet({ showFab = false }: Props) {
   const { t, i18n } = useTranslation();
   const currency = useCurrencyStore((s) => s.currency);
   const language = i18n.language.startsWith('en') ? 'en' : 'es';
+  const today = useMemo(() => toIsoDate(new Date()), []);
+  const clearance = useFloatingTabBarClearance();
+  const fabBottom = clearance + 4;
 
   const open = useExpenseSheetStore((s) => s.open);
   const flow = useExpenseSheetStore((s) => s.flow);
+  const autoListen = useExpenseSheetStore((s) => s.autoListen);
+  const initialType = useExpenseSheetStore((s) => s.initialType);
+  const editing = useExpenseSheetStore((s) => s.editing);
+  const phrase = useExpenseSheetStore((s) => s.phrase);
+  const retype = useExpenseSheetStore((s) => s.retype);
+  const storeError = useExpenseSheetStore((s) => s.error);
+  const items = useExpenseSheetStore((s) => s.items);
+  const notice = useExpenseSheetStore((s) => s.notice);
+  const result = useExpenseSheetStore((s) => s.result);
+  const openSheet = useExpenseSheetStore((s) => s.openSheet);
+  const openReview = useExpenseSheetStore((s) => s.openReview);
+  const openRetype = useExpenseSheetStore((s) => s.openRetype);
   const closeSheet = useExpenseSheetStore((s) => s.closeSheet);
   const setFlow = useExpenseSheetStore((s) => s.setFlow);
-  const initialType = useExpenseSheetStore((s) => s.initialType);
-  const drafts = useExpenseSheetStore((s) => s.drafts);
-  const debtDrafts = useExpenseSheetStore((s) => s.debtDrafts);
-  const editing = useExpenseSheetStore((s) => s.editing);
-  const transcript = useExpenseSheetStore((s) => s.transcript);
-  const notice = useExpenseSheetStore((s) => s.notice);
-  const freshIds = useExpenseSheetStore((s) => s.freshIds);
-  const setDrafts = useExpenseSheetStore((s) => s.setDrafts);
-  const setDebtDrafts = useExpenseSheetStore((s) => s.setDebtDrafts);
-  const saved = useExpenseSheetStore((s) => s.saved);
-  const setSaved = useExpenseSheetStore((s) => s.setSaved);
+  const setResult = useExpenseSheetStore((s) => s.setResult);
 
-  const today = useMemo(() => toIsoDate(new Date()), []);
-  const capture = useVoiceCapture();
+  const capture = useQuickCapture();
+  const catalogs = useMovementCatalogs();
   const categories = useCategories();
   const accounts = useAccounts();
+  const router = useRouter();
   const createMovement = useCreateMovement();
   const confirmDraft = useConfirmDraft(today);
-  const discardDraft = useDiscardDraft();
-  const confirmDebtDraft = useConfirmDebtDraft(today);
-  const discardDebtDraft = useDiscardDebtDraft();
-  const deleteMovement = useDeleteMovement();
-  const deleteDebt = useDeleteDebt();
-  const removeDebtPayment = useRemoveDebtPayment(today);
 
-  const [error, setError] = useState<string | null>(null);
+  const [manualError, setManualError] = useState<string | null>(null);
   // A field the API refused, for the manual form to point at (HU-13).
   const [rejectedField, setRejectedField] = useState<MovementField | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [correcting, setCorrecting] = useState<string | null>(null);
   const [picker, setPicker] = useState<OpenPicker>(null);
-  const [datePickerFor, setDatePickerFor] = useState<string | null>(null);
-  const [toast, setToast] = useState<{
-    message: string;
-    records: CapturedRecord[];
-  } | null>(null);
-
-  // The screen stays mounted between captures, so a failure from the last one
-  // used to greet the next card before the user had pressed anything.
-  useEffect(() => {
-    setError(null);
-    setRejectedField(null);
-  }, [open, drafts, debtDrafts]);
-
-  // A new capture starts with no corrections carried over from the last one.
-  useEffect(() => {
-    if (!open) setEdits({});
-  }, [open]);
+  /** The chip each card's last correction changed — it keeps the accent. */
+  const [changed, setChanged] = useState<Record<string, string>>({});
+  /** Between the tap and the mic answering: drawn as listening already, so the
+   *  keyboard never flashes up for the instant before the recorder. */
+  const [opening, setOpening] = useState(false);
 
   // The capture screen and the manual sheet are SIBLING Modals, and iOS only
-  // presents one once the other has left the screen. Asked any earlier — the mic
-  // in the manual sheet, back to «¿Qué pasó?» — it dropped the new one and the
-  // old one stayed behind as an invisible layer: no tap answered anywhere, and a
-  // JS reload did not help. So the one coming in waits for the one going out to
-  // report itself gone. No timer: a delay is a race whichever number you pick.
+  // presents one once the other has left the screen. So the one coming in waits
+  // for the one going out to report itself gone. No timer: a delay is a race.
   const [captureUp, setCaptureUp] = useState(false);
   const [manualUp, setManualUp] = useState(false);
   const waits = Platform.OS === 'ios';
@@ -138,360 +127,481 @@ export function ExpenseSheet() {
     if (manualVisible) setManualUp(true);
   }, [manualVisible]);
 
+  // Every opening starts clean, except a retype, which brings its words back.
+  const { setText, setInlineError, startListening } = capture;
+  useEffect(() => {
+    if (!open) return;
+    setManualError(null);
+    setRejectedField(null);
+    setChanged({});
+    if (retype !== null) {
+      setText(retype);
+      setInlineError(storeError);
+      useExpenseSheetStore.setState({ retype: null });
+      return;
+    }
+    setText('');
+    setInlineError(null);
+    // Only on opening: `retype` and the error are read once, there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Tapping the + means «I am about to say something»: the mic is already on.
+  useEffect(() => {
+    if (!captureVisible || !autoListen) return;
+    useExpenseSheetStore.setState({ autoListen: false });
+    setOpening(true);
+    void startListening('background').finally(() => setOpening(false));
+  }, [autoListen, captureVisible, startListening]);
+
+  const mode: CaptureMode =
+    flow === 'review' ? 'review' : flow === 'recording' || opening ? 'listen' : 'type';
+
+  const close = () => {
+    capture.abortIfListening();
+    closeSheet();
+  };
+
+  // ── Names for what was saved ───────────────────────────────────────────
+
+  const day = (iso: string) =>
+    capitalized(
+      dayLabel(iso, today, language, {
+        today: t('movements.days.today'),
+        yesterday: t('movements.days.yesterday'),
+      }),
+    );
+  const categoryName = (id: string | null) =>
+    id !== null ? (catalogs.categoryById[id]?.name ?? null) : null;
+  const sourceName = (ref: SourceRef | null) =>
+    ref !== null ? (catalogs.sourceById[ref.id]?.name ?? null) : null;
+  const signed = (item: CaptureItem) =>
+    `${item.incoming ? '+' : item.type === 'transfer' ? '' : '−'}${formatMoney(item.amount, currency)}`;
+  const debtLabel = (item: CaptureItem) =>
+    item.debtDraft?.kind === 'payment'
+      ? t('assistant.debtDraft.paymentPill')
+      : t(`assistant.debtDraft.direction.${item.debtDraft?.direction ?? 'incoming'}`);
+  const metaOf = (item: CaptureItem) =>
+    (item.kind === 'debt'
+      ? [debtLabel(item), sourceName(item.source)]
+      : [categoryName(item.categoryId), sourceName(item.source), day(item.occurredOn)]
+    )
+      .filter((part): part is string => part !== null)
+      .join(' · ');
+
+  const sameKind = (list: CaptureItem[]) => {
+    const expenses = list.every(
+      (item) => item.kind === 'movement' && item.type === 'expense',
+    );
+    const incomes = list.every(
+      (item) => item.kind === 'movement' && item.type === 'income',
+    );
+    const total = list.reduce((sum, item) => sum + item.amount, 0);
+    return { expenses, incomes, total };
+  };
+
+  const resultModel = ((): ResultCardModel | null => {
+    if (result === null) return null;
+    if (result.phase === 'thinking') return { phase: 'thinking', phrase: result.phrase };
+    if (result.phase === 'hint') return { phase: 'hint', title: result.message };
+    if (result.phase === 'failed') {
+      return {
+        phase: 'failed',
+        title: result.message,
+        meta: `«${result.phrase}»`,
+        action:
+          result.next === 'manual'
+            ? t('expenses.quick.result.byHand')
+            : t('expenses.quick.result.write'),
+      };
+    }
+    const own = items.filter((item) => item.captureId === result.id);
+    if (own.length === 0) return null;
+    const descriptions = own.map((item) => item.description).join(', ');
+    if (result.phase === 'incomplete') {
+      const missing = own.filter((item) => item.record === null).length;
+      return {
+        phase: 'incomplete',
+        title: t('expenses.quick.result.missing', { count: missing }),
+        meta: descriptions,
+      };
+    }
+    const only = own.length === 1 ? own[0] : undefined;
+    if (only !== undefined) {
+      return {
+        phase: 'saved',
+        title: only.description,
+        amount: signed(only),
+        income: only.incoming,
+        meta: metaOf(only),
+      };
+    }
+    const { expenses, incomes, total } = sameKind(own);
+    return {
+      phase: 'saved',
+      title: t(
+        expenses
+          ? 'expenses.quick.result.savedExpenses'
+          : incomes
+            ? 'expenses.quick.result.savedIncomes'
+            : 'expenses.quick.result.savedMixed',
+        { count: own.length },
+      ),
+      amount: expenses
+        ? `−${formatMoney(total, currency)}`
+        : incomes
+          ? `+${formatMoney(total, currency)}`
+          : '',
+      income: incomes,
+      meta: descriptions,
+    };
+  })();
+
+  const handleResultOpen = () => {
+    if (result === null) return;
+    if (result.phase === 'saved' || result.phase === 'incomplete') {
+      openReview();
+      return;
+    }
+    if (result.phase === 'failed') {
+      if (result.next === 'manual') openSheet('manual', 'expense');
+      else openRetype(result.phrase, result.message);
+    }
+  };
+
+  const handleResultUndo = () => {
+    if (result === null) return;
+    capture.undo(
+      items.filter((item) => item.captureId === result.id).map((item) => item.id),
+    );
+    setResult(null);
+  };
+
+  const dismissResult = (id: number) => {
+    if (useExpenseSheetStore.getState().result?.id === id) setResult(null);
+  };
+
+  // ── The review ─────────────────────────────────────────────────────────
+
+  const pendingCount = items.filter((item) => item.record === null).length;
+  const headline: ReviewHeadline | null = (() => {
+    if (items.length === 0) return null;
+    if (pendingCount > 0) {
+      return {
+        tone: 'incomplete',
+        label: t('expenses.quick.review.missing', { count: pendingCount }),
+      };
+    }
+    const { expenses, incomes, total } = sameKind(items);
+    return {
+      tone: 'saved',
+      label: expenses
+        ? t('expenses.quick.review.savedExpenses', {
+            count: items.length,
+            total: formatMoney(total, currency),
+          })
+        : incomes
+          ? t('expenses.quick.review.savedIncomes', {
+              count: items.length,
+              total: formatMoney(total, currency),
+            })
+          : t('expenses.quick.review.savedMixed', { count: items.length }),
+    };
+  })();
+
+  const change = (
+    item: CaptureItem,
+    chip: string,
+    next: ItemChange,
+    from: string | null,
+    to: string | null,
+  ) => {
+    setChanged((current) => ({ ...current, [item.id]: chip }));
+    const note =
+      to === null
+        ? null
+        : from !== null && from !== to
+          ? t('expenses.quick.changed', { from, to })
+          : t('expenses.quick.changedTo', { to });
+    capture.updateItem(item.id, next, note);
+  };
+
   const sourceOptions = useMemo(
     () => [
       ...(accounts.data?.accounts ?? []).map((account) => ({
-        value: refKey('account', account.id),
+        value: refKey({ type: 'account', id: account.id }),
         label: account.name,
       })),
       ...(accounts.data?.creditCards ?? []).map((card) => ({
-        value: refKey('credit_card', card.id),
+        value: refKey({ type: 'credit_card', id: card.id }),
         label: card.name,
       })),
     ],
     [accounts.data],
   );
+  // A first-time user has nowhere to take the money from yet: the chip leads to
+  // adding the account instead of opening an empty list.
+  const noAccounts = accounts.data !== undefined && sourceOptions.length === 0;
+  const addAccount = () => {
+    closeSheet();
+    router.push('/accounts');
+  };
 
-  const editOf = (id: string): Edit => edits[id] ?? {};
-  const patch = (id: string, next: Edit) =>
-    setEdits((current) => ({ ...current, [id]: { ...current[id], ...next } }));
+  const cards: DetectedCardModel[] = items.map((item) => {
+    const base = {
+      id: item.id,
+      title: item.description,
+      amount: formatMoney(item.amount, currency),
+      sign: item.incoming ? '+' : item.type === 'transfer' ? '' : '−',
+      income: item.incoming,
+      note: item.note,
+      problem:
+        noAccounts && item.source === null && item.kind === 'movement'
+          ? t('expenses.quick.problem.noAccount')
+          : item.problem,
+      fresh: item.fresh,
+      onEdit: () => setCorrecting(item.id),
+    };
 
-  const understood = drafts.length + debtDrafts.length > 0;
-  // Recording wins over the card list, or adding a fourth thing to three would
-  // show the cards while the mic was open and never draw the words landing.
-  // Thinking does NOT win: the cards stay put while the new one is parsed, since
-  // blanking a list the user is reading to show a spinner loses their place.
-  const state = flow === 'recording' ? 'recording' : understood ? 'understood' : 'empty';
+    if (item.kind === 'debt') {
+      if (item.record === null && item.debtDraft !== null) {
+        return {
+          ...base,
+          chips: [],
+          replacement: (
+            <DebtDraftCard
+              debtDraft={item.debtDraft}
+              today={today}
+              onConfirm={(overrides) => capture.answerDebt(item.id, overrides)}
+              onDiscard={() => capture.undo([item.id])}
+            />
+          ),
+        };
+      }
+      return {
+        ...base,
+        // A saved debt is corrected by undoing it: its account moved money
+        // through a loan, and that is not a chip's business.
+        onEdit: () => undefined,
+        chips: [
+          { key: 'kind', label: debtLabel(item), fixed: true },
+          ...(sourceName(item.source) !== null
+            ? [{ key: 'source', label: sourceName(item.source) ?? '', fixed: true }]
+            : []),
+        ],
+      };
+    }
 
-  /** A movement draft, dressed as a card with its chips. */
-  const movementCards: DetectedCardModel[] = drafts.map((draft) => {
-    const edit = editOf(draft.id);
-    const categoryId = edit.categoryId ?? draft.categoryId;
-    const sourceKey =
-      edit.sourceKey ??
-      (draft.sourceId !== null && draft.sourceType !== null
-        ? refKey(draft.sourceType, draft.sourceId)
-        : null);
-    const occurredOn = edit.occurredOn ?? draft.occurredOn;
-    const digits = edit.digits ?? String(draft.amount);
-
+    const marked = changed[item.id];
     return {
-      id: draft.id,
-      title: edit.description ?? draft.description,
-      amount: formatAmountDigits(digits, currency),
-      sign: draft.type === 'income' ? '+$' : draft.type === 'transfer' ? '$' : '−$',
-      income: draft.type === 'income',
-      fresh: freshIds.includes(draft.id),
-      onEdit: () => setCorrecting(draft.id),
-      onRemove: () => handleRemoveDraft(draft.id),
+      ...base,
       chips: [
-        ...(draft.type === 'transfer'
+        ...(item.type === 'transfer'
           ? []
           : [
               {
                 key: 'category',
                 label:
-                  categories.data?.find((c) => c.id === categoryId)?.name ??
-                  t('expenses.capture.chip.category'),
-                onPress: () => setPicker({ card: draft.id, field: 'category' }),
+                  categoryName(item.categoryId) ?? t('expenses.capture.chip.category'),
+                changed: marked === 'category',
+                onPress: () => setPicker({ item: item.id, field: 'category' }),
               },
             ]),
         {
           key: 'source',
           label:
-            sourceOptions.find((option) => option.value === sourceKey)?.label ??
-            t('expenses.capture.chip.source'),
-          onPress: () => setPicker({ card: draft.id, field: 'source' }),
+            sourceName(item.source) ??
+            t(noAccounts ? 'expenses.quick.addAccount' : 'expenses.capture.chip.source'),
+          changed: marked === 'source',
+          missing: item.source === null,
+          onPress: noAccounts
+            ? addAccount
+            : () => setPicker({ item: item.id, field: 'source' }),
         },
         {
           key: 'date',
-          label: dayLabel(occurredOn, today, language, {
-            today: t('movements.days.today'),
-            yesterday: t('movements.days.yesterday'),
-          }),
-          onPress: () => setDatePickerFor(draft.id),
+          label: day(item.occurredOn),
+          changed: marked === 'date',
+          onPress: () => setPicker({ item: item.id, field: 'date' }),
         },
       ],
     };
   });
 
-  /** A debt draft. Its direction is a statement, not a field: it is what the
-   *  sentence was, and changing it here would mean the app misheard, not that
-   *  the user changed their mind. */
-  const debtCards: DetectedCardModel[] = debtDrafts.map((draft) => {
-    const edit = editOf(draft.id);
-    const sourceKey =
-      edit.sourceKey ?? (draft.accountId ? refKey('account', draft.accountId) : null);
-    const digits = edit.digits ?? String(draft.amount);
+  const pickedItem = items.find((item) => item.id === picker?.item) ?? null;
+  const correctingItem = items.find((item) => item.id === correcting) ?? null;
 
-    return {
-      id: draft.id,
-      title:
-        edit.description ?? (draft.counterpartyName || t('assistant.debtDraft.someone')),
-      amount: formatAmountDigits(digits, currency),
-      sign: draft.direction === 'incoming' ? '+$' : '−$',
-      income: draft.direction === 'incoming',
-      fresh: freshIds.includes(draft.id),
-      onEdit: () => setCorrecting(draft.id),
-      onRemove: () => handleRemoveDebtDraft(draft.id),
-      chips: [
-        {
-          key: 'kind',
-          label: t(
-            draft.kind === 'payment'
-              ? 'assistant.debtDraft.paymentPill'
-              : `assistant.debtDraft.direction.${draft.direction}`,
-          ),
-          fixed: true,
-        },
-        {
-          key: 'source',
-          label:
-            sourceOptions.find((option) => option.value === sourceKey)?.label ??
-            t('expenses.capture.chip.source'),
-          onPress: () => setPicker({ card: draft.id, field: 'source' }),
-        },
-      ],
-    };
-  });
-
-  const cards = [...movementCards, ...debtCards];
-
-  const handleRemoveDraft = (id: string) => {
-    discardDraft.mutate(id, {
-      onError: () => setError(t('assistant.errors.discardFailed')),
-    });
-    setDrafts(drafts.filter((entry) => entry.id !== id));
-    setCorrecting(null);
-  };
-
-  const handleRemoveDebtDraft = (id: string) => {
-    discardDebtDraft.mutate(id, {
-      onError: () => setError(t('assistant.errors.discardFailed')),
-    });
-    setDebtDrafts(debtDrafts.filter((entry) => entry.id !== id));
-    setCorrecting(null);
-  };
-
-  /**
-   * One button, every card.
-   *
-   * The old screen confirmed them one at a time, which turned "un café y unas
-   * papitas" into two decisions about things the user had already decided when
-   * they spoke. The corrections made with the chips ride along here — they never
-   * touched the server before this, so nothing is half-applied if it fails.
-   */
-  const handleRegister = async () => {
-    setError(null);
-    setSaving(true);
-    const records: CapturedRecord[] = [];
-    let failed = false;
-
-    for (const draft of drafts) {
-      const edit = editOf(draft.id);
-      const overrides: DraftOverrides = {};
-      if (edit.digits !== undefined) overrides.amount = Number(edit.digits || '0');
-      if (edit.description !== undefined) overrides.description = edit.description;
-      if (edit.categoryId !== undefined) overrides.categoryId = edit.categoryId;
-      if (edit.occurredOn !== undefined) overrides.occurredOn = edit.occurredOn;
-      if (edit.sourceKey !== undefined) {
-        const [type, ...rest] = edit.sourceKey.split(':');
-        overrides.sourceType = type as 'account' | 'credit_card';
-        overrides.sourceId = rest.join(':');
-      }
-      try {
-        const done = await confirmDraft.mutateAsync({
-          draftId: draft.id,
-          overrides: Object.keys(overrides).length > 0 ? overrides : undefined,
-        });
-        records.push({ kind: 'movement', movementId: done.movementId });
-      } catch {
-        failed = true;
-      }
-    }
-
-    for (const draft of debtDrafts) {
-      const edit = editOf(draft.id);
-      const overrides: DebtDraftOverrides = {};
-      if (edit.digits !== undefined) overrides.amount = Number(edit.digits || '0');
-      if (edit.sourceKey !== undefined) {
-        overrides.accountId = edit.sourceKey.split(':').slice(1).join(':');
-      }
-      try {
-        const done = await confirmDebtDraft.mutateAsync({
-          draftId: draft.id,
-          overrides: Object.keys(overrides).length > 0 ? overrides : undefined,
-        });
-        records.push(
-          done.movementId !== null
-            ? { kind: 'payment', debtId: done.debtId, movementId: done.movementId }
-            : { kind: 'debt', debtId: done.debtId },
-        );
-      } catch (err) {
-        failed = true;
-        if (err instanceof DebtPaymentAccountRequiredError) {
-          setError(t('assistant.debtDraft.accountRequired'));
-        }
-      }
-    }
-
-    setSaving(false);
-    if (failed) {
-      setError((current) => current ?? t('assistant.errors.confirmFailed'));
-      return;
-    }
-    setSaved(records);
-    closeSheet();
-  };
+  // ── By hand ───────────────────────────────────────────────────────────
 
   const handleSaveManual = (movement: NewMovement) => {
-    setError(null);
+    setManualError(null);
     setRejectedField(null);
+    const landed = (movementId: string) => {
+      const id = nextResultId();
+      const store = useExpenseSheetStore.getState();
+      store.setPhrase(null);
+      store.setNotice(null);
+      store.setItems([
+        {
+          id: movementId,
+          captureId: id,
+          kind: 'movement',
+          movementDraft: null,
+          debtDraft: null,
+          type: movement.type,
+          incoming: movement.type === 'income',
+          description: movement.description,
+          amount: movement.amount,
+          categoryId: movement.categoryId,
+          source: movement.source,
+          occurredOn: movement.occurredOn,
+          record: { kind: 'movement', movementId },
+          problem: null,
+          note: null,
+          fresh: false,
+        },
+      ]);
+      closeSheet();
+      store.setResult({ id, phase: 'saved' });
+    };
+
     if (editing !== null) {
       // Editing an agent draft: the form's picture confirms THROUGH the draft, so
       // it settles as `confirmed` instead of leaving a pending twin.
       confirmDraft.mutate(
         { draftId: editing.id, overrides: overridesFromMovement(movement) },
         {
-          onSuccess: () => {
-            setToast({
-              message: t(`expenses.toast.saved.${movement.type}`),
-              records: [],
-            });
-            closeSheet();
-          },
-          onError: () => setError(t('expenses.toast.saveFailed')),
+          onSuccess: (done) => landed(done.movementId),
+          onError: () => setManualError(t('expenses.toast.saveFailed')),
         },
       );
       return;
     }
     createMovement.mutate(
-      // A key per attempt: if the request is retried the API returns the original
-      // movement instead of charging the user twice.
+      // A key per attempt: a retried request returns the original movement
+      // instead of charging the user twice.
       { movement, idempotencyKey: `${movement.occurredOn}-${Date.now()}` },
       {
-        onSuccess: (created) => {
-          setToast({
-            message: t(`expenses.toast.saved.${movement.type}`),
-            records: [{ kind: 'movement', movementId: created.id }],
-          });
-          closeSheet();
-        },
+        onSuccess: (created) => landed(created.id),
         onError: (failure) => {
-          // The amount says it itself, next to the number; a second, generic
-          // line under the fields would only repeat it less precisely.
           if (failure instanceof InvalidMovementError && failure.field !== null) {
             setRejectedField(failure.field);
             return;
           }
-          setError(t('expenses.toast.saveFailed'));
+          setManualError(t('expenses.toast.saveFailed'));
         },
       },
     );
   };
 
-  /**
-   * Undo is a real revert, and it is not one operation.
-   *
-   * A movement is deleted. A new debt is deleted, which takes its loan transfer
-   * with it. An abono is undone by deleting the movement that carried it — the
-   * debt has to survive that one, or undoing a repayment would erase the loan.
-   */
-  const handleUndo = () => {
-    if (!toast || toast.records.length === 0) return;
-    const { records } = toast;
-    setToast(null);
-    setSaved(null);
-    const failed = () => setError(t('movements.errors.undoFailed'));
-    for (const record of records) {
-      if (record.kind === 'movement') {
-        deleteMovement.mutate(record.movementId, { onError: failed });
-      } else if (record.kind === 'debt') {
-        deleteDebt.mutate(record.debtId, { onError: failed });
-      } else {
-        removeDebtPayment.mutate(
-          { id: record.debtId, paymentId: record.movementId },
-          { onError: failed },
-        );
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (saved === null || saved.length === 0) return;
-    setToast({
-      message:
-        saved.length > 1
-          ? t('expenses.toast.savedMany', { count: saved.length })
-          : t('expenses.toast.savedOne'),
-      records: saved,
-    });
-    setSaved(null);
-  }, [saved, setSaved, t]);
-
-  const correctingDraft = drafts.find((draft) => draft.id === correcting) ?? null;
-  const correctingDebt = debtDrafts.find((draft) => draft.id === correcting) ?? null;
-  const correctingEdit = correcting !== null ? editOf(correcting) : {};
-
   return (
     <>
+      {resultModel !== null && result !== null && !open && capture.hold === 'idle' ? (
+        <ResultCard
+          key={result.id}
+          id={result.id}
+          model={resultModel}
+          bottom={showFab ? fabBottom + 72 : clearance + 8}
+          onOpen={handleResultOpen}
+          onUndo={handleResultUndo}
+          onDismiss={() => dismissResult(result.id)}
+        />
+      ) : null}
+
+      {capture.hold !== 'idle' ? (
+        <HoldOverlay
+          cancel={capture.hold === 'cancel'}
+          warming={!capture.listening}
+          transcript={capture.transcript}
+          level={capture.level}
+          elapsed={capture.elapsed}
+          fabBottom={fabBottom}
+        />
+      ) : null}
+
+      {showFab ? (
+        <CaptureFab
+          bottom={fabBottom}
+          hold={capture.hold}
+          level={capture.level}
+          onTap={() => openSheet()}
+          onHoldStart={capture.startHold}
+          onCancelArmed={capture.armCancel}
+          onHoldEnd={capture.endHold}
+        />
+      ) : null}
+
       <CaptureScreen
         visible={captureVisible}
         onClosed={() => setCaptureUp(false)}
-        state={state}
-        text={capture.text}
-        onChangeText={capture.setText}
-        transcript={capture.liveTranscript}
-        phrase={transcript}
-        pending={capture.pending}
-        cards={cards}
+        mode={mode}
+        onClose={close}
+        onFillByHand={() => {
+          capture.abortIfListening();
+          setFlow('manual');
+        }}
+        warming={opening || capture.warming}
+        transcript={capture.transcript}
         level={capture.level}
         elapsed={capture.elapsed}
+        onDone={capture.finishListening}
+        onCancelListening={capture.cancelListening}
+        text={capture.text}
+        onChangeText={capture.setText}
+        onSend={(typed) =>
+          capture.submitTyped(mode === 'review' ? 'review' : 'background', typed)
+        }
+        onStartRecording={() =>
+          void capture.startListening(mode === 'review' ? 'review' : 'background')
+        }
+        error={capture.inlineError}
+        headline={headline}
+        phrase={phrase}
         notice={notice}
-        error={error ?? capture.inlineError}
-        busy={flow === 'processing'}
-        saving={saving}
-        onSend={capture.submitTyped}
-        onStartRecording={capture.onMicPress}
-        onStopRecording={capture.onMicPress}
-        onCancelRecording={capture.onCancelRecording}
-        onRegister={() => void handleRegister()}
-        onRetry={capture.onRetry}
-        onFillByHand={() => setFlow('manual')}
-        onClose={closeSheet}
+        cards={cards}
+        busy={capture.reviewBusy}
+        recordingInReview={capture.recordingInReview}
+        undoLabel={t('expenses.quick.review.undoAll', { count: items.length })}
+        onUndoAll={() => {
+          capture.undo(items.map((item) => item.id));
+          closeSheet();
+        }}
+        covered={picker !== null || correcting !== null}
         overlays={
           <>
             <CorrectSheet
-              visible={correcting !== null}
-              digits={
-                correctingEdit.digits ??
-                String(correctingDraft?.amount ?? correctingDebt?.amount ?? 0)
-              }
-              description={
-                correctingEdit.description ??
-                correctingDraft?.description ??
-                correctingDebt?.counterpartyName ??
-                ''
-              }
+              visible={correctingItem !== null}
+              digits={String(correctingItem?.amount ?? 0)}
+              description={correctingItem?.description ?? ''}
               currency={currency}
-              sign={
-                correctingDraft?.type === 'income' ||
-                correctingDebt?.direction === 'incoming'
-                  ? '+'
-                  : '−'
-              }
-              income={
-                correctingDraft?.type === 'income' ||
-                correctingDebt?.direction === 'incoming'
-              }
+              sign={correctingItem?.incoming ? '+' : '−'}
+              income={correctingItem?.incoming ?? false}
               onClose={() => setCorrecting(null)}
               onRemove={() => {
-                if (correctingDraft !== null) handleRemoveDraft(correctingDraft.id);
-                else if (correctingDebt !== null)
-                  handleRemoveDebtDraft(correctingDebt.id);
+                if (correctingItem !== null) capture.undo([correctingItem.id]);
+                setCorrecting(null);
               }}
               onDone={(next) => {
-                if (correcting !== null) patch(correcting, next);
+                if (correctingItem !== null) {
+                  const amount = Number(next.digits || '0');
+                  const description =
+                    next.description.trim() || correctingItem.description;
+                  if (
+                    amount !== correctingItem.amount ||
+                    description !== correctingItem.description
+                  ) {
+                    capture.updateItem(
+                      correctingItem.id,
+                      { amount, description },
+                      amount !== correctingItem.amount
+                        ? t('expenses.quick.changed', {
+                            from: formatMoney(correctingItem.amount, currency),
+                            to: formatMoney(amount, currency),
+                          })
+                        : null,
+                    );
+                  }
+                }
                 setCorrecting(null);
               }}
             />
@@ -499,20 +609,23 @@ export function ExpenseSheet() {
             <ChooseSheet
               visible={picker?.field === 'category'}
               title={t('expenses.sheet.manualEntry.category')}
-              options={(categories.data ?? []).map((category) => ({
-                value: category.id,
-                label: category.name,
-              }))}
-              value={
-                picker !== null
-                  ? (editOf(picker.card).categoryId ??
-                    drafts.find((d) => d.id === picker.card)?.categoryId ??
-                    null)
-                  : null
-              }
-              onChange={(value: string) =>
-                picker !== null && patch(picker.card, { categoryId: value })
-              }
+              options={(categories.data ?? [])
+                .filter(
+                  (category) => pickedItem === null || category.flow === pickedItem.type,
+                )
+                .map((category) => ({ value: category.id, label: category.name }))}
+              value={pickedItem?.categoryId ?? null}
+              onChange={(value: string) => {
+                if (pickedItem !== null && value !== pickedItem.categoryId) {
+                  change(
+                    pickedItem,
+                    'category',
+                    { categoryId: value },
+                    categoryName(pickedItem.categoryId),
+                    categoryName(value),
+                  );
+                }
+              }}
               onClose={() => setPicker(null)}
             />
 
@@ -520,29 +633,41 @@ export function ExpenseSheet() {
               visible={picker?.field === 'source'}
               title={t('expenses.sheet.manualEntry.source')}
               options={sourceOptions}
-              value={picker !== null ? (editOf(picker.card).sourceKey ?? null) : null}
-              onChange={(value: string) =>
-                picker !== null && patch(picker.card, { sourceKey: value })
-              }
+              value={pickedItem?.source ? refKey(pickedItem.source) : null}
+              onChange={(value: string) => {
+                if (pickedItem === null) return;
+                const next = parseRef(value);
+                if (pickedItem.source !== null && refKey(pickedItem.source) === value)
+                  return;
+                change(
+                  pickedItem,
+                  'source',
+                  { source: next },
+                  sourceName(pickedItem.source),
+                  sourceName(next),
+                );
+              }}
               onClose={() => setPicker(null)}
             />
 
             <DatePickerSheet
-              visible={datePickerFor !== null}
-              value={
-                datePickerFor !== null
-                  ? (editOf(datePickerFor).occurredOn ?? today)
-                  : today
-              }
+              visible={picker?.field === 'date'}
+              value={pickedItem?.occurredOn ?? today}
               today={today}
               title={t('expenses.sheet.manualEntry.date')}
               language={language}
-              onSelect={(value: string) =>
-                datePickerFor !== null
-                  ? patch(datePickerFor, { occurredOn: value })
-                  : undefined
-              }
-              onClose={() => setDatePickerFor(null)}
+              onSelect={(value: string) => {
+                if (pickedItem !== null && value !== pickedItem.occurredOn) {
+                  change(
+                    pickedItem,
+                    'date',
+                    { occurredOn: value },
+                    day(pickedItem.occurredOn),
+                    day(value),
+                  );
+                }
+              }}
+              onClose={() => setPicker(null)}
             />
           </>
         }
@@ -554,19 +679,11 @@ export function ExpenseSheet() {
         initialType={initialType}
         initialValues={editing !== null ? prefillFromDraft(editing) : undefined}
         onSave={handleSaveManual}
-        onSpeak={() => setFlow('entry')}
+        onSpeak={() => useExpenseSheetStore.setState({ flow: 'entry', autoListen: true })}
         onClose={closeSheet}
         saving={createMovement.isPending || confirmDraft.isPending}
-        errorMessage={error}
+        errorMessage={manualError}
         rejectedField={rejectedField}
-      />
-
-      <Toast
-        visible={toast !== null}
-        message={toast?.message ?? ''}
-        undoLabel={toast?.records.length ? t('movements.actions.undo') : undefined}
-        onUndo={toast?.records.length ? handleUndo : undefined}
-        onDismiss={() => setToast(null)}
       />
     </>
   );

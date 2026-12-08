@@ -5,6 +5,8 @@
  * save it, and the amount itself is marked — the save button used to stay grey
  * and never say why. HU-14 «La categoría de ingreso es opcional»: an income can
  * leave without a category, where the form used to pick «Salario» for it.
+ *
+ * The amount is typed on the phone's keyboard, into the field named «Monto».
  */
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -15,7 +17,20 @@ import { i18n } from '@/shared/infrastructure/i18n';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { ThemeProvider } from '@/shared/presentation/theme/ThemeProvider';
 
+import type { Movement } from '@/modules/movements/domain';
+
 import { ManualSheet, type ManualPrefill } from '../ManualSheet';
+
+// No history unless a test writes one: the chips keep the catalog's order and
+// nothing is recalled.
+let mockHistory: Movement[] = [];
+jest.mock('../../hooks/useCaptureMemory', () => {
+  const { buildCaptureMemory } = jest.requireActual('../../utils/captureMemory');
+  return { useCaptureMemory: () => buildCaptureMemory(mockHistory) };
+});
+afterEach(() => {
+  mockHistory = [];
+});
 
 jest.mock('@/modules/accounts/presentation/hooks/useAccounts', () => ({
   useAccounts: () => ({
@@ -46,6 +61,14 @@ jest.mock('@/modules/categories/presentation/hooks/useCategories', () => ({
         name: 'Transporte',
         icon: 'car',
         color: 'purple',
+        flow: 'expense',
+        isStandard: true,
+      },
+      {
+        id: 'comida',
+        name: 'Comida',
+        icon: 'tools-kitchen-2',
+        color: 'coral',
         flow: 'expense',
         isStandard: true,
       },
@@ -98,9 +121,16 @@ function mount({ type = 'expense', values, rejectedField = null }: Options = {})
   return { onSave, reject: (field: 'amount') => view.rerender(ui(field)) };
 }
 
-/** The amount on top is the first «0» on screen; the keypad's comes after it. */
+/** With nothing typed, the amount reads «0». */
 const amountColor = () =>
-  StyleSheet.flatten(screen.getAllByText('0')[0]!.props.style).color as string;
+  StyleSheet.flatten(screen.getByText('0').props.style).color as string;
+
+const typeAmount = (text: string) =>
+  fireEvent.changeText(screen.getByLabelText('Monto'), text);
+
+/** A chip is the button around its name; `selected` is what lights it. */
+const chipSelected = (name: string) =>
+  screen.getByRole('button', { name }).props.accessibilityState?.selected === true;
 
 describe('HU-13 · Monto inválido', () => {
   it('refuses to save a zero amount and marks the amount field', () => {
@@ -121,8 +151,7 @@ describe('HU-13 · Monto inválido', () => {
     const { onSave } = mount({ values: { description: 'Taxi al trabajo' } });
     fireEvent.press(screen.getByText('Guardar gasto'));
 
-    fireEvent.press(screen.getByLabelText('5'));
-    fireEvent.press(screen.getByLabelText('000'));
+    typeAmount('5000');
 
     expect(screen.queryByText('Escribe un monto mayor que cero.')).toBeNull();
     fireEvent.press(screen.getByText('Guardar gasto'));
@@ -152,8 +181,9 @@ describe('HU-14 · La categoría de ingreso es opcional', () => {
       values: { description: 'Reembolso', amount: 80_000 },
     });
 
-    // The row says so instead of guessing «Salario».
-    expect(screen.getByText('Sin categoría')).toBeTruthy();
+    // The «Sin categoría» chip is the one lit, instead of a guessed «Salario».
+    expect(chipSelected('Sin categoría')).toBe(true);
+    expect(chipSelected('Salario')).toBe(false);
     fireEvent.press(screen.getByText('Guardar ingreso'));
 
     expect(onSave).toHaveBeenCalledWith(
@@ -161,17 +191,14 @@ describe('HU-14 · La categoría de ingreso es opcional', () => {
     );
   });
 
-  it('offers «Sin categoría» in the picker to undo a chosen one', () => {
+  it('offers a «Sin categoría» chip to undo a chosen one', () => {
     const { onSave } = mount({
       type: 'income',
       values: { description: 'Quincena', amount: 1_500_000, categoryId: 'salario' },
     });
-    expect(screen.getByText('Salario')).toBeTruthy();
+    expect(chipSelected('Salario')).toBe(true);
 
-    fireEvent.press(screen.getByText('Categoría'));
-    // The picker's own «Sin categoría» row, above «Salario».
-    const options = screen.getAllByText('Sin categoría');
-    fireEvent.press(options[options.length - 1]!);
+    fireEvent.press(screen.getByText('Sin categoría'));
     fireEvent.press(screen.getByText('Guardar ingreso'));
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ categoryId: null }));
@@ -179,7 +206,95 @@ describe('HU-14 · La categoría de ingreso es opcional', () => {
 
   it('keeps preselecting a category for an expense', () => {
     mount({ values: { description: 'Bus', amount: 3_000 } });
-    expect(screen.getByText('Transporte')).toBeTruthy();
+    expect(chipSelected('Transporte')).toBe(true);
     expect(screen.queryByText('Sin categoría')).toBeNull();
+  });
+});
+
+describe('Without a keypad', () => {
+  it('keeps only digits, also from a paste', () => {
+    const { onSave } = mount({ values: { description: 'Taxi' } });
+
+    typeAmount('$ 12.500');
+    expect(screen.getByText('12.500')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Guardar gasto'));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 12_500 }));
+  });
+
+  it('saves without words, named after its category', () => {
+    const { onSave } = mount();
+    typeAmount('8000');
+
+    fireEvent.press(screen.getByText('Guardar gasto'));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Transporte', categoryId: 'transporte' }),
+    );
+  });
+});
+
+const spent = (
+  description: string,
+  categoryId: string,
+  occurredOn: string,
+): Movement => ({
+  id: `${description}-${occurredOn}`,
+  type: 'expense',
+  description,
+  amount: 10_000,
+  currency: 'COP',
+  source: { type: 'account', id: 'acc-1' },
+  destination: null,
+  categoryId,
+  occurredOn,
+  capturedVia: 'manual',
+  subscriptionId: null,
+});
+
+describe('It remembers', () => {
+  it('lights the most used category first', () => {
+    mockHistory = [
+      spent('Almuerzo', 'comida', '2026-12-01'),
+      spent('Pan', 'comida', '2026-12-02'),
+      spent('Taxi', 'transporte', '2026-12-03'),
+    ];
+    const { onSave } = mount();
+    expect(chipSelected('Comida')).toBe(true);
+
+    typeAmount('3000');
+    fireEvent.press(screen.getByText('Guardar gasto'));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: 'comida' }),
+    );
+  });
+
+  it('brings back last time for the same words, and says so', () => {
+    mockHistory = [
+      spent('Taxi', 'transporte', '2026-12-01'),
+      spent('Taxi', 'transporte', '2026-12-02'),
+      spent('Almuerzo', 'comida', '2026-12-03'),
+    ];
+    mount();
+    expect(chipSelected('Transporte')).toBe(true);
+
+    fireEvent.changeText(screen.getByLabelText('En qué fue'), 'almuerzo');
+
+    expect(chipSelected('Comida')).toBe(true);
+    expect(screen.getByText('Como la última vez que escribiste «almuerzo»')).toBeTruthy();
+
+    // Words it has never seen: the note goes, the choice stays where it was.
+    fireEvent.changeText(screen.getByLabelText('En qué fue'), 'xy');
+    expect(screen.queryByText(/Como la última vez/)).toBeNull();
+  });
+
+  it('never overrides a category picked by hand', () => {
+    mockHistory = [spent('Taxi', 'transporte', '2026-12-01')];
+    mount();
+
+    fireEvent.press(screen.getByText('Comida'));
+    fireEvent.changeText(screen.getByLabelText('En qué fue'), 'Taxi');
+
+    expect(chipSelected('Comida')).toBe(true);
   });
 });

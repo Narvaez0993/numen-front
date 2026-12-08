@@ -5,12 +5,8 @@ import { View } from 'react-native';
 
 import { useAgentFeed } from '@/modules/assistant/presentation/hooks/useAgentFeed';
 import { ExpenseSheet } from '@/modules/expenses/presentation/components/ExpenseSheet';
-import { useExpenseSheetStore } from '@/modules/expenses/presentation/stores/useExpenseSheetStore';
-import { Icon, FAB } from '@/shared/presentation/components';
-import {
-  GlassTabBar,
-  useFloatingTabBarClearance,
-} from '@/shared/presentation/components/GlassTabBar';
+import { Icon } from '@/shared/presentation/components';
+import { GlassTabBar } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
 
@@ -18,8 +14,6 @@ export default function TabsLayout() {
   const { theme } = useTheme();
   const { t } = useTranslation();
   const pathname = usePathname();
-  const openSheet = useExpenseSheetStore((s) => s.openSheet);
-  const clearance = useFloatingTabBarClearance();
   const today = useMemo(() => toIsoDate(new Date()), []);
   // Same query Home's banner and summaries row read — one fetch, three
   // surfaces. The dot sits on HOME because that is where the agent delivers;
@@ -93,9 +87,8 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-      {!hideFab ? <FAB onPress={() => openSheet()} bottomOffset={clearance + 4} /> : null}
-
-      <ExpenseSheet />
+      {/* The + is the capture's microphone, so it lives with the capture. */}
+      <ExpenseSheet showFab={!hideFab} />
     </>
   );
 }
