@@ -32,6 +32,8 @@ export type CaptureItem = {
   amount: number;
   categoryId: string | null;
   source: SourceRef | null;
+  /** The pocket the expense came out of, when it did — only an account's expense has one. */
+  pocketId: string | null;
   occurredOn: string;
   record: CapturedRecord | null;
   problem: string | null;

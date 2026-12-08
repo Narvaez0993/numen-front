@@ -16,6 +16,22 @@ import Animated, {
 import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
+import { CapBar } from '@/modules/budgets/presentation/components/CapBar';
+import { toneColor } from '@/modules/budgets/presentation/components/capTone';
+import type { CapTone } from '@/modules/budgets/presentation/utils/caps';
+
+/** One cap an expense counted in, already worded: the card only draws it. */
+export type ResultCap = {
+  id: string;
+  name: string;
+  kindLabel: string;
+  /** «$ 120.000» — what is left, negative once over. */
+  left: string;
+  used: number;
+  pace: number;
+  tone: CapTone;
+  line: string;
+};
 
 export type ResultCardModel =
   | { phase: 'thinking'; phrase: string }
@@ -25,6 +41,8 @@ export type ResultCardModel =
       amount: string;
       income: boolean;
       meta: string;
+      /** The caps it counted in; empty or absent leaves the card as it was. */
+      caps?: ResultCap[];
     }
   | { phase: 'incomplete'; title: string; meta: string }
   | { phase: 'failed'; title: string; meta: string; action: string }
@@ -64,12 +82,13 @@ export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Pro
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
 
+  const hasCaps = model.phase === 'saved' && (model.caps?.length ?? 0) > 0;
   useEffect(() => {
-    const linger = LINGER_MS[model.phase];
+    const linger = hasCaps ? 8000 : LINGER_MS[model.phase];
     if (linger === null) return;
     const timer = setTimeout(() => dismissRef.current(), linger);
     return () => clearTimeout(timer);
-  }, [id, model.phase]);
+  }, [id, model.phase, hasCaps]);
 
   const swipe = useMemo(
     () =>
@@ -129,13 +148,6 @@ export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Pro
           disabled={!tappable}
           onPress={onOpen}
           style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            minHeight: 62,
-            paddingVertical: 13,
-            paddingLeft: 16,
-            paddingRight: 6,
             borderRadius: 24,
             backgroundColor: theme.colors.bgElevated,
             borderWidth: 1,
@@ -148,123 +160,145 @@ export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Pro
             transform: [{ scale: pressed ? 0.985 : 1 }],
           })}
         >
-          {model.phase === 'thinking' ? (
-            <>
-              <Breathing />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
-                  {t('expenses.quick.result.thinking')}
-                </Text>
-                <Text numberOfLines={1} style={{ fontSize: 15, marginTop: 2 }}>
-                  «{model.phrase}»
-                </Text>
-              </View>
-              <View style={{ width: 10 }} />
-            </>
-          ) : model.phase === 'hint' ? (
-            <>
-              <Icon name="microphone" size={17} stroke={1.9} color={theme.palette.acc2} />
-              <Text
-                color={theme.colors.textSecondary}
-                style={{ flex: 1, fontSize: 13.5, lineHeight: 19, paddingRight: 10 }}
-              >
-                {model.title}
-              </Text>
-            </>
-          ) : (
-            <>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                  <Text
-                    numberOfLines={model.phase === 'failed' ? 2 : 1}
-                    style={{ flex: 1, fontSize: 15, fontWeight: '500' }}
-                  >
-                    {model.title}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              minHeight: 62,
+              paddingVertical: 13,
+              paddingLeft: 16,
+              paddingRight: 6,
+            }}
+          >
+            {model.phase === 'thinking' ? (
+              <>
+                <Breathing />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
+                    {t('expenses.quick.result.thinking')}
                   </Text>
-                  {model.phase === 'saved' ? (
-                    <Text
-                      tabular
-                      color={
-                        model.income ? theme.colors.accentMint : theme.colors.textPrimary
-                      }
-                      style={{ fontSize: 15, fontWeight: '500' }}
-                    >
-                      {model.amount}
-                    </Text>
-                  ) : null}
+                  <Text numberOfLines={1} style={{ fontSize: 15, marginTop: 2 }}>
+                    «{model.phrase}»
+                  </Text>
                 </View>
+                <View style={{ width: 10 }} />
+              </>
+            ) : model.phase === 'hint' ? (
+              <>
+                <Icon
+                  name="microphone"
+                  size={17}
+                  stroke={1.9}
+                  color={theme.palette.acc2}
+                />
                 <Text
-                  numberOfLines={1}
                   color={theme.colors.textSecondary}
-                  style={{ fontSize: 12.5, marginTop: 3 }}
+                  style={{ flex: 1, fontSize: 13.5, lineHeight: 19, paddingRight: 10 }}
                 >
-                  {model.meta}
+                  {model.title}
                 </Text>
-              </View>
-
-              <View
-                style={{
-                  width: 1,
-                  alignSelf: 'stretch',
-                  backgroundColor: theme.colors.borderSubtle,
-                }}
-              />
-
-              {model.phase === 'saved' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={onUndo}
-                  hitSlop={6}
-                  style={({ pressed }) => ({
-                    minHeight: 44,
-                    justifyContent: 'center',
-                    paddingHorizontal: 10,
-                    opacity: pressed ? 0.6 : 1,
-                  })}
-                >
+              </>
+            ) : (
+              <>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                    <Text
+                      numberOfLines={model.phase === 'failed' ? 2 : 1}
+                      style={{ flex: 1, fontSize: 15, fontWeight: '500' }}
+                    >
+                      {model.title}
+                    </Text>
+                    {model.phase === 'saved' ? (
+                      <Text
+                        tabular
+                        color={
+                          model.income
+                            ? theme.colors.accentMint
+                            : theme.colors.textPrimary
+                        }
+                        style={{ fontSize: 15, fontWeight: '500' }}
+                      >
+                        {model.amount}
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text
-                    color={theme.palette.acc2}
-                    style={{ fontSize: 13, fontWeight: '500' }}
+                    numberOfLines={1}
+                    color={theme.colors.textSecondary}
+                    style={{ fontSize: 12.5, marginTop: 3 }}
                   >
-                    {t('movements.actions.undo')}
+                    {model.meta}
                   </Text>
-                </Pressable>
-              ) : (
+                </View>
+
                 <View
                   style={{
-                    minHeight: 44,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    paddingHorizontal: 10,
+                    width: 1,
+                    alignSelf: 'stretch',
+                    backgroundColor: theme.colors.borderSubtle,
                   }}
-                >
-                  <Text
-                    color={
-                      model.phase === 'failed'
-                        ? theme.colors.accentCoral
-                        : theme.colors.accentAmber
-                    }
-                    style={{ fontSize: 13, fontWeight: '500' }}
+                />
+
+                {model.phase === 'saved' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={onUndo}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      paddingHorizontal: 10,
+                      opacity: pressed ? 0.6 : 1,
+                    })}
                   >
-                    {model.phase === 'failed'
-                      ? model.action
-                      : t('expenses.quick.result.complete')}
-                  </Text>
-                  <Icon
-                    name="chevron-right"
-                    size={13}
-                    stroke={2.2}
-                    color={
-                      model.phase === 'failed'
-                        ? theme.colors.accentCoral
-                        : theme.colors.accentAmber
-                    }
-                  />
-                </View>
-              )}
-            </>
-          )}
+                    <Text
+                      color={theme.palette.acc2}
+                      style={{ fontSize: 13, fontWeight: '500' }}
+                    >
+                      {t('movements.actions.undo')}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <View
+                    style={{
+                      minHeight: 44,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 10,
+                    }}
+                  >
+                    <Text
+                      color={
+                        model.phase === 'failed'
+                          ? theme.colors.accentCoral
+                          : theme.colors.accentAmber
+                      }
+                      style={{ fontSize: 13, fontWeight: '500' }}
+                    >
+                      {model.phase === 'failed'
+                        ? model.action
+                        : t('expenses.quick.result.complete')}
+                    </Text>
+                    <Icon
+                      name="chevron-right"
+                      size={13}
+                      stroke={2.2}
+                      color={
+                        model.phase === 'failed'
+                          ? theme.colors.accentCoral
+                          : theme.colors.accentAmber
+                      }
+                    />
+                  </View>
+                )}
+              </>
+            )}
+          </View>
+          {model.phase === 'saved' && model.caps && model.caps.length > 0 ? (
+            <CapsBlock caps={model.caps} />
+          ) : null}
         </Pressable>
       </Animated.View>
     </Animated.View>
@@ -308,5 +342,66 @@ function Breathing() {
     >
       <Icon name="sparkles" size={16} stroke={1.9} color={theme.palette.acc2} />
     </Animated.View>
+  );
+}
+
+/** «CONTÓ EN 2 TOPES»: what the expense just did to each cap it counted in. */
+function CapsBlock({ caps }: { caps: ResultCap[] }) {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  return (
+    <View
+      style={{
+        borderTopWidth: 1,
+        borderTopColor: theme.colors.borderSubtle,
+        paddingHorizontal: 16,
+        paddingTop: 10,
+        paddingBottom: 12,
+        gap: 10,
+      }}
+    >
+      <Text
+        color={theme.colors.textTertiary}
+        style={{ fontSize: 10.5, letterSpacing: 2 }}
+      >
+        {t('topes.result.title', { count: caps.length }).toUpperCase()}
+      </Text>
+      {caps.map((cap) => (
+        <View key={cap.id} style={{ gap: 5 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text
+              numberOfLines={1}
+              style={{ flex: 1, fontSize: 13.5, fontWeight: '500' }}
+            >
+              {cap.name}
+              <Text color={theme.colors.textTertiary} style={{ fontSize: 12 }}>
+                {` · ${cap.kindLabel}`}
+              </Text>
+            </Text>
+            <Text
+              tabular
+              color={
+                cap.tone === 'ok'
+                  ? theme.colors.textSecondary
+                  : toneColor(theme, cap.tone)
+              }
+              style={{ fontSize: 12.5 }}
+            >
+              {t('topes.result.left')} {cap.left}
+            </Text>
+          </View>
+          <CapBar used={cap.used} pace={cap.pace} tone={cap.tone} height={4} />
+          <Text
+            tabular
+            color={
+              cap.tone === 'ok' ? theme.colors.textTertiary : toneColor(theme, cap.tone)
+            }
+            style={{ fontSize: 11.5 }}
+          >
+            {cap.line}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }

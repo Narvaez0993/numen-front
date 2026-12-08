@@ -23,6 +23,13 @@ import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useM
 import { DatePickerSheet } from '@/shared/presentation/components';
 import { ChooseSheet } from '@/shared/presentation/components/ChooseSheet';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
+import { useBudgets } from '@/modules/budgets/presentation/hooks/useBudgets';
+import { useCapRows } from '@/modules/budgets/presentation/hooks/useCapRows';
+import {
+  capStatusLine,
+  monthPace,
+  touchedByAll,
+} from '@/modules/budgets/presentation/utils/caps';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
@@ -45,7 +52,7 @@ import {
 import { CorrectSheet } from './CorrectSheet';
 import { HoldOverlay } from './HoldOverlay';
 import { ManualSheet } from './ManualSheet';
-import { ResultCard, type ResultCardModel } from './ResultCard';
+import { ResultCard, type ResultCap, type ResultCardModel } from './ResultCard';
 
 /** Which inline picker a chip opened, and for which card. */
 type OpenPicker = { item: string; field: 'category' | 'source' | 'date' } | null;
@@ -72,6 +79,8 @@ export function ExpenseSheet({ showFab = false }: Props) {
   const currency = useCurrencyStore((s) => s.currency);
   const language = i18n.language.startsWith('en') ? 'en' : 'es';
   const today = useMemo(() => toIsoDate(new Date()), []);
+  const budgetsSnapshot = useBudgets(today);
+  const capRows = useCapRows(budgetsSnapshot.data);
   const clearance = useFloatingTabBarClearance();
   const fabBottom = clearance + 4;
 
@@ -203,6 +212,40 @@ export function ExpenseSheet({ showFab = false }: Props) {
     return { expenses, incomes, total };
   };
 
+  // «Contó en N topes»: read off the snapshot, which the save already invalidated, so
+  // the card shows the cap AFTER this expense and fills in a beat after «Deshacer»
+  // appears. Nothing matching leaves the card exactly as it was.
+  const touchedResultCaps = (own: CaptureItem[]): ResultCap[] => {
+    const snapshot = budgetsSnapshot.data;
+    if (!snapshot) return [];
+    const movements = own
+      .filter((item) => item.kind === 'movement' && item.record !== null)
+      .map((item) => ({
+        type: item.type,
+        categoryId: item.categoryId,
+        pocketId: item.pocketId,
+        source: item.source ?? { type: 'goal' as const, id: '' },
+        occurredOn: item.occurredOn,
+      }));
+    const ids = new Set(touchedByAll(snapshot, movements).map((cap) => cap.id));
+    const pace = monthPace(snapshot);
+    return capRows
+      .filter((row) => ids.has(row.id))
+      .map((row) => {
+        const line = capStatusLine(row.status, 'short', i18n.language);
+        return {
+          id: row.id,
+          name: row.name,
+          kindLabel: t(`topes.kind.${row.kind}`),
+          left: formatMoney(row.remaining, currency),
+          used: row.used,
+          pace,
+          tone: row.status.tone,
+          line: t(line.key, line.vars),
+        };
+      });
+  };
+
   const resultModel = ((): ResultCardModel | null => {
     if (result === null) return null;
     if (result.phase === 'thinking') return { phase: 'thinking', phrase: result.phrase };
@@ -229,10 +272,12 @@ export function ExpenseSheet({ showFab = false }: Props) {
         meta: descriptions,
       };
     }
+    const caps = touchedResultCaps(own);
     const only = own.length === 1 ? own[0] : undefined;
     if (only !== undefined) {
       return {
         phase: 'saved',
+        caps,
         title: only.description,
         amount: signed(only),
         income: only.incoming,
@@ -242,6 +287,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
     const { expenses, incomes, total } = sameKind(own);
     return {
       phase: 'saved',
+      caps,
       title: t(
         expenses
           ? 'expenses.quick.result.savedExpenses'
@@ -462,6 +508,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
           amount: movement.amount,
           categoryId: movement.categoryId,
           source: movement.source,
+          pocketId: movement.pocketId ?? null,
           occurredOn: movement.occurredOn,
           record: { kind: 'movement', movementId },
           problem: null,

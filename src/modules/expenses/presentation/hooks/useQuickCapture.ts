@@ -186,6 +186,7 @@ export function useQuickCapture() {
         amount: draft.amount,
         categoryId,
         source,
+        pocketId: null,
         occurredOn: draft.occurredOn,
         record: null,
         problem: null,
@@ -239,6 +240,7 @@ export function useQuickCapture() {
         categoryId: null,
         source:
           draft.accountId !== null ? { type: 'account', id: draft.accountId } : null,
+        pocketId: null,
         occurredOn: today,
         record: null,
         problem: null,
