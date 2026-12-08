@@ -36,6 +36,7 @@ import { SearchBar } from '../components/SearchBar';
 import { useMovementCatalogs } from '../hooks/useMovementCatalogs';
 import { useDeleteMovement, useUpdateMovement } from '../hooks/useMovementMutations';
 import { useMovements } from '../hooks/useMovements';
+import { accountFilterOptions } from '../utils/accountFilterOptions';
 import { filterMovements } from '../utils/filterMovements';
 import { groupByDay } from '../utils/groupByDay';
 
@@ -132,10 +133,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     );
   }
 
-  const sourceOptions = Object.values(catalogs.sourceById).map((source) => ({
-    value: source.id,
-    label: source.name,
-  }));
+  const sourceOptions = accountFilterOptions(catalogs);
   const categoryOptions = Object.values(catalogs.categoryById).map((category) => ({
     value: category.id,
     label: category.name,
@@ -244,8 +242,14 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
               {scopedSourceId ? null : (
                 <FilterChip
                   label={t('movements.filters.account')}
-                  value={filters.sourceId}
-                  onChange={(sourceId) => setFilters((f) => ({ ...f, sourceId }))}
+                  value={filters.pocketId ?? filters.sourceId}
+                  onChange={(id) =>
+                    setFilters((f) =>
+                      id !== null && catalogs.pocketNameById[id] !== undefined
+                        ? { ...f, sourceId: null, pocketId: id }
+                        : { ...f, sourceId: id, pocketId: null },
+                    )
+                  }
                   options={sourceOptions}
                 />
               )}

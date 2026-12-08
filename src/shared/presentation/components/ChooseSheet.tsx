@@ -12,6 +12,10 @@ import { Text } from './Text';
 export type ChooseOption = {
   value: string;
   label: string;
+  /** Drawn indented under the row above it — a pocket under its account. */
+  nested?: boolean;
+  /** More text the search matches, unseen: a pocket is found by its account too. */
+  keywords?: string;
 };
 
 /** Below this many options, a search field is noise: the eye finds the row
@@ -63,7 +67,9 @@ export function ChooseSheet({
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return options;
-    return options.filter((option) => option.label.toLowerCase().includes(needle));
+    return options.filter((option) =>
+      `${option.label} ${option.keywords ?? ''}`.toLowerCase().includes(needle),
+    );
   }, [options, query]);
 
   const close = () => {
@@ -157,6 +163,7 @@ export function ChooseSheet({
           <Option
             key={option.value}
             label={option.label}
+            nested={option.nested === true}
             selected={option.value === value}
             onPress={() => {
               onChange(option.value);
@@ -179,14 +186,19 @@ export function ChooseSheet({
 
 function Option({
   label,
+  nested = false,
   selected,
   onPress,
 }: {
   label: string;
+  nested?: boolean;
   selected: boolean;
   onPress: () => void;
 }) {
   const { theme } = useTheme();
+  // A nested row starts where its parent's name starts, and its mark is a size
+  // smaller: it reads as part of the row above, not as another one like it.
+  const mark = nested ? 26 : 32;
 
   return (
     <Pressable
@@ -197,7 +209,9 @@ function Option({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingVertical: 13,
+        paddingVertical: nested ? 10 : 13,
+        // Margin, not padding: the divider under it starts there too.
+        marginLeft: nested ? 44 : 0,
         minHeight: 44,
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.borderSubtle,
@@ -206,9 +220,9 @@ function Option({
     >
       <View
         style={{
-          width: 32,
-          height: 32,
-          borderRadius: 11,
+          width: mark,
+          height: mark,
+          borderRadius: nested ? 9 : 11,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: selected
@@ -218,12 +232,12 @@ function Option({
       >
         <Text
           color={selected ? theme.palette.acc2 : theme.colors.textSecondary}
-          style={{ fontSize: 12, fontWeight: '600' }}
+          style={{ fontSize: nested ? 11 : 12, fontWeight: '600' }}
         >
           {label.trim().charAt(0).toUpperCase() || '?'}
         </Text>
       </View>
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: 14.5 }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: nested ? 13.5 : 14.5 }}>
         {label}
       </Text>
       {selected ? (

@@ -14,6 +14,7 @@ const CATALOGS: MovementCatalogs = {
     mercado: { id: 'mercado', name: 'Mercado', icon: 'shopping-cart', color: 'mint' },
   },
   pocketNameById: {},
+  pocketsByAccountId: {},
   sourceById: {
     visa: { id: 'visa', type: 'credit_card', name: 'Visa', icon: 'card', color: 'coral' },
     nequi: { id: 'nequi', type: 'account', name: 'Nequi', icon: 'wallet', color: 'mint' },
@@ -90,5 +91,29 @@ describe('HU-23 · Filtro combinado', () => {
     );
 
     expect(result.map((m) => m.id)).toEqual(['taxi-visa']);
+  });
+});
+
+describe('Filtro por bolsillo', () => {
+  it('keeps only what was spent from that pocket, not the rest of its account', () => {
+    const month = [
+      mov('almuerzo-bolsillo', {
+        source: { type: 'account', id: 'nequi' },
+        pocketId: 'gastos-del-mes',
+      }),
+      mov('arriendo-libre', { source: { type: 'account', id: 'nequi' } }),
+      mov('cine-otro-bolsillo', {
+        source: { type: 'account', id: 'nequi' },
+        pocketId: 'salidas',
+      }),
+    ];
+
+    const result = filterMovements(
+      month,
+      { ...emptyFilters, pocketId: 'gastos-del-mes' },
+      CATALOGS,
+    );
+
+    expect(result.map((m) => m.id)).toEqual(['almuerzo-bolsillo']);
   });
 });
