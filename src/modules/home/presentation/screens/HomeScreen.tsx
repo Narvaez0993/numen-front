@@ -6,7 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AgentOutput } from '@/modules/assistant/domain/types/AgentFeed';
 import { useSummaries } from '@/modules/assistant/presentation/hooks/useCortes';
+import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import { useAuthStore } from '@/modules/auth/presentation';
+import { useBudgets } from '@/modules/budgets/presentation/hooks/useBudgets';
+import { useCapRows } from '@/modules/budgets/presentation/hooks/useCapRows';
+import { useNewCapStore } from '@/modules/budgets/presentation/stores/useNewCapStore';
+import { topesLine } from '@/modules/budgets/presentation/utils/caps';
 import { useExpenseSheetStore } from '@/modules/expenses/presentation/stores/useExpenseSheetStore';
 import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/useOnboardingStore';
 import {
@@ -25,8 +30,8 @@ import { RecentList } from '../components/RecentList';
 import { HomeHero, type HeroFace } from '../components/HomeHero';
 import { AccountsRow } from '../components/AccountsRow';
 import { AutoCharges } from '../components/AutoCharges';
-import { MonthBudget } from '../components/MonthBudget';
 import { RhythmStrip } from '../components/RhythmStrip';
+import { TopesRow } from '../components/TopesRow';
 import { TopCategoriesCard } from '../components/TopCategoriesCard';
 import { useHomeOverview } from '../hooks/useHomeOverview';
 
@@ -42,6 +47,12 @@ export function HomeScreen() {
   // endpoint over, and this screen already talked to it for the shelf.
   const subscriptions = useSubscriptions(today);
   const { data, isLoading, isError, refetch } = useHomeOverview(today);
+  // The caps, for Home's one line about them. A failed or slow read never blocks Home:
+  // the row just says nothing until it knows.
+  const budgets = useBudgets(today);
+  const capRows = useCapRows(budgets.data);
+  const accounts = useAccounts();
+  const showNewCap = useNewCapStore((s) => s.show);
   // The hero's link names the last Corte there is. Built from the month in
   // progress it promised «El Corte de octubre» in October — one that does not
   // exist until November.
@@ -183,21 +194,42 @@ export function HomeScreen() {
               dailyAverage={data.pace?.dailyAverage ?? null}
               language={i18n.language}
             />
-            <MonthBudget
-              budget={data.budget}
-              daysLeft={data.daysLeft}
-              elapsed={data.daysElapsed / (data.daysElapsed + data.daysLeft)}
-              today={today}
-              currency={data.currency}
-              onOpenBudgets={() => router.push('/(tabs)/budgets')}
-            />
-            <AccountsRow
-              netBalance={data.netBalance}
-              accountsCount={data.accountsCount}
-              creditCardsCount={data.creditCardsCount}
-              owedToMe={data.debts.owedToMe}
-              onPress={() => router.push('/accounts')}
-            />
+            {/* The caps and the accounts share one card: both are «how am I doing»,
+                and a card each pushed the day's movements below the fold. */}
+            <View
+              style={{
+                paddingHorizontal: 14,
+                borderRadius: theme.radius.hero,
+                backgroundColor: theme.colors.bgSurface,
+                borderWidth: 1,
+                borderColor: theme.colors.borderSubtle,
+              }}
+            >
+              {budgets.data ? (
+                <>
+                  <TopesRow
+                    line={topesLine(
+                      capRows.map((row) => ({ name: row.name, tone: row.status.tone })),
+                    )}
+                    count={capRows.length}
+                    onPress={() =>
+                      capRows.length === 0 ? showNewCap() : router.push('/(tabs)/budgets')
+                    }
+                  />
+                  <View
+                    style={{ height: 1, backgroundColor: theme.colors.borderSubtle }}
+                  />
+                </>
+              ) : null}
+              <AccountsRow
+                names={(accounts.data?.accounts ?? []).map((account) => account.name)}
+                netBalance={data.netBalance}
+                accountsCount={data.accountsCount}
+                creditCardsCount={data.creditCardsCount}
+                owedToMe={data.debts.owedToMe}
+                onPress={() => router.push('/accounts')}
+              />
+            </View>
             <RecentList items={data.recent} today={today} onSeeAll={goMovements} />
             <TopCategoriesCard
               categories={data.topCategories}
