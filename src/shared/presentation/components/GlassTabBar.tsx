@@ -1,7 +1,16 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
-import { Platform, Pressable, View } from 'react-native';
+import { useEffect } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -58,25 +67,51 @@ export function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProp
   const { theme, mode } = useTheme();
   const insets = useSafeAreaInsets();
 
+  // A screen can ask for the whole height, the way React Navigation's own bar
+  // reads it: `tabBarStyle: { display: 'none' }`. The bar sinks out of the way
+  // instead of blinking, and comes back the same way.
+  const current = state.routes[state.index];
+  // Animated values are allowed in `tabBarStyle`; `display` is never one.
+  const barStyle = (
+    current ? descriptors[current.key]?.options.tabBarStyle : undefined
+  ) as StyleProp<ViewStyle> | undefined;
+  const hidden = StyleSheet.flatten(barStyle)?.display === 'none';
+  const away = useSharedValue(hidden ? 1 : 0);
+  useEffect(() => {
+    away.value = withTiming(hidden ? 1 : 0, {
+      duration: hidden ? 200 : 260,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [hidden, away]);
+  const awayStyle = useAnimatedStyle(() => ({
+    opacity: 1 - away.value,
+    transform: [{ translateY: away.value * (BAR_HEIGHT + 24) }],
+  }));
+
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: SIDE_INSET,
-        right: SIDE_INSET,
-        bottom: barBottom(insets.bottom),
-        height: BAR_HEIGHT,
-        borderRadius: BAR_RADIUS,
-        ...(mode === 'light'
-          ? {
-              shadowColor: '#1A1626',
-              shadowOpacity: 0.12,
-              shadowOffset: { width: 0, height: 10 },
-              shadowRadius: 24,
-            }
-          : {}),
-      }}
+    <Animated.View
+      pointerEvents={hidden ? 'none' : 'box-none'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      style={[
+        awayStyle,
+        {
+          position: 'absolute',
+          left: SIDE_INSET,
+          right: SIDE_INSET,
+          bottom: barBottom(insets.bottom),
+          height: BAR_HEIGHT,
+          borderRadius: BAR_RADIUS,
+          ...(mode === 'light'
+            ? {
+                shadowColor: '#1A1626',
+                shadowOpacity: 0.12,
+                shadowOffset: { width: 0, height: 10 },
+                shadowRadius: 24,
+              }
+            : {}),
+        },
+      ]}
     >
       <View
         style={{
@@ -131,7 +166,7 @@ export function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProp
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

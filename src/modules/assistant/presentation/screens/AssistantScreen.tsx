@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/modules/auth/presentation';
 import { useExpenseSheetStore } from '@/modules/expenses/presentation/stores/useExpenseSheetStore';
 import { Aurora, Icon, RetryState, Text, Toast } from '@/shared/presentation/components';
-import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
@@ -89,7 +89,19 @@ export function AssistantScreen() {
   const [limitHit, setLimitHit] = useState(false);
   const [threadOpen, setThreadOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const tabBarClearance = useFloatingTabBarClearance();
+  // With the keyboard up the home indicator is under it, so the composer can
+  // sit right on the keys instead of keeping that room.
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, () => setKeyboardUp(true));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const messages = history.data?.messages ?? [];
   const typing = send.isPending;
@@ -354,7 +366,8 @@ export function AssistantScreen() {
           ) : null}
         </ScrollView>
 
-        <View style={{ paddingBottom: tabBarClearance }}>
+        {/* No tab bar here: the composer sits right above the home indicator. */}
+        <View style={{ paddingBottom: keyboardUp ? 10 : Math.max(insets.bottom, 16) }}>
           <SuggestedChips
             chips={CHIP_KEYS.map((key) => ({
               id: key,

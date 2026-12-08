@@ -82,6 +82,8 @@ export default function TabsLayout() {
           name="assistant"
           options={{
             title: t('tabs.assistant'),
+            // The chat takes the whole height; its back arrow is the way out.
+            tabBarStyle: { display: 'none' },
             tabBarIcon: ({ color, size }) => (
               <Icon name="tab-chat" size={size} stroke={1.9} color={color} />
             ),
