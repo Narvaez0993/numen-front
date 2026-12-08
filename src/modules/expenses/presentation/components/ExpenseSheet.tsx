@@ -199,7 +199,13 @@ export function ExpenseSheet({ showFab = false }: Props) {
   const metaOf = (item: CaptureItem) =>
     (item.kind === 'debt'
       ? [debtLabel(item), sourceName(item.source)]
-      : [categoryName(item.categoryId), sourceName(item.source), day(item.occurredOn)]
+      : [
+          categoryName(item.categoryId),
+          // From a pocket, the line names the pocket: «Comida fuera · Gastos del mes».
+          (item.pocketId ? catalogs.pocketNameById[item.pocketId] : undefined) ??
+            sourceName(item.source),
+          day(item.occurredOn),
+        ]
     )
       .filter((part): part is string => part !== null)
       .join(' · ');
@@ -469,9 +475,8 @@ export function ExpenseSheet({ showFab = false }: Props) {
         {
           key: 'source',
           label:
-            (pocketName(item.pocketId)
-              ? `${sourceName(item.source) ?? ''} · ${pocketName(item.pocketId)}`
-              : sourceName(item.source)) ??
+            pocketName(item.pocketId) ??
+            sourceName(item.source) ??
             t(noAccounts ? 'expenses.quick.addAccount' : 'expenses.capture.chip.source'),
           changed: marked === 'source',
           missing: item.source === null,

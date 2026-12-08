@@ -707,9 +707,7 @@ export function ManualSheet({
             label={
               needsDestination
                 ? t('expenses.form.from', { name: sourceOption?.label ?? '—' })
-                : pocket
-                  ? `${sourceOption?.label ?? '—'} · ${pocket.name}`
-                  : (sourceOption?.label ?? '—')
+                : (pocket?.name ?? sourceOption?.label ?? '—')
             }
             accessibilityLabel={t('expenses.form.sourceLabel', {
               name: sourceOption?.label ?? '—',
