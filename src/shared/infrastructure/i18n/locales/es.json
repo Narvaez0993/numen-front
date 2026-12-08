@@ -1804,7 +1804,14 @@
       "info": "Gastar de un bolsillo también baja la cuenta. Si no eliges bolsillo, sale de lo libre.",
       "cards": "Tarjetas",
       "cardSub": "Tarjeta de crédito",
-      "pillFree": "{{account}}"
+      "pillFree": "{{account}}",
+      "freeHint": "sin bolsillo",
+      "search": "Busca una cuenta o un bolsillo",
+      "clear": "Borrar la búsqueda",
+      "choose": "Elegir",
+      "results_one": "{{count}} resultado",
+      "results_other": "{{count}} resultados",
+      "noResults": "Ninguna cuenta ni bolsillo se llama «{{name}}»"
     },
     "seeMovements": "Ver movimientos"
   }

@@ -725,6 +725,14 @@ export function ExpenseSheet({ showFab = false }: Props) {
                 visible={picker?.field === 'source'}
                 accounts={accounts.data?.accounts ?? []}
                 cards={accounts.data?.creditCards ?? []}
+                context={
+                  pickedItem !== null
+                    ? t('categories.picker.context', {
+                        amount: formatMoney(pickedItem.amount, currency),
+                        description: pickedItem.description,
+                      })
+                    : null
+                }
                 value={{ source: pickedItem.source, pocketId: pickedItem.pocketId }}
                 onChange={(next) => {
                   if (next.source === null) return;

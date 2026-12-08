@@ -1804,7 +1804,14 @@
       "info": "Spending from a pocket also lowers the account. If you pick no pocket, it comes from what's free.",
       "cards": "Cards",
       "cardSub": "Credit card",
-      "pillFree": "{{account}}"
+      "pillFree": "{{account}}",
+      "freeHint": "no pocket",
+      "search": "Search an account or a pocket",
+      "clear": "Clear search",
+      "choose": "Choose",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "noResults": "No account or pocket is called “{{name}}”"
     },
     "seeMovements": "See movements"
   }

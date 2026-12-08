@@ -559,6 +559,7 @@ export function ManualSheet({
               visible={picker === 'source'}
               accounts={accounts.data?.accounts ?? []}
               cards={accounts.data?.creditCards ?? []}
+              context={pickerContext}
               value={{
                 source: sourceKey ? parseRefKey(sourceKey) : null,
                 pocketId: pocket?.id ?? null,

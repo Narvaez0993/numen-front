@@ -13,6 +13,7 @@ import {
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
+import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
@@ -246,6 +247,14 @@ export function MovementDetailSheet({
               visible={picker === 'source'}
               accounts={accountsData?.accounts ?? []}
               cards={accountsData?.creditCards ?? []}
+              context={
+                amount > 0 && description.trim()
+                  ? t('categories.picker.context', {
+                      amount: formatMoney(amount, shown.currency),
+                      description: description.trim(),
+                    })
+                  : null
+              }
               value={{
                 source: sourceKey ? parseRefKey(sourceKey) : null,
                 pocketId: pocket?.id ?? null,
