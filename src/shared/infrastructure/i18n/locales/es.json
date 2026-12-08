@@ -1805,6 +1805,7 @@
       "cards": "Tarjetas",
       "cardSub": "Tarjeta de crédito",
       "pillFree": "{{account}}"
-    }
+    },
+    "seeMovements": "Ver movimientos"
   }
 }

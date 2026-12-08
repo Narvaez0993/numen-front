@@ -30,7 +30,7 @@ export class InvalidAccountError extends DomainError {
 
 /** The pocket would hold more than the account's free money. */
 export class PocketOverFreeError extends DomainError {
-  readonly code = 'accounts.pocket_over_free';
+  readonly code = 'accounts.pocket_exceeds_free';
   constructor() {
     super('Not enough free money in the account');
   }
@@ -38,7 +38,7 @@ export class PocketOverFreeError extends DomainError {
 
 /** Returning more to free than the pocket still holds. */
 export class PocketOverBalanceError extends DomainError {
-  readonly code = 'accounts.pocket_over_balance';
+  readonly code = 'accounts.pocket_exceeds_balance';
   constructor() {
     super('The pocket does not hold that much');
   }
