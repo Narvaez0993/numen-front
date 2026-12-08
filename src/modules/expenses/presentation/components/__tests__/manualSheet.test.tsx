@@ -46,6 +46,8 @@ jest.mock('@/modules/accounts/presentation/hooks/useAccounts', () => ({
           color: 'purple',
           currency: 'COP',
           balance: 1_200_000,
+          pockets: [],
+          free: 1_200_000,
         },
       ],
       creditCards: [],

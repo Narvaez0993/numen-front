@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import { CategoryPicker } from '@/modules/categories/presentation/components/CategoryPicker';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
@@ -43,6 +44,8 @@ export type ManualPrefill = {
   description?: string;
   categoryId?: string | null;
   source?: SourceRef;
+  /** The pocket of that account the expense came out of. */
+  pocketId?: string | null;
   destination?: SourceRef | null;
   occurredOn?: string;
 };
@@ -80,6 +83,8 @@ type Form = {
   categoryOrigin: Origin;
   sourceKey: string | null;
   sourceOrigin: Origin;
+  /** Chosen in «¿De dónde sale?»; only counts for an expense from that pocket's account. */
+  pocketId: string | null;
   destinationKey: string | null;
   occurredOn: string;
   /** HU-13: a zero amount was refused on the tap, and the amount says so. */
@@ -116,6 +121,7 @@ function formFor(
     categoryOrigin: values?.categoryId !== undefined ? 'chosen' : 'default',
     sourceKey: values?.source ? refKey(values.source) : null,
     sourceOrigin: values?.source ? 'chosen' : 'default',
+    pocketId: values?.pocketId ?? null,
     destinationKey: values?.destination ? refKey(values.destination) : null,
     occurredOn: values?.occurredOn ?? today,
     flagged: false,
@@ -283,6 +289,19 @@ export function ManualSheet({
       ? form.sourceKey
       : defaultSourceKey;
 
+  // A pocket only means something for an expense out of its own account: any other
+  // combination (the type changed, another account was picked) is no pocket at all.
+  const pocket = (() => {
+    if (type !== 'expense' || !sourceKey?.startsWith('account:') || !form.pocketId)
+      return null;
+    const accountId = parseRefKey(sourceKey).id;
+    return (
+      (accounts.data?.accounts ?? [])
+        .find((account) => account.id === accountId)
+        ?.pockets.find((candidate) => candidate.id === form.pocketId) ?? null
+    );
+  })();
+
   const destinationOptions = sourceOptions.filter((option) => option.value !== sourceKey);
   const destinationKey = destinationOptions.some(
     (option) => option.value === form.destinationKey,
@@ -408,6 +427,7 @@ export function ManualSheet({
       description: (form.description.trim() || fallback).slice(0, 80),
       amount,
       source: parseRefKey(sourceKey),
+      ...(pocket ? { pocketId: pocket.id } : {}),
       destination:
         needsDestination && destinationKey ? parseRefKey(destinationKey) : null,
       categoryId: needsDestination ? null : categoryId,
@@ -534,20 +554,46 @@ export function ManualSheet({
             onChange={(id) => pickCategory(id ?? NO_CATEGORY)}
             onClose={() => setPicker(null)}
           />
-          <ChooseSheet
-            visible={picker === 'source'}
-            title={t(
-              type === 'income'
-                ? 'expenses.sheet.manualEntry.destination'
-                : 'expenses.sheet.manualEntry.source',
-            )}
-            options={sourceOptions}
-            value={sourceKey}
-            onChange={(value) =>
-              setForm((f) => ({ ...f, sourceKey: value, sourceOrigin: 'chosen' }))
-            }
-            onClose={() => setPicker(null)}
-          />
+          {type === 'expense' ? (
+            <FromPickerSheet
+              visible={picker === 'source'}
+              accounts={accounts.data?.accounts ?? []}
+              cards={accounts.data?.creditCards ?? []}
+              value={{
+                source: sourceKey ? parseRefKey(sourceKey) : null,
+                pocketId: pocket?.id ?? null,
+              }}
+              onChange={(next) =>
+                setForm((f) => ({
+                  ...f,
+                  sourceKey: next.source ? refKey(next.source) : f.sourceKey,
+                  sourceOrigin: 'chosen',
+                  pocketId: next.pocketId,
+                }))
+              }
+              onClose={() => setPicker(null)}
+            />
+          ) : (
+            <ChooseSheet
+              visible={picker === 'source'}
+              title={t(
+                type === 'income'
+                  ? 'expenses.sheet.manualEntry.destination'
+                  : 'expenses.sheet.manualEntry.source',
+              )}
+              options={sourceOptions}
+              value={sourceKey}
+              onChange={(value) =>
+                setForm((f) => ({
+                  ...f,
+                  sourceKey: value,
+                  sourceOrigin: 'chosen',
+                  pocketId: null,
+                }))
+              }
+              onClose={() => setPicker(null)}
+            />
+          )}
           <ChooseSheet
             visible={picker === 'destination'}
             title={t('expenses.sheet.manualEntry.transferTo')}
@@ -661,7 +707,9 @@ export function ManualSheet({
             label={
               needsDestination
                 ? t('expenses.form.from', { name: sourceOption?.label ?? '—' })
-                : (sourceOption?.label ?? '—')
+                : pocket
+                  ? `${sourceOption?.label ?? '—'} · ${pocket.name}`
+                  : (sourceOption?.label ?? '—')
             }
             accessibilityLabel={t('expenses.form.sourceLabel', {
               name: sourceOption?.label ?? '—',

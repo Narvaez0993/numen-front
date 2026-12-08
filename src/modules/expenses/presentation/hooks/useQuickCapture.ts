@@ -74,6 +74,8 @@ export type ItemChange = {
   description?: string;
   categoryId?: string;
   source?: SourceRef;
+  /** `null` takes the expense out of its pocket; always sent with a new account. */
+  pocketId?: string | null;
   occurredOn?: string;
 };
 
@@ -575,11 +577,19 @@ export function useQuickCapture() {
         confirmDraft.mutate(
           { draftId: before.movementDraft.id, overrides },
           {
-            onSuccess: (done) =>
+            onSuccess: (done) => {
               useExpenseSheetStore.getState().patchItem(id, {
                 record: { kind: 'movement', movementId: done.movementId },
                 problem: null,
-              }),
+              });
+              // The confirmation carries no pocket; it goes on as an edit right after.
+              if (next.pocketId) {
+                updateMovement.mutate({
+                  id: done.movementId,
+                  patch: { pocketId: next.pocketId },
+                });
+              }
+            },
             onError: () =>
               useExpenseSheetStore
                 .getState()

@@ -23,6 +23,8 @@ import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useM
 import { DatePickerSheet } from '@/shared/presentation/components';
 import { ChooseSheet } from '@/shared/presentation/components/ChooseSheet';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
+import { useUpdateMovement } from '@/modules/movements/presentation/hooks/useMovementMutations';
+import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
 import { useBudgets } from '@/modules/budgets/presentation/hooks/useBudgets';
 import { useCapRows } from '@/modules/budgets/presentation/hooks/useCapRows';
 import {
@@ -110,6 +112,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
   const router = useRouter();
   const createMovement = useCreateMovement();
   const confirmDraft = useConfirmDraft(today);
+  const updateMovement = useUpdateMovement();
 
   const [manualError, setManualError] = useState<string | null>(null);
   // A field the API refused, for the manual form to point at (HU-13).
@@ -375,6 +378,13 @@ export function ExpenseSheet({ showFab = false }: Props) {
     capture.updateItem(item.id, next, note);
   };
 
+  const pocketName = (id: string | null) =>
+    id
+      ? ((accounts.data?.accounts ?? [])
+          .flatMap((account) => account.pockets)
+          .find((pocket) => pocket.id === id)?.name ?? null)
+      : null;
+
   const sourceOptions = useMemo(
     () => [
       ...(accounts.data?.accounts ?? []).map((account) => ({
@@ -459,7 +469,9 @@ export function ExpenseSheet({ showFab = false }: Props) {
         {
           key: 'source',
           label:
-            sourceName(item.source) ??
+            (pocketName(item.pocketId)
+              ? `${sourceName(item.source) ?? ''} · ${pocketName(item.pocketId)}`
+              : sourceName(item.source)) ??
             t(noAccounts ? 'expenses.quick.addAccount' : 'expenses.capture.chip.source'),
           changed: marked === 'source',
           missing: item.source === null,
@@ -526,7 +538,17 @@ export function ExpenseSheet({ showFab = false }: Props) {
       confirmDraft.mutate(
         { draftId: editing.id, overrides: overridesFromMovement(movement) },
         {
-          onSuccess: (done) => landed(done.movementId),
+          onSuccess: (done) => {
+            landed(done.movementId);
+            // A draft's confirmation has no pocket in it: the pocket the user chose in
+            // the form goes on right after, as an edit of the movement just created.
+            if (movement.pocketId) {
+              updateMovement.mutate({
+                id: done.movementId,
+                patch: { pocketId: movement.pocketId },
+              });
+            }
+          },
           onError: () => setManualError(t('expenses.toast.saveFailed')),
         },
       );
@@ -693,26 +715,50 @@ export function ExpenseSheet({ showFab = false }: Props) {
               onClose={() => setPicker(null)}
             />
 
-            <ChooseSheet
-              visible={picker?.field === 'source'}
-              title={t('expenses.sheet.manualEntry.source')}
-              options={sourceOptions}
-              value={pickedItem?.source ? refKey(pickedItem.source) : null}
-              onChange={(value: string) => {
-                if (pickedItem === null) return;
-                const next = parseRef(value);
-                if (pickedItem.source !== null && refKey(pickedItem.source) === value)
-                  return;
-                change(
-                  pickedItem,
-                  'source',
-                  { source: next },
-                  sourceName(pickedItem.source),
-                  sourceName(next),
-                );
-              }}
-              onClose={() => setPicker(null)}
-            />
+            {pickedItem?.type === 'expense' ? (
+              <FromPickerSheet
+                visible={picker?.field === 'source'}
+                accounts={accounts.data?.accounts ?? []}
+                cards={accounts.data?.creditCards ?? []}
+                value={{ source: pickedItem.source, pocketId: pickedItem.pocketId }}
+                onChange={(next) => {
+                  if (next.source === null) return;
+                  const sameSource =
+                    pickedItem.source !== null &&
+                    refKey(pickedItem.source) === refKey(next.source);
+                  if (sameSource && pickedItem.pocketId === next.pocketId) return;
+                  change(
+                    pickedItem,
+                    'source',
+                    { source: next.source, pocketId: next.pocketId },
+                    sourceName(pickedItem.source),
+                    sourceName(next.source),
+                  );
+                }}
+                onClose={() => setPicker(null)}
+              />
+            ) : (
+              <ChooseSheet
+                visible={picker?.field === 'source'}
+                title={t('expenses.sheet.manualEntry.source')}
+                options={sourceOptions}
+                value={pickedItem?.source ? refKey(pickedItem.source) : null}
+                onChange={(value: string) => {
+                  if (pickedItem === null) return;
+                  const next = parseRef(value);
+                  if (pickedItem.source !== null && refKey(pickedItem.source) === value)
+                    return;
+                  change(
+                    pickedItem,
+                    'source',
+                    { source: next, pocketId: null },
+                    sourceName(pickedItem.source),
+                    sourceName(next),
+                  );
+                }}
+                onClose={() => setPicker(null)}
+              />
+            )}
 
             <DatePickerSheet
               visible={picker?.field === 'date'}

@@ -12,6 +12,10 @@ import type { Movement } from '../../../domain';
 import type { MovementCatalogs } from '../../hooks/useMovementCatalogs';
 import { MovementDetailSheet } from '../MovementDetailSheet';
 
+jest.mock('@/modules/accounts/presentation/hooks/useAccounts', () => ({
+  useAccounts: () => ({ data: undefined }),
+}));
+
 jest.mock('@/modules/categories/presentation/hooks/useCategories', () => ({
   useCategories: () => ({ data: [] }),
 }));
