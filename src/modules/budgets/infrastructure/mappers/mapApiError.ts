@@ -3,6 +3,8 @@ import axios from 'axios';
 import {
   BudgetAlreadyExistsError,
   BudgetCategoryNotFoundError,
+  BudgetPocketNotFoundError,
+  BudgetAccountNotFoundError,
   BudgetLimitReachedError,
   BudgetNotFoundError,
   InvalidBudgetError,
@@ -13,6 +15,8 @@ const BY_CODE: Record<string, (message?: string) => Error> = {
   'budgets.already_exists': () => new BudgetAlreadyExistsError(),
   'budgets.limit_reached': () => new BudgetLimitReachedError(),
   'budgets.unknown_category': () => new BudgetCategoryNotFoundError(),
+  'budgets.unknown_pocket': () => new BudgetPocketNotFoundError(),
+  'budgets.unknown_account': () => new BudgetAccountNotFoundError(),
   'budgets.invalid': (message) => new InvalidBudgetError(message),
 };
 
