@@ -8,6 +8,7 @@ import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import { capStatusLine, type CapStatus } from '../utils/caps';
+import { toneColor } from './capTone';
 
 type Props = {
   name: string;
@@ -48,7 +49,7 @@ export function PocketCapRow({
     status.tone === 'over'
       ? theme.colors.accentCoral
       : status.tone === 'fast'
-        ? theme.colors.accentCoralSoft
+        ? toneColor(theme, 'fast')
         : theme.colors.textSecondary;
 
   return (

@@ -25,6 +25,7 @@ import { useDeleteBudget, useUpdateBudget } from '../hooks/useBudgetMutations';
 import { useBudgets } from '../hooks/useBudgets';
 import { useCapRows } from '../hooks/useCapRows';
 import { monthEndOf, monthPace, runsOutLabel, runsOutTile } from '../utils/caps';
+import { toneColor } from '../components/capTone';
 
 /** How many of the month's expenses show before «Ver todos». */
 const PREVIEW = 5;
@@ -522,7 +523,7 @@ function Tile({
     tone === 'over'
       ? theme.colors.accentCoral
       : tone === 'fast'
-        ? theme.colors.accentCoralSoft
+        ? toneColor(theme, 'fast')
         : null;
   return (
     <View

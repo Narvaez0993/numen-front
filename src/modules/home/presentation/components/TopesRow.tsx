@@ -5,6 +5,7 @@ import type { TopesLine } from '@/modules/budgets/presentation/utils/caps';
 import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
+import { toneColor } from '@/modules/budgets/presentation/components/capTone';
 
 type Props = {
   line: TopesLine;
@@ -43,7 +44,7 @@ export function TopesRow({ line, count, onPress }: Props) {
     if (line.fast > 0) {
       parts.push({
         key: 'fast',
-        color: theme.colors.accentCoralSoft,
+        color: toneColor(theme, 'fast'),
         text: t('topes.home.fast', { count: line.fast }),
       });
     }

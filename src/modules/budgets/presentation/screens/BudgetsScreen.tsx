@@ -25,6 +25,7 @@ import { useBudgets } from '../hooks/useBudgets';
 import { type CapRow as CapRowModel, useCapRows } from '../hooks/useCapRows';
 import { useNewCapStore } from '../stores/useNewCapStore';
 import { type CapKind, monthPace, toneCounts } from '../utils/caps';
+import { toneColor } from '../components/capTone';
 
 /**
  * Topes: several caps, each watching one thing — a category, a pocket or an account.
@@ -297,7 +298,7 @@ function Summary({
     {
       key: 'fast',
       count: counts.fast,
-      color: theme.colors.accentCoralSoft,
+      color: toneColor(theme, 'fast'),
       text: t('topes.summary.fast', { count: counts.fast }),
     },
     {

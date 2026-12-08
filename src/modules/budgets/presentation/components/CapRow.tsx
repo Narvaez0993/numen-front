@@ -10,6 +10,7 @@ import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 import { capStatusLine, type CapStatus } from '../utils/caps';
 
 import { CapRing } from './CapRing';
+import { toneColor } from './capTone';
 
 type Props = {
   name: string;
@@ -50,7 +51,7 @@ export function CapRow({
     status.tone === 'over'
       ? theme.colors.accentCoral
       : status.tone === 'fast'
-        ? theme.colors.accentCoralSoft
+        ? toneColor(theme, 'fast')
         : theme.colors.textSecondary;
 
   return (
