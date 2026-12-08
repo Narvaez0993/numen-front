@@ -722,7 +722,15 @@
       "send": "Send",
       "attach": "Attach",
       "attachSoon": "Sending me a photo is coming soon",
-      "hint": "Speak or type · you can send me a photo of a receipt"
+      "hint": "Speak or type · you can send me a photo of a receipt",
+      "talk": "Speak",
+      "done": "Done, send",
+      "cancel": "Cancel",
+      "listening": "Listening…",
+      "opening": "Opening the mic…",
+      "voiceUnavailable": "Dictation isn't available here — type it instead",
+      "nothingHeard": "I didn't hear you — try again or type it",
+      "micDenied": "Allow the microphone in Settings to talk to me"
     }
   },
   "onboarding": {

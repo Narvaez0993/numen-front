@@ -34,6 +34,7 @@ import { ThreadMeter } from '../components/ThreadMeter';
 import { ThreadSheet } from '../components/ThreadSheet';
 import { TypingIndicator } from '../components/TypingIndicator';
 import { useAssistantUsage } from '../hooks/useAssistantUsage';
+import { useChatDictation } from '../hooks/useChatDictation';
 import {
   useConfirmDebtDraft,
   useConfirmDraft,
@@ -130,6 +131,16 @@ export function AssistantScreen() {
     },
     [send, t],
   );
+
+  // A mic that could not open says so where you were looking — under the bar,
+  // in place of the hint — and lets the hint come back after a moment.
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (voiceNotice === null) return;
+    const timer = setTimeout(() => setVoiceNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [voiceNotice]);
+  const dictation = useChatDictation({ onHeard: sendMessage, onProblem: setVoiceNotice });
 
   const onConfirmDraft = useCallback(
     (draft: MovementDraft, overrides?: DraftOverrides) => {
@@ -373,7 +384,7 @@ export function AssistantScreen() {
               id: key,
               label: t(`assistant.chips.${key}`),
             }))}
-            disabled={typing || gateVisible}
+            disabled={typing || gateVisible || dictation.status !== 'idle'}
             onPick={(chip) => sendMessage(chip.label)}
           />
           <ChatComposer
@@ -381,6 +392,18 @@ export function AssistantScreen() {
             onChangeText={setInput}
             onSend={() => sendMessage(input)}
             onAttach={() => setToast(t('assistant.composer.attachSoon'))}
+            voice={{
+              status: dictation.status,
+              level: dictation.level,
+              transcript: dictation.transcript,
+              onStart: () => {
+                setVoiceNotice(null);
+                void dictation.start();
+              },
+              onFinish: dictation.finish,
+              onCancel: dictation.cancel,
+            }}
+            notice={voiceNotice}
             disabled={typing || gateVisible}
           />
         </View>

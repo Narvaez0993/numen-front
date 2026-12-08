@@ -722,7 +722,15 @@
       "send": "Enviar",
       "attach": "Adjuntar",
       "attachSoon": "Mandarme una foto llega pronto",
-      "hint": "Habla o escribe · puedes mandarme la foto de un recibo"
+      "hint": "Habla o escribe · puedes mandarme la foto de un recibo",
+      "talk": "Hablar",
+      "done": "Listo, enviar",
+      "cancel": "Cancelar",
+      "listening": "Te escucho…",
+      "opening": "Abriendo el micrófono…",
+      "voiceUnavailable": "El dictado no está disponible aquí — escríbelo",
+      "nothingHeard": "No te escuché — intenta de nuevo o escríbelo",
+      "micDenied": "Permite el micrófono en Ajustes para hablarme"
     }
   },
   "onboarding": {
