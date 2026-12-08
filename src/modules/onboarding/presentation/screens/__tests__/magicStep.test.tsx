@@ -57,6 +57,8 @@ const account: Account = {
   color: 'purple',
   currency: 'COP',
   balance: 1_200_000,
+  pockets: [],
+  free: 1_200_000,
 };
 
 const today = toIsoDate(new Date());

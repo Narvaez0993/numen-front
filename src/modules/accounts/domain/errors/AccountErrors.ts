@@ -27,3 +27,26 @@ export class InvalidAccountError extends DomainError {
     super(message);
   }
 }
+
+/** The pocket would hold more than the account's free money. */
+export class PocketOverFreeError extends DomainError {
+  readonly code = 'accounts.pocket_over_free';
+  constructor() {
+    super('Not enough free money in the account');
+  }
+}
+
+/** Returning more to free than the pocket still holds. */
+export class PocketOverBalanceError extends DomainError {
+  readonly code = 'accounts.pocket_over_balance';
+  constructor() {
+    super('The pocket does not hold that much');
+  }
+}
+
+export class PocketNotFoundError extends DomainError {
+  readonly code = 'accounts.pocket_not_found';
+  constructor() {
+    super('Pocket not found');
+  }
+}

@@ -6,6 +6,9 @@ import type {
   CreditCardPatch,
   NewAccount,
   NewCreditCard,
+  NewPocket,
+  Pocket,
+  PocketPatch,
 } from '../../domain';
 
 export interface AccountsRepository {
@@ -17,4 +20,10 @@ export interface AccountsRepository {
   createCard(input: NewCreditCard): Promise<CreditCard>;
   updateCard(id: string, patch: CreditCardPatch): Promise<CreditCard>;
   removeCard(id: string): Promise<void>;
+  /** Never moves the account's balance: nothing happens at the bank. */
+  createPocket(input: NewPocket): Promise<Pocket>;
+  /** Rename and/or «Pasar plata»: `move` goes between the account's free money and the pocket. */
+  updatePocket(id: string, patch: PocketPatch): Promise<Pocket>;
+  /** Its balance simply becomes free again. */
+  removePocket(id: string): Promise<void>;
 }
