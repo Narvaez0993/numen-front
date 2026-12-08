@@ -72,6 +72,9 @@ export function RecentList({ items, today, onSeeAll }: Props) {
                   : undefined
               }
               source={displaySource(catalogs, movement.source, movement.destination)}
+              pocketName={
+                movement.pocketId ? catalogs.pocketNameById[movement.pocketId] : undefined
+              }
               from={catalogs.sourceById[movement.source.id]}
               last={i === todays.length - 1}
               onPress={onSeeAll}

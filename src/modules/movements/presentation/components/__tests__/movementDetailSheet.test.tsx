@@ -22,6 +22,7 @@ jest.mock('@/modules/categories/presentation/hooks/useCategories', () => ({
 
 const CATALOGS: MovementCatalogs = {
   categoryById: {},
+  pocketNameById: {},
   sourceById: {
     'acc-1': {
       id: 'acc-1',

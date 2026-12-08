@@ -13,6 +13,7 @@ const CATALOGS: MovementCatalogs = {
     transporte: { id: 'transporte', name: 'Transporte', icon: 'car', color: 'purple' },
     mercado: { id: 'mercado', name: 'Mercado', icon: 'shopping-cart', color: 'mint' },
   },
+  pocketNameById: {},
   sourceById: {
     visa: { id: 'visa', type: 'credit_card', name: 'Visa', icon: 'card', color: 'coral' },
     nequi: { id: 'nequi', type: 'account', name: 'Nequi', icon: 'wallet', color: 'mint' },

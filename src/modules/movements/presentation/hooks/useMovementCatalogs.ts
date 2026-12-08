@@ -29,6 +29,9 @@ export type ResolvedCategory = {
 export type MovementCatalogs = {
   categoryById: Record<string, ResolvedCategory>;
   sourceById: Record<string, ResolvedSource>;
+  /** A pocket's name by id: an expense paid from a pocket says «Gastos del mes»,
+   *  not the bank the pocket lives in. */
+  pocketNameById: Record<string, string>;
   isLoading: boolean;
   isError: boolean;
 };
@@ -58,7 +61,9 @@ export function useMovementCatalogs(): MovementCatalogs {
     }
 
     const sourceById: Record<string, ResolvedSource> = {};
+    const pocketNameById: Record<string, string> = {};
     for (const account of accounts.data?.accounts ?? []) {
+      for (const pocket of account.pockets) pocketNameById[pocket.id] = pocket.name;
       sourceById[account.id] = {
         id: account.id,
         type: 'account',
@@ -89,6 +94,7 @@ export function useMovementCatalogs(): MovementCatalogs {
     return {
       categoryById,
       sourceById,
+      pocketNameById,
       isLoading: categories.isLoading || accounts.isLoading,
       isError: categories.isError || accounts.isError,
     };

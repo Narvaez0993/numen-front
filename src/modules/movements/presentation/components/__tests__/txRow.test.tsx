@@ -122,3 +122,22 @@ describe('HU-23 · Los movimientos especiales quedan señalados', () => {
     expect(screen.queryByText('Transferencia')).toBeNull();
   });
 });
+
+describe('Bolsillos · un gasto de un bolsillo dice de cuál salió', () => {
+  it('names the pocket instead of the bank', () => {
+    render(
+      <ThemeProvider>
+        <TxRow
+          movement={movement({ pocketId: 'pk-1' })}
+          category={undefined}
+          source={BANCOLOMBIA}
+          pocketName="Gastos del mes"
+          last
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('Gastos del mes')).toBeTruthy();
+    expect(screen.queryByText(/Bancolombia/)).toBeNull();
+  });
+});
