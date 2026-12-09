@@ -17,8 +17,16 @@ import { AssistantScreen } from '../AssistantScreen';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 
-jest.mock('@/shared/presentation/components/GlassTabBar', () => ({
-  useFloatingTabBarClearance: () => 0,
+// The mic has its own tests (chatComposer, speechOwnership); here it stays idle.
+jest.mock('../../hooks/useChatDictation', () => ({
+  useChatDictation: () => ({
+    status: 'idle',
+    level: 0,
+    transcript: '',
+    start: jest.fn(),
+    finish: jest.fn(),
+    cancel: jest.fn(),
+  }),
 }));
 
 jest.mock('@/modules/auth/presentation', () => ({

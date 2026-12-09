@@ -5,9 +5,11 @@ import type {
   Budget,
   BudgetScope,
   BudgetsSnapshot,
+  AccountCap,
   Cap,
   CategoryCap,
   NewBudget,
+  PocketCap,
 } from '../../domain';
 import { mapApiError } from '../mappers/mapApiError';
 
@@ -20,6 +22,8 @@ type CapResponse = {
   per_day: number | null;
   projected: number | null;
   over: number | null;
+  /** Optional on the wire until the API ships it everywhere: absent reads as `null`. */
+  runs_out_on?: string | null;
 };
 
 type CategoryCapResponse = CapResponse & {
@@ -28,19 +32,35 @@ type CategoryCapResponse = CapResponse & {
   top_merchants: { label: string; spent: number; count: number }[];
 };
 
+type PocketCapResponse = CapResponse & {
+  pocket_id: string;
+  account_id: string;
+  count: number;
+};
+
+type AccountCapResponse = CapResponse & {
+  account_id: string;
+  count: number;
+};
+
 type SnapshotResponse = {
   currency: string;
   period: string;
   days_left: number;
   days_elapsed: number;
+  total_days: number;
   month: CapResponse | null;
   categories: CategoryCapResponse[];
+  pockets: PocketCapResponse[];
+  accounts: AccountCapResponse[];
 };
 
 type BudgetResponse = {
   id: string;
   scope: string;
   category_id: string | null;
+  pocket_id: string | null;
+  account_id: string | null;
   target: number;
   since: string;
 };
@@ -60,8 +80,11 @@ export class HttpBudgetsRepository implements BudgetsRepository {
         period: data.period,
         daysLeft: data.days_left,
         daysElapsed: data.days_elapsed,
+        totalDays: data.total_days,
         month: data.month ? toCap(data.month) : null,
         categories: data.categories.map(toCategoryCap),
+        pockets: (data.pockets ?? []).map(toPocketCap),
+        accounts: (data.accounts ?? []).map(toAccountCap),
       };
     } catch (error) {
       throw mapApiError(error);
@@ -75,6 +98,8 @@ export class HttpBudgetsRepository implements BudgetsRepository {
         {
           scope: input.scope,
           category_id: input.categoryId ?? null,
+          pocket_id: input.pocketId ?? null,
+          account_id: input.accountId ?? null,
           target: input.target,
         },
         { params: { today } },
@@ -117,7 +142,21 @@ function toCap(response: CapResponse): Cap {
     perDay: response.per_day,
     projected: response.projected,
     over: response.over,
+    runsOutOn: response.runs_out_on ?? null,
   };
+}
+
+function toPocketCap(response: PocketCapResponse): PocketCap {
+  return {
+    ...toCap(response),
+    pocketId: response.pocket_id,
+    accountId: response.account_id,
+    count: response.count,
+  };
+}
+
+function toAccountCap(response: AccountCapResponse): AccountCap {
+  return { ...toCap(response), accountId: response.account_id, count: response.count };
 }
 
 function toCategoryCap(response: CategoryCapResponse): CategoryCap {
@@ -138,6 +177,8 @@ function toBudget(response: BudgetResponse): Budget {
     id: response.id,
     scope: response.scope as BudgetScope,
     categoryId: response.category_id,
+    pocketId: response.pocket_id ?? null,
+    accountId: response.account_id ?? null,
     target: response.target,
     since: response.since,
   };

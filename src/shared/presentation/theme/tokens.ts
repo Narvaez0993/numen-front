@@ -6,8 +6,7 @@
  *
  * A theme is composed, not looked up: `mode` gives the surfaces and the ink,
  * `palette` gives the accent, the orb and the aurora. `buildTheme` puts them
- * together. That is why `themes` is gone — there is no longer a fixed pair of
- * themes to index, there are ten.
+ * together. There is one palette, violet, in its night and day versions.
  *
  * The `ColorScheme` keys are deliberately unchanged. Every screen still reads
  * `theme.colors.bgSurface` and `theme.colors.accentCoral`, so the app keeps
@@ -18,23 +17,12 @@
 import type { AccentColor } from '@/shared/domain';
 
 import { modeColors, type ThemeMode } from './modes';
-import {
-  DEFAULT_PALETTE,
-  paletteFor,
-  type PaletteColors,
-  type PaletteId,
-} from './palettes';
+import { paletteFor, type PaletteColors } from './palettes';
 
 export type { AccentColor };
 export type { ThemeMode } from './modes';
-export type { PaletteColors, PaletteId } from './palettes';
-export {
-  DEFAULT_PALETTE,
-  isPaletteId,
-  PALETTE_IDS,
-  PALETTE_NAMES,
-  palettes,
-} from './palettes';
+export type { PaletteColors } from './palettes';
+export { palettes } from './palettes';
 export { modeColors } from './modes';
 
 export type ColorScheme = {
@@ -188,7 +176,6 @@ export type Theme = {
   colors: ColorScheme;
   /** The raw palette, for the screens that paint the orb and the aurora. */
   palette: PaletteColors;
-  paletteId: PaletteId;
   mode: ThemeMode;
   /** Everything the mode owns, including the aurora strength and the far stop. */
   surfaces: (typeof modeColors)[ThemeMode];
@@ -197,15 +184,11 @@ export type Theme = {
   typography: typeof typography;
 };
 
-export function buildTheme(
-  mode: ThemeMode,
-  paletteId: PaletteId = DEFAULT_PALETTE,
-): Theme {
-  const palette = paletteFor(mode, paletteId);
+export function buildTheme(mode: ThemeMode): Theme {
+  const palette = paletteFor(mode);
   return {
     colors: colorsFor(mode, palette),
     palette,
-    paletteId,
     mode,
     surfaces: modeColors[mode],
     spacing,

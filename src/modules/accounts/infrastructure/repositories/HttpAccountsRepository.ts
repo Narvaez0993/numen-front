@@ -12,6 +12,9 @@ import type {
   CreditCardPatch,
   NewAccount,
   NewCreditCard,
+  NewPocket,
+  Pocket,
+  PocketPatch,
 } from '../../domain';
 import { mapApiError } from '../mappers/mapApiError';
 
@@ -23,6 +26,18 @@ type AccountResponse = {
   icon: string;
   color: string;
   currency: string;
+  balance: number;
+  /** Absent on create/update answers until the API nests them everywhere. */
+  pockets?: PocketResponse[];
+  free?: number;
+};
+
+type PocketResponse = {
+  id: string;
+  account_id: string;
+  name: string;
+  allocated: number;
+  spent: number;
   balance: number;
 };
 
@@ -111,6 +126,38 @@ export class HttpAccountsRepository implements AccountsRepository {
     }
   }
 
+  async createPocket(input: NewPocket): Promise<Pocket> {
+    try {
+      const { data } = await this.http.post<PocketResponse>(
+        `/accounts/${input.accountId}/pockets`,
+        { name: input.name, amount: input.amount },
+      );
+      return toPocket(data, input.accountId);
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
+  async updatePocket(id: string, patch: PocketPatch): Promise<Pocket> {
+    try {
+      const { data } = await this.http.patch<PocketResponse>(`/accounts/pockets/${id}`, {
+        name: patch.name,
+        move: patch.move,
+      });
+      return toPocket(data);
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
+  async removePocket(id: string): Promise<void> {
+    try {
+      await this.http.delete(`/accounts/pockets/${id}`);
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
   async createCard(input: NewCreditCard): Promise<CreditCard> {
     try {
       const { data } = await this.http.post<CreditCardResponse>('/credit-cards', {
@@ -163,6 +210,21 @@ function toAccount(dto: AccountResponse): Account {
     icon: dto.icon,
     color: dto.color as AccentColor,
     currency: dto.currency as CurrencyCode,
+    balance: dto.balance,
+    pockets: (dto.pockets ?? []).map((pocket) => toPocket(pocket, dto.id)),
+    free:
+      dto.free ??
+      dto.balance - (dto.pockets ?? []).reduce((s, p) => s + Math.max(0, p.balance), 0),
+  };
+}
+
+function toPocket(dto: PocketResponse, accountId?: string): Pocket {
+  return {
+    id: dto.id,
+    accountId: dto.account_id ?? accountId ?? '',
+    name: dto.name,
+    allocated: dto.allocated,
+    spent: dto.spent,
     balance: dto.balance,
   };
 }

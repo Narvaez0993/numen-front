@@ -61,7 +61,7 @@ export const modeColors: Record<ThemeMode, ModeColors> = {
     bgSurface: 'rgba(255,255,255,0.05)',
     bgFloat: 'rgba(255,255,255,0.07)',
     bgElevated: 'rgba(255,255,255,0.10)',
-    bgSheet: 'rgba(20,17,32,0.97)',
+    bgSheet: '#141120',
 
     borderSubtle: 'rgba(255,255,255,0.08)',
     borderDefault: 'rgba(255,255,255,0.14)',
@@ -84,7 +84,7 @@ export const modeColors: Record<ThemeMode, ModeColors> = {
     bgSurface: 'rgba(255,255,255,0.78)',
     bgFloat: 'rgba(255,255,255,0.92)',
     bgElevated: 'rgba(255,255,255,1)',
-    bgSheet: 'rgba(250,249,252,0.98)',
+    bgSheet: '#FAF9FC',
 
     borderSubtle: 'rgba(26,22,38,0.08)',
     borderDefault: 'rgba(26,22,38,0.14)',

@@ -4,6 +4,7 @@ import {
   InvalidMovementError,
   MovementCategoryNotFoundError,
   MovementNotFoundError,
+  MovementPocketNotFoundError,
   MovementSourceNotFoundError,
 } from '../../domain';
 
@@ -19,6 +20,7 @@ const BY_CODE: Record<string, (message: string | undefined) => Error> = {
   'movements.not_found': () => new MovementNotFoundError(),
   'movements.source_not_found': () => new MovementSourceNotFoundError(),
   'movements.category_not_found': () => new MovementCategoryNotFoundError(),
+  'movements.pocket_not_found': () => new MovementPocketNotFoundError(),
   'movements.invalid': (message) =>
     new InvalidMovementError(
       message,

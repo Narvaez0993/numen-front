@@ -20,6 +20,8 @@ export type MovementResponse = {
   destination_type: string | null;
   destination_id: string | null;
   category_id: string | null;
+  /** Absent until the API sends it everywhere: reads as `null`. */
+  pocket_id?: string | null;
   occurred_on: string;
   captured_via: string;
   subscription_id: string | null;
@@ -40,6 +42,7 @@ export function toMovement(dto: MovementResponse): Movement {
     source: { type: dto.source_type as SourceType, id: dto.source_id },
     destination: toSourceRef(dto.destination_type, dto.destination_id),
     categoryId: dto.category_id,
+    pocketId: dto.pocket_id ?? null,
     occurredOn: dto.occurred_on,
     capturedVia: dto.captured_via as CapturedVia,
     subscriptionId: dto.subscription_id,

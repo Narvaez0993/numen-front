@@ -15,7 +15,7 @@ export class BudgetAlreadyExistsError extends DomainError {
   }
 }
 
-/** The third watched category on Free — the one place this screen upsells. */
+/** The third cap of any kind on Free (category, pocket and account count together) — the one place this screen upsells. */
 export class BudgetLimitReachedError extends DomainError {
   readonly code = 'budgets.limit_reached';
   constructor() {
@@ -27,6 +27,20 @@ export class BudgetCategoryNotFoundError extends DomainError {
   readonly code = 'budgets.unknown_category';
   constructor() {
     super('That expense category does not exist');
+  }
+}
+
+export class BudgetPocketNotFoundError extends DomainError {
+  readonly code = 'budgets.unknown_pocket';
+  constructor() {
+    super('That pocket does not exist');
+  }
+}
+
+export class BudgetAccountNotFoundError extends DomainError {
+  readonly code = 'budgets.unknown_account';
+  constructor() {
+    super('That account does not exist');
   }
 }
 

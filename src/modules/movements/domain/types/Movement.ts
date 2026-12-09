@@ -29,6 +29,11 @@ export type Movement = {
   source: SourceRef;
   destination: SourceRef | null;
   categoryId: string | null;
+  /**
+   * The pocket this expense came out of, when it did. Only an expense from an account can
+   * carry one, and the pocket must be that account's — the API refuses anything else.
+   */
+  pocketId: string | null;
   occurredOn: string;
   capturedVia: CapturedVia;
   /** Set when a subscription's charge produced it — that is where the "recurring"
@@ -43,6 +48,8 @@ export type NewMovement = {
   source: SourceRef;
   destination: SourceRef | null;
   categoryId: string | null;
+  /** Omitted or `null`: the money comes out of the account's free part. */
+  pocketId?: string | null;
   occurredOn: string;
   capturedVia?: CapturedVia;
 };
@@ -57,6 +64,8 @@ export type MovementPatch = {
   source?: SourceRef;
   destination?: SourceRef;
   categoryId?: string;
+  /** `null` takes the expense out of its pocket; absent leaves it where it is. */
+  pocketId?: string | null;
   occurredOn?: string;
 };
 

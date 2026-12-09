@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/modules/auth/presentation';
 import { useExpenseSheetStore } from '@/modules/expenses/presentation/stores/useExpenseSheetStore';
 import { Aurora, Icon, RetryState, Text, Toast } from '@/shared/presentation/components';
-import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
@@ -34,6 +34,7 @@ import { ThreadMeter } from '../components/ThreadMeter';
 import { ThreadSheet } from '../components/ThreadSheet';
 import { TypingIndicator } from '../components/TypingIndicator';
 import { useAssistantUsage } from '../hooks/useAssistantUsage';
+import { useChatDictation } from '../hooks/useChatDictation';
 import {
   useConfirmDebtDraft,
   useConfirmDraft,
@@ -89,7 +90,19 @@ export function AssistantScreen() {
   const [limitHit, setLimitHit] = useState(false);
   const [threadOpen, setThreadOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const tabBarClearance = useFloatingTabBarClearance();
+  // With the keyboard up the home indicator is under it, so the composer can
+  // sit right on the keys instead of keeping that room.
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, () => setKeyboardUp(true));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const messages = history.data?.messages ?? [];
   const typing = send.isPending;
@@ -118,6 +131,16 @@ export function AssistantScreen() {
     },
     [send, t],
   );
+
+  // A mic that could not open says so where you were looking — under the bar,
+  // in place of the hint — and lets the hint come back after a moment.
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (voiceNotice === null) return;
+    const timer = setTimeout(() => setVoiceNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [voiceNotice]);
+  const dictation = useChatDictation({ onHeard: sendMessage, onProblem: setVoiceNotice });
 
   const onConfirmDraft = useCallback(
     (draft: MovementDraft, overrides?: DraftOverrides) => {
@@ -354,13 +377,14 @@ export function AssistantScreen() {
           ) : null}
         </ScrollView>
 
-        <View style={{ paddingBottom: tabBarClearance }}>
+        {/* No tab bar here: the composer sits right above the home indicator. */}
+        <View style={{ paddingBottom: keyboardUp ? 10 : Math.max(insets.bottom, 16) }}>
           <SuggestedChips
             chips={CHIP_KEYS.map((key) => ({
               id: key,
               label: t(`assistant.chips.${key}`),
             }))}
-            disabled={typing || gateVisible}
+            disabled={typing || gateVisible || dictation.status !== 'idle'}
             onPick={(chip) => sendMessage(chip.label)}
           />
           <ChatComposer
@@ -368,6 +392,18 @@ export function AssistantScreen() {
             onChangeText={setInput}
             onSend={() => sendMessage(input)}
             onAttach={() => setToast(t('assistant.composer.attachSoon'))}
+            voice={{
+              status: dictation.status,
+              level: dictation.level,
+              transcript: dictation.transcript,
+              onStart: () => {
+                setVoiceNotice(null);
+                void dictation.start();
+              },
+              onFinish: dictation.finish,
+              onCancel: dictation.cancel,
+            }}
+            notice={voiceNotice}
             disabled={typing || gateVisible}
           />
         </View>

@@ -11,6 +11,8 @@ export type MovementsFilters = {
   query: string;
   month: string | null;
   sourceId: string | null;
+  /** A pocket instead of a whole account: only what was spent from it. */
+  pocketId: string | null;
   categoryId: string | null;
   type: MovementType | null;
 };
@@ -19,10 +21,15 @@ export const emptyFilters: MovementsFilters = {
   query: '',
   month: null,
   sourceId: null,
+  pocketId: null,
   categoryId: null,
   type: null,
 };
 
 /** Whether the user narrowed anything beyond the month they are looking at. */
 export const hasActiveFilters = (f: MovementsFilters): boolean =>
-  f.query.length > 0 || f.sourceId !== null || f.categoryId !== null || f.type !== null;
+  f.query.length > 0 ||
+  f.sourceId !== null ||
+  f.pocketId !== null ||
+  f.categoryId !== null ||
+  f.type !== null;

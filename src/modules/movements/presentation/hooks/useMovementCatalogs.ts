@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
+import type { CategoryFlow } from '@/modules/categories/domain/types/Category';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import { useGoals } from '@/modules/goals/presentation/hooks/useGoals';
 import type { AccentColor } from '@/shared/domain';
@@ -24,11 +25,19 @@ export type ResolvedCategory = {
   name: string;
   icon: string;
   color: AccentColor;
+  /** Expense or income: the category filter lists them in their own cards. */
+  flow: CategoryFlow;
 };
 
 export type MovementCatalogs = {
   categoryById: Record<string, ResolvedCategory>;
   sourceById: Record<string, ResolvedSource>;
+  /** A pocket's name by id: an expense paid from a pocket says «Gastos del mes»,
+   *  not the bank the pocket lives in. */
+  pocketNameById: Record<string, string>;
+  /** Each account's pockets in its own order — the account filter lists them
+   *  under their account. */
+  pocketsByAccountId: Record<string, { id: string; name: string }[]>;
   isLoading: boolean;
   isError: boolean;
 };
@@ -54,11 +63,19 @@ export function useMovementCatalogs(): MovementCatalogs {
         name: category.name,
         icon: category.icon,
         color: category.color === 'neutral' ? 'mint' : category.color,
+        flow: category.flow,
       };
     }
 
     const sourceById: Record<string, ResolvedSource> = {};
+    const pocketNameById: Record<string, string> = {};
+    const pocketsByAccountId: Record<string, { id: string; name: string }[]> = {};
     for (const account of accounts.data?.accounts ?? []) {
+      for (const pocket of account.pockets) pocketNameById[pocket.id] = pocket.name;
+      pocketsByAccountId[account.id] = account.pockets.map((pocket) => ({
+        id: pocket.id,
+        name: pocket.name,
+      }));
       sourceById[account.id] = {
         id: account.id,
         type: 'account',
@@ -89,6 +106,8 @@ export function useMovementCatalogs(): MovementCatalogs {
     return {
       categoryById,
       sourceById,
+      pocketNameById,
+      pocketsByAccountId,
       isLoading: categories.isLoading || accounts.isLoading,
       isError: categories.isError || accounts.isError,
     };

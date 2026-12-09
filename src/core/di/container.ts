@@ -2,6 +2,9 @@ import type { AccountsRepository } from '@/modules/accounts/application/ports/Ac
 import { CreateAccountUseCase } from '@/modules/accounts/application/use-cases/CreateAccountUseCase';
 import { CreateCreditCardUseCase } from '@/modules/accounts/application/use-cases/CreateCreditCardUseCase';
 import { DeleteAccountUseCase } from '@/modules/accounts/application/use-cases/DeleteAccountUseCase';
+import { CreatePocketUseCase } from '@/modules/accounts/application/use-cases/CreatePocketUseCase';
+import { DeletePocketUseCase } from '@/modules/accounts/application/use-cases/DeletePocketUseCase';
+import { UpdatePocketUseCase } from '@/modules/accounts/application/use-cases/UpdatePocketUseCase';
 import { DeleteCreditCardUseCase } from '@/modules/accounts/application/use-cases/DeleteCreditCardUseCase';
 import { GetAccountsOverviewUseCase } from '@/modules/accounts/application/use-cases/GetAccountsOverviewUseCase';
 import { UpdateAccountUseCase } from '@/modules/accounts/application/use-cases/UpdateAccountUseCase';
@@ -175,6 +178,9 @@ export const deleteAccountUseCase = new DeleteAccountUseCase(accountsRepository)
 export const createCreditCardUseCase = new CreateCreditCardUseCase(accountsRepository);
 export const updateCreditCardUseCase = new UpdateCreditCardUseCase(accountsRepository);
 export const deleteCreditCardUseCase = new DeleteCreditCardUseCase(accountsRepository);
+export const createPocketUseCase = new CreatePocketUseCase(accountsRepository);
+export const updatePocketUseCase = new UpdatePocketUseCase(accountsRepository);
+export const deletePocketUseCase = new DeletePocketUseCase(accountsRepository);
 export const getSubscriptionsUseCase = new GetSubscriptionsUseCase(
   subscriptionsRepository,
 );
@@ -259,6 +265,9 @@ export const container = {
   createAccountUseCase,
   updateAccountUseCase,
   deleteAccountUseCase,
+  createPocketUseCase,
+  updatePocketUseCase,
+  deletePocketUseCase,
   createCreditCardUseCase,
   updateCreditCardUseCase,
   deleteCreditCardUseCase,

@@ -335,7 +335,7 @@ export function AccountsScreen() {
                 amount={account.balance}
                 currency={currency}
                 last={index === accounts.length - 1}
-                onPress={() => goToMovements(account.id)}
+                onPress={() => router.push(`/cuenta/${account.id}`)}
                 onEdit={() => setAccountSheet({ open: true, account })}
                 editLabel={t('accounts.edit', { name: account.name })}
               />

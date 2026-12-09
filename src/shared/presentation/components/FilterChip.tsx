@@ -31,7 +31,6 @@ type Props = {
  * not a variant of it.
  */
 export function FilterChip({ label, value, options, onChange, allLabel }: Props) {
-  const { theme } = useTheme();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
@@ -42,38 +41,7 @@ export function FilterChip({ label, value, options, onChange, allLabel }: Props)
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected: active }}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-          minHeight: 36,
-          paddingHorizontal: 13,
-          borderRadius: 999,
-          backgroundColor: active
-            ? withAlpha(theme.palette.acc, 0.15)
-            : theme.colors.bgSurface,
-          borderColor: active
-            ? withAlpha(theme.palette.acc, 0.3)
-            : theme.colors.borderSubtle,
-          borderWidth: 1,
-          opacity: pressed ? 0.85 : 1,
-        })}
-      >
-        {/* No arrow: the design draws these as plain pills. Four of them in a
-            row already read as a set of filters, and an arrow on each one was
-            four extra marks saying the same thing. */}
-        <Text
-          numberOfLines={1}
-          color={active ? theme.palette.acc2 : theme.colors.textSecondary}
-          style={{ fontSize: 12 }}
-        >
-          {displayLabel}
-        </Text>
-      </Pressable>
+      <FilterPill label={displayLabel} active={active} onPress={() => setOpen(true)} />
 
       <ChooseSheet
         visible={open}
@@ -86,5 +54,55 @@ export function FilterChip({ label, value, options, onChange, allLabel }: Props)
         onClear={() => onChange(null)}
       />
     </>
+  );
+}
+
+/**
+ * The pill alone, for a filter whose list is not a `ChooseSheet` — the account
+ * filter opens its own sheet of accounts and pockets.
+ */
+export function FilterPill({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        minHeight: 36,
+        paddingHorizontal: 13,
+        borderRadius: 999,
+        backgroundColor: active
+          ? withAlpha(theme.palette.acc, 0.15)
+          : theme.colors.bgSurface,
+        borderColor: active
+          ? withAlpha(theme.palette.acc, 0.3)
+          : theme.colors.borderSubtle,
+        borderWidth: 1,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      {/* No arrow: the design draws these as plain pills. Four of them in a
+          row already read as a set of filters, and an arrow on each one was
+          four extra marks saying the same thing. */}
+      <Text
+        numberOfLines={1}
+        color={active ? theme.palette.acc2 : theme.colors.textSecondary}
+        style={{ fontSize: 12 }}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }

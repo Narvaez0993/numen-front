@@ -387,6 +387,11 @@ const TABLER_PATHS: Record<string, string[]> = {
     'M8 11V7a4 4 0 1 1 8 0v4',
   ],
   rotate: ['M20 11a8 8 0 1 0 -2.3 5.7', 'M20 5v6h-6'],
+  // A pocket inside an account. From the caps boards.
+  wallet: [
+    'M4 7.5A2.5 2.5 0 0 1 6.5 5H18v4',
+    'M6.5 9H17.5A2.5 2.5 0 0 1 20 11.5v5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-5A2.5 2.5 0 0 1 6.5 9z',
+  ],
   logout: [
     'M14 8V6a2 2 0 0 0 -2 -2H6a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2 -2v-2',
     'M9 12h12l-3 -3m3 3l-3 3',

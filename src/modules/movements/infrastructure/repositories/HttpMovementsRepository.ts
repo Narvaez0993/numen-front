@@ -42,6 +42,7 @@ export class HttpMovementsRepository implements MovementsRepository {
           type: query.type,
           source: query.sourceId,
           category: query.categoryId,
+          pocket: query.pocketId,
           limit: query.limit,
         },
       });
@@ -64,6 +65,7 @@ export class HttpMovementsRepository implements MovementsRepository {
           destination_type: input.destination?.type ?? null,
           destination_id: input.destination?.id ?? null,
           category_id: input.categoryId,
+          pocket_id: input.pocketId ?? null,
           occurred_on: input.occurredOn,
           captured_via: input.capturedVia ?? 'manual',
         },
@@ -85,6 +87,8 @@ export class HttpMovementsRepository implements MovementsRepository {
         destination_type: patch.destination?.type,
         destination_id: patch.destination?.id,
         category_id: patch.categoryId,
+        // `null` is meaningful here (out of the pocket); `undefined` is left out of the JSON.
+        pocket_id: patch.pocketId,
         occurred_on: patch.occurredOn,
       });
       return toMovement(data);

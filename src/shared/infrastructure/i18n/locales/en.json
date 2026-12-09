@@ -72,7 +72,32 @@
       "undo": "Undo"
     },
     "net": "Net",
-    "uncategorizedIncome": "Uncategorized income"
+    "uncategorizedIncome": "Uncategorized income",
+    "accountFilter": {
+      "subtitle": "{{month}} movements",
+      "all": "All accounts",
+      "whole": "Whole account",
+      "accounts": "Accounts",
+      "cards": "Cards",
+      "goals": "Goals",
+      "pocketOf": "Pocket in {{account}}",
+      "pocketOfPrefix": "Pocket in ",
+      "search": "Search an account or a pocket",
+      "clear": "Clear the search",
+      "choose": "Choose",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "noResults": "No account or pocket is called “{{name}}”",
+      "count_one": "{{count}} movement",
+      "count_other": "{{count}} movements"
+    },
+    "categoryFilter": {
+      "all": "All categories",
+      "expenses": "Expenses",
+      "income": "Income",
+      "search": "Search a category",
+      "noResults": "No category is called “{{name}}”"
+    }
   },
   "budgets": {
     "title": "Budget",
@@ -292,6 +317,20 @@
       "salario": "Salary",
       "freelance": "Freelance",
       "otro_ingreso": "Other"
+    },
+    "picker": {
+      "none": "No category",
+      "back": "Back",
+      "clear": "Clear search",
+      "choose": "Choose",
+      "frequent": "Most used",
+      "all": "All",
+      "missing": "You don't have “{{name}}”",
+      "create": "Create “{{name}}”",
+      "createPrefix": "Create ",
+      "quoted": "“{{name}}”",
+      "context": "For {{amount}} · {{description}}",
+      "contextAmount": "For {{amount}}"
     }
   },
   "subscriptions": {
@@ -708,7 +747,15 @@
       "send": "Send",
       "attach": "Attach",
       "attachSoon": "Sending me a photo is coming soon",
-      "hint": "Speak or type · you can send me a photo of a receipt"
+      "hint": "Speak or type · you can send me a photo of a receipt",
+      "talk": "Speak",
+      "done": "Done, send",
+      "cancel": "Cancel",
+      "listening": "Listening…",
+      "opening": "Opening the mic…",
+      "voiceUnavailable": "Dictation isn't available here — type it instead",
+      "nothingHeard": "I didn't hear you — try again or type it",
+      "micDenied": "Allow the microphone in Settings to talk to me"
     }
   },
   "onboarding": {
@@ -838,7 +885,7 @@
   "tabs": {
     "home": "Home",
     "movements": "Movements",
-    "budgets": "Budgets",
+    "budgets": "Caps",
     "assistant": "Assistant"
   },
   "placeholder": {
@@ -956,7 +1003,8 @@
       "accountsCount_other": "{{count}} accounts",
       "cardsCount_one": "{{count}} card",
       "cardsCount_other": "{{count}} cards",
-      "owedToMe": "{{amount}} owed to you"
+      "owedToMe": "{{amount}} owed to you",
+      "and": "and"
     },
     "autoCharges": {
       "title": "They charge themselves",
@@ -1274,13 +1322,11 @@
     },
     "appearance": {
       "title": "Appearance",
-      "colour": "Colour",
       "mode": {
         "auto": "Automatic",
         "dark": "Night",
         "light": "Day"
-      },
-      "hint": "Tap a stripe. Violet is the house colour; the rest use the same light system."
+      }
     },
     "editName": {
       "title": "Your name",
@@ -1455,6 +1501,80 @@
       "title": "Correct",
       "remove": "Remove",
       "what": "What it was"
+    },
+    "form": {
+      "amountLabel": "Amount",
+      "descriptionLabel": "What it was for",
+      "descriptionPlaceholder": "What was it for?",
+      "remembered": "Same as last time you wrote «{{description}}»",
+      "noCategory": "No category",
+      "from": "From {{name}}",
+      "to": "To {{name}}",
+      "transferFallback": "{{from}} → {{to}}",
+      "incomeFallback": "Income",
+      "categoryLabel": "Category {{name}}",
+      "sourceLabel": "Account: {{name}}",
+      "dateLabel": "Date: {{name}}",
+      "categoryPill": "Category: {{name}}. Tap to search for another"
+    },
+    "quick": {
+      "fab": "Record an expense",
+      "fabHint": "Tap to say it or type it. Press and hold to dictate, then let go to save.",
+      "warming": "One moment…",
+      "listening": "Listening",
+      "listenPrompt": "Say what it was and how much…",
+      "listenHint": "You can say several things. Pauses don't cut you off: you decide when you're done.",
+      "listenFoot": "The ✕ lets you type it instead",
+      "cancelAndType": "Cancel and type",
+      "addAccount": "Add account",
+      "done": "Done",
+      "changed": "Changed from {{from}} to {{to}}",
+      "changedTo": "Now: {{to}}",
+      "hold": {
+        "example": "lunch, 25 thousand with Nequi",
+        "release": "Let go to save",
+        "releaseCancel": "Let go to cancel",
+        "slide": "Slide to cancel",
+        "cancelTitle": "Won't be saved"
+      },
+      "hint": {
+        "keepHolding": "Keep holding the + while you talk, then let go to save.",
+        "micDenied": "Deshka can't use the microphone. Turn it on in Settings."
+      },
+      "result": {
+        "thinking": "Writing it down…",
+        "savedExpenses_one": "Saved {{count}} expense",
+        "savedExpenses_other": "Saved {{count}} expenses",
+        "savedIncomes_one": "Saved {{count}} income",
+        "savedIncomes_other": "Saved {{count}} incomes",
+        "savedMixed_one": "Saved {{count}} record",
+        "savedMixed_other": "Saved {{count}} records",
+        "missing_one": "One detail missing",
+        "missing_other": "{{count}} details missing",
+        "complete": "Complete",
+        "write": "Type it",
+        "byHand": "By hand"
+      },
+      "review": {
+        "more": "Anything else? Say it or type it",
+        "savedExpenses_one": "Saved {{count}} expense · {{total}}",
+        "savedExpenses_other": "Saved {{count}} expenses · {{total}}",
+        "savedIncomes_one": "Saved {{count}} income · {{total}}",
+        "savedIncomes_other": "Saved {{count}} incomes · {{total}}",
+        "savedMixed_one": "Saved {{count}} record",
+        "savedMixed_other": "Saved {{count}} records",
+        "missing_one": "One detail missing",
+        "missing_other": "{{count}} details missing",
+        "undoAll_one": "Undo",
+        "undoAll_other": "Undo all {{count}}"
+      },
+      "problem": {
+        "noSource": "Pick the account it came from to save it.",
+        "noAccount": "You have no accounts yet: add one and I'll save it there.",
+        "saveFailed": "Couldn't save it. Tap a detail to try again.",
+        "debtQuestion": "One detail missing to save it.",
+        "editFailed": "Couldn't save the change. Try again."
+      }
     }
   },
   "notFound": {
@@ -1525,5 +1645,206 @@
       "MXN": "Mexican peso"
     }
   },
-  "comingSoon": {}
+  "comingSoon": {},
+  "topes": {
+    "title": "Caps",
+    "subtitle_one": "{{month}} · {{count}} day left",
+    "subtitle_other": "{{month}} · {{count}} days left",
+    "add": "New cap",
+    "loadError": "We couldn't load your caps.",
+    "retry": "Retry",
+    "tabs": {
+      "label": "Cap type",
+      "category": "Categories",
+      "pocket": "Pockets",
+      "account": "Accounts"
+    },
+    "summary": {
+      "over_one": "{{count}} went over",
+      "over_other": "{{count}} went over",
+      "fast_one": "{{count}} running fast",
+      "fast_other": "{{count}} running fast",
+      "ok": "{{count}} fine",
+      "pocketsLeft": "You have",
+      "pocketsOf": "left of {{total}} you put in"
+    },
+    "columns": {
+      "category": "Category",
+      "pocket": "Pocket",
+      "account": "Account",
+      "left": "Left"
+    },
+    "of": "of {{amount}}",
+    "legend": "The color is what's left inside; the tick is what should be left today.",
+    "status": {
+      "over": "Over by {{amount}}",
+      "fastLong": "At this pace it runs out on {{date}}",
+      "fastShort": "runs out {{date}}",
+      "fits": "on track",
+      "empty": "Nothing spent yet",
+      "used": "{{pct}}% used",
+      "good": "You're fine: it lasts the month"
+    },
+    "kind": {
+      "category": "category",
+      "pocket": "pocket",
+      "account": "account"
+    },
+    "empty": {
+      "category": "Cap a category and Deshka tells you how you're doing.",
+      "pocket": "Cap a pocket to see how much of what you put in is left.",
+      "account": "Cap an account to see everything that leaves it.",
+      "cta": "Create cap"
+    },
+    "detail": {
+      "back": "Back",
+      "change": "Change cap",
+      "subCategory": "Category · across all your accounts",
+      "subPocket": "Pocket · in {{account}}",
+      "subAccount": "Account · everything that leaves it",
+      "left": "Left",
+      "of": "of {{amount}}",
+      "used": "{{pct}}% used",
+      "pace": "today you should be at {{pct}}%",
+      "runsOut": "Runs out on",
+      "fits": "On track",
+      "fitsSub": "at this pace you make it to month end",
+      "overValue": "Over the cap",
+      "overSub": "by {{amount}}",
+      "daysBefore_one": "at this pace, {{count}} day early",
+      "daysBefore_other": "at this pace, {{count}} days early",
+      "forIt": "To make it last",
+      "perDay": "{{amount}} a day",
+      "perDaySub": "until {{month}} {{day}}",
+      "noPerDay": "—",
+      "noPerDaySub": "nothing left to spread",
+      "counted_one": "What counted · {{count}} expense",
+      "counted_other": "What counted · {{count}} expenses",
+      "seeAll": "See all",
+      "none": "No expenses yet this month.",
+      "remove": "Remove this cap",
+      "removeAsk": "Remove this cap? Your expenses stay as they are.",
+      "removeYes": "Remove",
+      "removeNo": "Cancel",
+      "gone": "This cap no longer exists.",
+      "today": "Today"
+    },
+    "edit": {
+      "title": "Change cap",
+      "label": "Per month",
+      "save": "Save cap",
+      "failed": "We couldn't save the cap."
+    },
+    "new": {
+      "title": "What do you want to watch?",
+      "hint": "Set how much per month and Deshka tells you how you're doing.",
+      "close": "Close",
+      "back": "Back",
+      "category": "A category",
+      "categorySub": "{{name}}, from any account",
+      "categorySubPlain": "What you spend on something, from any account",
+      "pocket": "A pocket",
+      "pocketSub": "{{name}}: what you put in it",
+      "pocketSubPlain": "What you put in a pocket",
+      "account": "An account",
+      "accountSub": "{{name}}: everything that leaves it",
+      "accountSubPlain": "Everything that leaves an account",
+      "stepCategory": "New cap · Category",
+      "stepPocket": "New cap · Pocket",
+      "stepAccount": "New cap · Account",
+      "whichCategory": "Which category?",
+      "whichPocket": "Which pocket?",
+      "whichAccount": "Which account?",
+      "search": "Search",
+      "mostSpent": "What you spent most on in {{month}}",
+      "categories": "Categories",
+      "spentLast": "You spent {{amount}}",
+      "pocketHas": "You have {{amount}}",
+      "accountHas": "You have {{amount}}",
+      "hasCap": "Already capped",
+      "noPockets": "You have no pockets yet. Create one from an account.",
+      "noAccounts": "You have no accounts yet.",
+      "howMuch": "How much per month?",
+      "useLast": "In {{month}} you spent {{amount}} · Use",
+      "usePocket": "You put in {{amount}} · Use",
+      "today": "So far {{amount}}",
+      "wouldLeave": "you'd have {{amount}} left",
+      "fast": "Running fast: at this pace it runs out on {{date}}",
+      "over": "You're already over by {{amount}}",
+      "create": "Create cap",
+      "failed": "We couldn't create the cap.",
+      "limit": "Free allows 2 caps. Go Plus for as many as you like.",
+      "exists": "You already have a cap for that: tap it to change it."
+    },
+    "home": {
+      "title": "Caps",
+      "none": "Set a cap",
+      "calm": "All good",
+      "overOne": "{{name}} went over",
+      "overMany": "{{count}} went over",
+      "fast_one": "{{count}} running fast",
+      "fast_other": "{{count}} running fast"
+    },
+    "result": {
+      "over": "{{name}} went over",
+      "fast": "{{name}} is running fast",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    }
+  },
+  "pockets": {
+    "account": "Account",
+    "sameAsBank": "Same as what you see at the bank",
+    "split": "How it's split",
+    "pocket": "Pocket",
+    "pocketGave": "Pocket · you put in {{amount}}",
+    "free": "Free",
+    "freeSub": "What isn't in a pocket",
+    "create": "Create pocket",
+    "move": "Move money",
+    "notFound": "This account no longer exists.",
+    "new": {
+      "title": "New pocket",
+      "name": "Name",
+      "placeholder": "Monthly spending",
+      "within": "Inside",
+      "help": "Comes from what's free: you have {{free}} free. Nothing moves at the bank.",
+      "over": "You only have {{free}} free.",
+      "create": "Create pocket",
+      "failed": "We couldn't create the pocket."
+    },
+    "pass": {
+      "title": "Move money",
+      "pick": "Pick a pocket",
+      "toPocket": "Into the pocket",
+      "toFree": "Back to free",
+      "helpIn": "Comes from what's free: you have {{free}}. Nothing moves at the bank.",
+      "helpOut": "Goes back to free: the pocket has {{balance}}. Nothing moves at the bank.",
+      "overIn": "You only have {{free}} free.",
+      "overOut": "The pocket only has {{balance}}.",
+      "go": "Move",
+      "failed": "We couldn't move the money.",
+      "noPockets": "This account has no pockets yet.",
+      "remove": "Remove pocket",
+      "removeConfirm": "Its balance becomes free again"
+    },
+    "from": {
+      "title": "Where from?",
+      "pocket": "Pocket",
+      "withoutPocket": "No pocket",
+      "withoutPockets": "No pockets",
+      "info": "Spending from a pocket also lowers the account. If you pick no pocket, it comes from what's free.",
+      "cards": "Cards",
+      "cardSub": "Credit card",
+      "pillFree": "{{account}}",
+      "freeHint": "no pocket",
+      "search": "Search an account or a pocket",
+      "clear": "Clear search",
+      "choose": "Choose",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "noResults": "No account or pocket is called “{{name}}”"
+    },
+    "seeMovements": "See movements"
+  }
 }
