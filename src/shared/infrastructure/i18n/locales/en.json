@@ -72,7 +72,25 @@
       "undo": "Undo"
     },
     "net": "Net",
-    "uncategorizedIncome": "Uncategorized income"
+    "uncategorizedIncome": "Uncategorized income",
+    "accountFilter": {
+      "subtitle": "{{month}} movements",
+      "all": "All accounts",
+      "whole": "Whole account",
+      "accounts": "Accounts",
+      "cards": "Cards",
+      "goals": "Goals",
+      "pocketOf": "Pocket in {{account}}",
+      "pocketOfPrefix": "Pocket in ",
+      "search": "Search an account or a pocket",
+      "clear": "Clear the search",
+      "choose": "Choose",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "noResults": "No account or pocket is called “{{name}}”",
+      "count_one": "{{count}} movement",
+      "count_other": "{{count}} movements"
+    }
   },
   "budgets": {
     "title": "Budget",

@@ -72,7 +72,25 @@
       "undo": "Deshacer"
     },
     "net": "Neto",
-    "uncategorizedIncome": "Ingreso sin categoría"
+    "uncategorizedIncome": "Ingreso sin categoría",
+    "accountFilter": {
+      "subtitle": "Movimientos de {{month}}",
+      "all": "Todas las cuentas",
+      "whole": "Toda la cuenta",
+      "accounts": "Cuentas",
+      "cards": "Tarjetas",
+      "goals": "Metas",
+      "pocketOf": "Bolsillo de {{account}}",
+      "pocketOfPrefix": "Bolsillo de ",
+      "search": "Busca una cuenta o un bolsillo",
+      "clear": "Borrar la búsqueda",
+      "choose": "Elegir",
+      "results_one": "{{count}} resultado",
+      "results_other": "{{count}} resultados",
+      "noResults": "Ninguna cuenta ni bolsillo se llama «{{name}}»",
+      "count_one": "{{count}} movimiento",
+      "count_other": "{{count}} movimientos"
+    }
   },
   "budgets": {
     "title": "Presupuesto",

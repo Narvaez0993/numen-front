@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import {
   FilterChip,
+  FilterPill,
   RetryState,
   SubScreenHeader,
   Text,
@@ -25,6 +26,7 @@ import {
 
 import { emptyFilters, hasActiveFilters, type MovementsFilters } from '../../application';
 import type { Movement, MovementPatch, MovementType } from '../../domain';
+import { AccountFilterSheet } from '../components/AccountFilterSheet';
 import { DayGroup } from '../components/DayGroup';
 import { EmptyState } from '../components/EmptyState';
 import { MovementDetailSheet } from '../components/MovementDetailSheet';
@@ -36,7 +38,7 @@ import { SearchBar } from '../components/SearchBar';
 import { useMovementCatalogs } from '../hooks/useMovementCatalogs';
 import { useDeleteMovement, useUpdateMovement } from '../hooks/useMovementMutations';
 import { useMovements } from '../hooks/useMovements';
-import { accountFilterOptions } from '../utils/accountFilterOptions';
+import { countByPlace } from '../utils/countByPlace';
 import { filterMovements } from '../utils/filterMovements';
 import { groupByDay } from '../utils/groupByDay';
 
@@ -71,6 +73,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     scopedSourceId ? { ...emptyFilters, sourceId: scopedSourceId } : emptyFilters,
   );
   const [detail, setDetail] = useState<Movement | null>(null);
+  const [accountsOpen, setAccountsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const updateMovement = useUpdateMovement();
@@ -90,10 +93,19 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     [today, language],
   );
 
-  const { groups, count, monthTotal } = useMemo(() => {
+  const { groups, count, monthTotal, placeCounts } = useMemo(() => {
     const movements = data ?? [];
     const filtered = filterMovements(movements, filters, catalogs);
     return {
+      // What the account filter counts: everything the other filters leave, so
+      // «Todas las cuentas» says the same number as the results line.
+      placeCounts: countByPlace(
+        filterMovements(
+          movements,
+          { ...filters, sourceId: null, pocketId: null },
+          catalogs,
+        ),
+      ),
       groups: groupByDay(filtered, today, language, {
         today: t('movements.days.today'),
         yesterday: t('movements.days.yesterday'),
@@ -133,7 +145,11 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     );
   }
 
-  const sourceOptions = accountFilterOptions(catalogs);
+  const accountLabel = filters.pocketId
+    ? (catalogs.pocketNameById[filters.pocketId] ?? t('movements.filters.account'))
+    : filters.sourceId
+      ? (catalogs.sourceById[filters.sourceId]?.name ?? t('movements.filters.account'))
+      : t('movements.filters.account');
   const categoryOptions = Object.values(catalogs.categoryById).map((category) => ({
     value: category.id,
     label: category.name,
@@ -240,17 +256,10 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
                 screen. Offering it as a chip would let the user "clear" their
                 way out of the very thing they opened. */}
               {scopedSourceId ? null : (
-                <FilterChip
-                  label={t('movements.filters.account')}
-                  value={filters.pocketId ?? filters.sourceId}
-                  onChange={(id) =>
-                    setFilters((f) =>
-                      id !== null && catalogs.pocketNameById[id] !== undefined
-                        ? { ...f, sourceId: null, pocketId: id }
-                        : { ...f, sourceId: id, pocketId: null },
-                    )
-                  }
-                  options={sourceOptions}
+                <FilterPill
+                  label={accountLabel}
+                  active={filters.sourceId !== null || filters.pocketId !== null}
+                  onPress={() => setAccountsOpen(true)}
                 />
               )}
               <FilterChip
@@ -318,6 +327,19 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
           </View>
         </ScrollView>
 
+        {scopedSourceId ? null : (
+          <AccountFilterSheet
+            visible={accountsOpen}
+            catalogs={catalogs}
+            counts={placeCounts}
+            value={{ sourceId: filters.sourceId, pocketId: filters.pocketId }}
+            onChange={(next) => setFilters((f) => ({ ...f, ...next }))}
+            onClose={() => setAccountsOpen(false)}
+            subtitle={t('movements.accountFilter.subtitle', {
+              month: monthName(month, language),
+            })}
+          />
+        )}
         <MovementDetailSheet
           visible={detail !== null}
           movement={detail}

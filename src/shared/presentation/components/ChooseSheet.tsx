@@ -12,15 +12,14 @@ import { Text } from './Text';
 export type ChooseOption = {
   value: string;
   label: string;
-  /** Drawn indented under the row above it — a pocket under its account. */
-  nested?: boolean;
-  /** More text the search matches, unseen: a pocket is found by its account too. */
-  keywords?: string;
 };
 
-/** Below this many options, a search field is noise: the eye finds the row
- *  faster than the hand finds the keyboard. */
-const SEARCH_FROM = 8;
+/** Lower case and no accents: «cafe» finds Café. */
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 type Props = {
   visible: boolean;
@@ -41,7 +40,7 @@ type Props = {
  *
  * One component on purpose. The design draws `ELEGIR` once and reuses it
  * everywhere, and the reason shows up the moment there are two: a user who has
- * learned that a list rises from the bottom, is searchable past eight rows and
+ * learned that a list rises from the bottom, is always searchable and
  * closes with the word "Cerrar" has learned every picker in the app. Two
  * implementations means learning it twice and finding out they disagree.
  *
@@ -63,13 +62,10 @@ export function ChooseSheet({
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
 
-  const searchable = options.length >= SEARCH_FROM;
   const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = fold(query.trim());
     if (!needle) return options;
-    return options.filter((option) =>
-      `${option.label} ${option.keywords ?? ''}`.toLowerCase().includes(needle),
-    );
+    return options.filter((option) => fold(option.label).includes(needle));
   }, [options, query]);
 
   const close = () => {
@@ -103,44 +99,37 @@ export function ChooseSheet({
         </Pressable>
       </View>
 
-      {searchable ? (
-        <View style={{ paddingHorizontal: 26, paddingTop: 6, paddingBottom: 2 }}>
-          <View
+      <View style={{ paddingHorizontal: 26, paddingTop: 6, paddingBottom: 2 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 9,
+            minHeight: 44,
+            paddingHorizontal: 13,
+            borderRadius: 14,
+            backgroundColor: theme.colors.bgFloat,
+            borderWidth: 1,
+            borderColor: theme.colors.borderSubtle,
+          }}
+        >
+          <Icon name="search" size={15} stroke={1.9} color={theme.colors.textTertiary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('common.search')}
+            placeholderTextColor={theme.colors.textTertiary}
+            autoCorrect={false}
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 9,
-              minHeight: 44,
-              paddingHorizontal: 13,
-              borderRadius: 14,
-              backgroundColor: theme.colors.bgFloat,
-              borderWidth: 1,
-              borderColor: theme.colors.borderSubtle,
+              flex: 1,
+              fontSize: 14,
+              color: theme.colors.textPrimary,
+              fontFamily: 'Geist_400Regular',
+              padding: 0,
             }}
-          >
-            <Icon
-              name="search"
-              size={15}
-              stroke={1.9}
-              color={theme.colors.textTertiary}
-            />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('common.search')}
-              placeholderTextColor={theme.colors.textTertiary}
-              autoCorrect={false}
-              style={{
-                flex: 1,
-                fontSize: 14,
-                color: theme.colors.textPrimary,
-                fontFamily: 'Geist_400Regular',
-                padding: 0,
-              }}
-            />
-          </View>
+          />
         </View>
-      ) : null}
+      </View>
 
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 26, paddingBottom: 30 }}
@@ -163,7 +152,6 @@ export function ChooseSheet({
           <Option
             key={option.value}
             label={option.label}
-            nested={option.nested === true}
             selected={option.value === value}
             onPress={() => {
               onChange(option.value);
@@ -186,19 +174,14 @@ export function ChooseSheet({
 
 function Option({
   label,
-  nested = false,
   selected,
   onPress,
 }: {
   label: string;
-  nested?: boolean;
   selected: boolean;
   onPress: () => void;
 }) {
   const { theme } = useTheme();
-  // A nested row starts where its parent's name starts, and its mark is a size
-  // smaller: it reads as part of the row above, not as another one like it.
-  const mark = nested ? 26 : 32;
 
   return (
     <Pressable
@@ -209,9 +192,7 @@ function Option({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingVertical: nested ? 10 : 13,
-        // Margin, not padding: the divider under it starts there too.
-        marginLeft: nested ? 44 : 0,
+        paddingVertical: 13,
         minHeight: 44,
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.borderSubtle,
@@ -220,9 +201,9 @@ function Option({
     >
       <View
         style={{
-          width: mark,
-          height: mark,
-          borderRadius: nested ? 9 : 11,
+          width: 32,
+          height: 32,
+          borderRadius: 11,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: selected
@@ -232,12 +213,12 @@ function Option({
       >
         <Text
           color={selected ? theme.palette.acc2 : theme.colors.textSecondary}
-          style={{ fontSize: nested ? 11 : 12, fontWeight: '600' }}
+          style={{ fontSize: 12, fontWeight: '600' }}
         >
           {label.trim().charAt(0).toUpperCase() || '?'}
         </Text>
       </View>
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: nested ? 13.5 : 14.5 }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 14.5 }}>
         {label}
       </Text>
       {selected ? (
