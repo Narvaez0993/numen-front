@@ -90,6 +90,13 @@
       "noResults": "Ninguna cuenta ni bolsillo se llama «{{name}}»",
       "count_one": "{{count}} movimiento",
       "count_other": "{{count}} movimientos"
+    },
+    "categoryFilter": {
+      "all": "Todas las categorías",
+      "expenses": "Gastos",
+      "income": "Ingresos",
+      "search": "Busca una categoría",
+      "noResults": "Ninguna categoría se llama «{{name}}»"
     }
   },
   "budgets": {

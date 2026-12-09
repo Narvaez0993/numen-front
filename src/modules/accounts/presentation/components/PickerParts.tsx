@@ -53,7 +53,16 @@ export function PickerSection({ text }: { text: string }) {
 }
 
 /** An account's or a card's icon in its rounded square. */
-export function PickerTile({ icon, on = false }: { icon: string; on?: boolean }) {
+export function PickerTile({
+  icon,
+  on = false,
+  dim = false,
+}: {
+  icon: string;
+  on?: boolean;
+  /** Nothing in it this month: the tile steps back so the used ones lead. */
+  dim?: boolean;
+}) {
   const { theme } = useTheme();
   return (
     <View
@@ -65,14 +74,20 @@ export function PickerTile({ icon, on = false }: { icon: string; on?: boolean })
         justifyContent: 'center',
         backgroundColor: on
           ? withAlpha(theme.palette.acc, 0.22)
-          : withAlpha(theme.colors.textPrimary, 0.08),
+          : withAlpha(theme.colors.textPrimary, dim ? 0.05 : 0.08),
       }}
     >
       <Icon
         name={icon}
         size={17}
         stroke={1.8}
-        color={on ? theme.palette.acc2 : theme.colors.textPrimary}
+        color={
+          on
+            ? theme.palette.acc2
+            : dim
+              ? theme.colors.textTertiary
+              : theme.colors.textPrimary
+        }
       />
     </View>
   );

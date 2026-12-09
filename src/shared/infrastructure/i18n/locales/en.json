@@ -90,6 +90,13 @@
       "noResults": "No account or pocket is called “{{name}}”",
       "count_one": "{{count}} movement",
       "count_other": "{{count}} movements"
+    },
+    "categoryFilter": {
+      "all": "All categories",
+      "expenses": "Expenses",
+      "income": "Income",
+      "search": "Search a category",
+      "noResults": "No category is called “{{name}}”"
     }
   },
   "budgets": {

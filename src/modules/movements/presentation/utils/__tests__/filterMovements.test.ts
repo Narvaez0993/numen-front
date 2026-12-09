@@ -10,8 +10,20 @@ import { filterMovements } from '../filterMovements';
 
 const CATALOGS: MovementCatalogs = {
   categoryById: {
-    transporte: { id: 'transporte', name: 'Transporte', icon: 'car', color: 'purple' },
-    mercado: { id: 'mercado', name: 'Mercado', icon: 'shopping-cart', color: 'mint' },
+    transporte: {
+      id: 'transporte',
+      name: 'Transporte',
+      icon: 'car',
+      color: 'purple',
+      flow: 'expense',
+    },
+    mercado: {
+      id: 'mercado',
+      name: 'Mercado',
+      icon: 'shopping-cart',
+      color: 'mint',
+      flow: 'expense',
+    },
   },
   pocketNameById: {},
   pocketsByAccountId: {},

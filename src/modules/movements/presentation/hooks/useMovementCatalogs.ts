@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
+import type { CategoryFlow } from '@/modules/categories/domain/types/Category';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import { useGoals } from '@/modules/goals/presentation/hooks/useGoals';
 import type { AccentColor } from '@/shared/domain';
@@ -24,6 +25,8 @@ export type ResolvedCategory = {
   name: string;
   icon: string;
   color: AccentColor;
+  /** Expense or income: the category filter lists them in their own cards. */
+  flow: CategoryFlow;
 };
 
 export type MovementCatalogs = {
@@ -60,6 +63,7 @@ export function useMovementCatalogs(): MovementCatalogs {
         name: category.name,
         icon: category.icon,
         color: category.color === 'neutral' ? 'mint' : category.color,
+        flow: category.flow,
       };
     }
 
