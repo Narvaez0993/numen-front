@@ -1,6 +1,6 @@
 import { mixColors } from '../mixColors';
 import { modeColors } from '../modes';
-import { PALETTE_IDS, palettes } from '../palettes';
+import { palettes } from '../palettes';
 import { buildTheme, withAlpha } from '../tokens';
 
 describe('mixColors', () => {
@@ -34,36 +34,22 @@ describe('the screen’s own colours', () => {
   });
 });
 
-describe('the palettes', () => {
-  it('carries a distinct set per mode', () => {
-    // Ten palettes, not five: an accent that reads as violet ink on paper is
-    // unreadable as violet glow on black.
-    for (const id of PALETTE_IDS) {
-      expect(palettes.dark[id].acc).not.toBe(palettes.light[id].acc);
-    }
-  });
-
-  it('defines every palette in both modes', () => {
-    for (const id of PALETTE_IDS) {
-      expect(palettes.dark[id]).toBeDefined();
-      expect(palettes.light[id]).toBeDefined();
-    }
+describe('the palette', () => {
+  it('is violet in both modes, with a distinct set per mode', () => {
+    // An accent that reads as violet ink on paper is unreadable as violet glow
+    // on black, so night and day carry their own values.
+    expect(palettes.dark.acc).toBe('#C4A6FF');
+    expect(palettes.light.acc).toBe('#5B3BD6');
   });
 });
 
 describe('buildTheme', () => {
   it('takes the accent from the palette and the ink from the mode', () => {
-    const jade = buildTheme('dark', 'jade');
-    expect(jade.colors.accentPurple).toBe(palettes.dark.jade.acc);
-    expect(jade.colors.textPrimary).toBe(modeColors.dark.textPrimary);
-  });
-
-  it('keeps money in and money out fixed to the mode, not the palette', () => {
-    // The only two colours that mean something regardless of taste.
-    const violeta = buildTheme('light', 'violeta');
-    const cobre = buildTheme('light', 'cobre');
-    expect(violeta.colors.accentCoral).toBe(cobre.colors.accentCoral);
-    expect(violeta.colors.accentMint).toBe(cobre.colors.accentMint);
+    for (const mode of ['dark', 'light'] as const) {
+      const theme = buildTheme(mode);
+      expect(theme.colors.accentPurple).toBe(palettes[mode].acc);
+      expect(theme.colors.textPrimary).toBe(modeColors[mode].textPrimary);
+    }
   });
 
   it('still answers every key the screens already read', () => {

@@ -1322,13 +1322,11 @@
     },
     "appearance": {
       "title": "Appearance",
-      "colour": "Colour",
       "mode": {
         "auto": "Automatic",
         "dark": "Night",
         "light": "Day"
-      },
-      "hint": "Tap a stripe. Violet is the house colour; the rest use the same light system."
+      }
     },
     "editName": {
       "title": "Your name",
