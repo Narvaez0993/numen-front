@@ -67,6 +67,8 @@ jest.mock('@/modules/accounts/presentation/hooks/useAccounts', () => ({
           color: 'purple',
           currency: 'COP',
           balance: 0,
+          pockets: [],
+          free: 0,
         },
       ],
       creditCards: [],
@@ -130,11 +132,9 @@ describe('HU-10 · El catálogo está traducido', () => {
       </QueryClientProvider>,
     );
 
-    // The first expense category is preselected once the catalog arrives.
+    // The form shows the one it filled in; the rest are in the search it opens.
     expect(await screen.findByText('Groceries')).toBeTruthy();
-    fireEvent.press(screen.getByText('Category'));
-
-    expect(screen.getAllByText('Groceries').length).toBeGreaterThan(1);
+    fireEvent.press(screen.getByLabelText(/^Category: /));
     expect(screen.getByText('Eating out')).toBeTruthy();
     expect(screen.getByText('Gimnasio')).toBeTruthy();
     expect(screen.queryByText('Mercado')).toBeNull();

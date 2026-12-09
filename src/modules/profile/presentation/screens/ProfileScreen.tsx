@@ -32,7 +32,7 @@ import {
 import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
 
-import { AppearanceModes, AppearancePalette } from '../components/AppearanceSection';
+import { AppearanceModes } from '../components/AppearanceSection';
 import { EditNameSheet } from '../components/EditNameSheet';
 import { GroupLabel } from '../components/GroupLabel';
 import { IdentityBlock } from '../components/IdentityBlock';
@@ -246,10 +246,7 @@ export function ProfileScreen() {
             onPress={() => router.push('/subscriptions')}
           />
 
-          <View style={{ height: 20 }} />
-          <AppearancePalette />
-
-          <View style={{ height: 8 }} />
+          <View style={{ height: 28 }} />
           <GroupLabel style={{ marginBottom: 4 }}>
             {t('profile.groups.settings')}
           </GroupLabel>

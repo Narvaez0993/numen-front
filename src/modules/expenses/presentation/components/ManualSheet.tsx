@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
+import { CategoryPicker } from '@/modules/categories/presentation/components/CategoryPicker';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import type {
   MovementField,
@@ -11,16 +13,29 @@ import type {
   SourceRef,
 } from '@/modules/movements/domain';
 import {
-  AmountSheet,
   ChooseSheet,
   DatePickerSheet,
   Icon,
-  SheetFieldRow,
+  SheetHeaderButton,
+  SheetShell,
   Text,
 } from '@/shared/presentation/components';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
+import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
+import { formatMoney } from '@/shared/presentation/utils/formatMoney';
+
+import { useCaptureMemory } from '../hooks/useCaptureMemory';
+
+import {
+  AmountInput,
+  CategoryPill,
+  DescriptionInput,
+  EntryFooter,
+  EntryPill,
+  useCompactEntry,
+} from './EntryParts';
 
 /** Values the form opens with — how an agent draft lands here already filled in,
  * instead of making the user retype it. */
@@ -29,6 +44,8 @@ export type ManualPrefill = {
   description?: string;
   categoryId?: string | null;
   source?: SourceRef;
+  /** The pocket of that account the expense came out of. */
+  pocketId?: string | null;
   destination?: SourceRef | null;
   occurredOn?: string;
 };
@@ -38,7 +55,7 @@ type Props = {
   initialType?: MovementType;
   initialValues?: ManualPrefill;
   onSave: (movement: NewMovement) => void;
-  /** Back to speaking — the arrow in the header and the mic beside Guardar. */
+  /** Back to speaking — the mic beside Guardar. */
   onSpeak: () => void;
   onClose: () => void;
   /** Once the sheet has fully left the screen — see `SheetShell`. */
@@ -49,9 +66,39 @@ type Props = {
   rejectedField?: MovementField | null;
 };
 
-type Picker = 'category' | 'source' | 'destination' | null;
+type Picker = 'category' | 'source' | 'destination' | 'date' | null;
+
+/**
+ * Who put a value there. Memory may only replace what nobody chose: a default,
+ * or its own earlier guess. What the user tapped, or what the draft brought,
+ * stays.
+ */
+type Origin = 'default' | 'memory' | 'chosen';
+
+type Form = {
+  type: MovementType;
+  digits: string;
+  description: string;
+  categoryId: string | null;
+  categoryOrigin: Origin;
+  sourceKey: string | null;
+  sourceOrigin: Origin;
+  /** Chosen in «¿De dónde sale?»; only counts for an expense from that pocket's account. */
+  pocketId: string | null;
+  destinationKey: string | null;
+  occurredOn: string;
+  /** HU-13: a zero amount was refused on the tap, and the amount says so. */
+  flagged: boolean;
+  /** The words memory answered for — shown under the category while they apply. */
+  remembered: string | null;
+};
+
+type Category = { id: string; name: string; icon: string; flow: string };
 
 const TYPES: MovementType[] = ['expense', 'income', 'transfer'];
+
+/** «Sin categoría»: an income left without one (HU-14). */
+const NO_CATEGORY = '__none__';
 
 /** `type:id` keeps a source option unique — two accounts may share a name. */
 const refKey = (ref: SourceRef) => `${ref.type}:${ref.id}`;
@@ -60,21 +107,57 @@ const parseRefKey = (key: string): SourceRef => {
   return { type: type as SourceRef['type'], id: rest.join(':') };
 };
 
+function formFor(
+  type: MovementType,
+  values: ManualPrefill | undefined,
+  today: string,
+): Form {
+  return {
+    type,
+    digits:
+      values?.amount !== undefined && values.amount > 0 ? String(values.amount) : '',
+    description: values?.description ?? '',
+    categoryId: values?.categoryId ?? null,
+    categoryOrigin: values?.categoryId !== undefined ? 'chosen' : 'default',
+    sourceKey: values?.source ? refKey(values.source) : null,
+    sourceOrigin: values?.source ? 'chosen' : 'default',
+    pocketId: values?.pocketId ?? null,
+    destinationKey: values?.destination ? refKey(values.destination) : null,
+    occurredOn: values?.occurredOn ?? today,
+    flagged: false,
+    remembered: null,
+  };
+}
+
+/** This flow's categories, the most used first, then the rest as the catalog has
+ *  them. Unused ones keep their catalog place, so the row is never a surprise. */
+function orderFor(
+  catalog: readonly Category[],
+  ranking: readonly string[],
+  flow: 'expense' | 'income',
+): Category[] {
+  const own = catalog.filter((category) => category.flow === flow);
+  const byId = new Map(own.map((category) => [category.id, category]));
+  const ranked = ranking.flatMap((id) => byId.get(id) ?? []);
+  const seen = new Set(ranked.map((category) => category.id));
+  return [...ranked, ...own.filter((category) => !seen.has(category.id))];
+}
+
 /**
  * Writing it down, when talking is not the way.
  *
- * The layout is upside-down compared to an ordinary form, and deliberately: the
- * **amount is at the top at 50px and the keypad is at the bottom**, with the
- * fields squeezed between them. That is the order the hand works in — the number
- * is the only thing that must be right, everything else already has a sensible
- * default, and the save button is a thumb-reach from the last key you pressed.
+ * One line of thought, top to bottom: **how much**, **on what**, and the
+ * category one tap below. The phone's own keyboard comes up on the amount at
+ * once and the sheet rides on it, so Guardar is always right above the last key
+ * pressed. Account and date are already answered — the usual account, today —
+ * and sit as two small pills for the times they are not.
  *
- * It uses the app's own keypad rather than the system one so the bottom third is
- * a known height. With a system keyboard the sheet would have to scroll, and a
- * capture you scroll is a form.
+ * It remembers. Categories come in the order this person uses them, and words
+ * used before («Almuerzo») bring back the category and account they had last
+ * time, with a line saying so. Nothing the user chose is overwritten by it.
  *
- * The mic never disappears: it is in the header as a back arrow and beside
- * Guardar as a button. Choosing to type should never be a door that locks.
+ * The mic stays beside Guardar: choosing to type should never be a door that
+ * locks.
  */
 export function ManualSheet({
   visible,
@@ -90,43 +173,77 @@ export function ManualSheet({
 }: Props) {
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
+  const { width } = useWindowDimensions();
+  const compact = useCompactEntry();
   const currency = useCurrencyStore((s) => s.currency);
   const language = i18n.language.startsWith('en') ? 'en' : 'es';
+  const lift = useKeyboardInset();
+  const memory = useCaptureMemory();
 
   const categories = useCategories();
   const accounts = useAccounts();
 
-  const [today] = useState(() => toIsoDate(new Date()));
-  const [type, setType] = useState<MovementType>(initialType);
-  const [digits, setDigits] = useState(() =>
-    initialValues?.amount !== undefined ? String(initialValues.amount) : '',
-  );
-  const [description, setDescription] = useState(initialValues?.description ?? '');
-  const [editingDescription, setEditingDescription] = useState(false);
-  const [categoryId, setCategoryId] = useState<string | null>(
-    initialValues?.categoryId ?? null,
-  );
-  const [sourceKey, setSourceKey] = useState<string | null>(() =>
-    initialValues?.source ? refKey(initialValues.source) : null,
-  );
-  const [destinationKey, setDestinationKey] = useState<string | null>(() =>
-    initialValues?.destination ? refKey(initialValues.destination) : null,
-  );
-  const [occurredOn, setOccurredOn] = useState(initialValues?.occurredOn ?? today);
+  const [today, setToday] = useState(() => toIsoDate(new Date()));
+  const [form, setForm] = useState(() => ({
+    ...formFor(initialType, initialValues, today),
+    flagged: rejectedField === 'amount',
+  }));
   const [picker, setPicker] = useState<Picker>(null);
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
-  // HU-13: an amount of zero is refused when the user tries to save it, and the
-  // amount itself says so — a disabled button never told anyone what was wrong.
-  const [amountFlagged, setAmountFlagged] = useState(false);
+  const searching = picker === 'category';
+  // What was typed here after the category search was asked for, before its
+  // field had the keyboard — handed over to it instead of landing here.
+  const [typedAhead, setTypedAhead] = useState('');
+  const amountRef = useRef<TextInput>(null);
+  const descriptionRef = useRef<TextInput>(null);
 
-  useEffect(() => {
-    if (rejectedField === 'amount') setAmountFlagged(true);
-  }, [rejectedField]);
+  // Every opening starts from what it was opened with — the sheet stays mounted
+  // between captures. Done while rendering, not in an effect, so the first frame
+  // of a new opening never shows the last one's values.
+  const [openedFor, setOpenedFor] = useState(visible);
+  const [openings, setOpenings] = useState(0);
+  if (visible !== openedFor) {
+    setOpenedFor(visible);
+    if (visible) {
+      const now = toIsoDate(new Date());
+      setToday(now);
+      setForm(formFor(initialType, initialValues, now));
+      setPicker(null);
+      setOpenings((count) => count + 1);
+    }
+  }
 
-  const typeDigits = (next: string) => {
-    setDigits(next);
-    setAmountFlagged(false);
-  };
+  // An amount the API refused is marked like one refused here.
+  const [refusedFor, setRefusedFor] = useState(rejectedField);
+  if (rejectedField !== refusedFor) {
+    setRefusedFor(rejectedField);
+    if (rejectedField === 'amount') setForm((f) => ({ ...f, flagged: true }));
+  }
+
+  const { type } = form;
+  const flow = type === 'income' ? 'income' : 'expense';
+
+  // The order holds for the whole opening: chips that move under the thumb are
+  // worse than chips in a so-so order. It is taken again only when the history
+  // arrives after the sheet opened and no category was touched yet.
+  const catalog = useMemo<readonly Category[]>(
+    () => categories.data ?? [],
+    [categories.data],
+  );
+  const ranking = memory.categoryRanking(flow);
+  const frozen = useRef<{ key: string; ranked: boolean; list: Category[] } | null>(null);
+  const orderKey = `${openings}:${flow}:${catalog.length}`;
+  if (
+    frozen.current === null ||
+    frozen.current.key !== orderKey ||
+    (!frozen.current.ranked && ranking.length > 0 && form.categoryOrigin === 'default')
+  ) {
+    frozen.current = {
+      key: orderKey,
+      ranked: ranking.length > 0,
+      list: orderFor(catalog, ranking, flow),
+    };
+  }
+  const ordered = frozen.current.list;
 
   // An income lands on an account; a card is somewhere you owe, not somewhere you
   // get paid (a refund is handled by adjusting the card's debt).
@@ -134,6 +251,7 @@ export function ManualSheet({
     const list = (accounts.data?.accounts ?? []).map((account) => ({
       value: refKey({ type: 'account', id: account.id }),
       label: account.name,
+      icon: account.icon || 'building-bank',
     }));
     if (type === 'income') return list;
     return [
@@ -141,16 +259,134 @@ export function ManualSheet({
       ...(accounts.data?.creditCards ?? []).map((card) => ({
         value: refKey({ type: 'credit_card', id: card.id }),
         label: card.name,
+        icon: 'credit-card',
       })),
     ];
   }, [accounts.data, type]);
 
-  const categoryOptions = useMemo(() => {
-    const flow = type === 'income' ? 'income' : 'expense';
-    return (categories.data ?? [])
-      .filter((category) => category.flow === flow)
-      .map((category) => ({ value: category.id, label: category.name }));
-  }, [categories.data, type]);
+  // What is in effect is derived, never synced in an effect: a selection that
+  // stopped being valid (the type changed, a catalog loaded) falls back to the
+  // default on the same frame, and comes back if it becomes valid again.
+  const categoryId = (() => {
+    if (type === 'transfer') return null;
+    if (form.categoryOrigin !== 'default') {
+      if (ordered.some((item) => item.id === form.categoryId)) return form.categoryId;
+      if (form.categoryId === null && type === 'income') return null;
+    }
+    // HU-14: an income needs no category, so none is guessed for it — filing a
+    // refund under «Salario» would be filing it wrong on the user's behalf.
+    return type === 'income' ? null : (ordered[0]?.id ?? null);
+  })();
+
+  const usual = memory.usualSource(type);
+  const defaultSourceKey =
+    usual && sourceOptions.some((option) => option.value === refKey(usual))
+      ? refKey(usual)
+      : (sourceOptions[0]?.value ?? null);
+  const sourceKey =
+    form.sourceOrigin !== 'default' &&
+    sourceOptions.some((option) => option.value === form.sourceKey)
+      ? form.sourceKey
+      : defaultSourceKey;
+
+  // A pocket only means something for an expense out of its own account: any other
+  // combination (the type changed, another account was picked) is no pocket at all.
+  const pocket = (() => {
+    if (type !== 'expense' || !sourceKey?.startsWith('account:') || !form.pocketId)
+      return null;
+    const accountId = parseRefKey(sourceKey).id;
+    return (
+      (accounts.data?.accounts ?? [])
+        .find((account) => account.id === accountId)
+        ?.pockets.find((candidate) => candidate.id === form.pocketId) ?? null
+    );
+  })();
+
+  const destinationOptions = sourceOptions.filter((option) => option.value !== sourceKey);
+  const destinationKey = destinationOptions.some(
+    (option) => option.value === form.destinationKey,
+  )
+    ? form.destinationKey
+    : null;
+
+  const sourceOption = sourceOptions.find((option) => option.value === sourceKey);
+  const destinationOption = destinationOptions.find(
+    (option) => option.value === destinationKey,
+  );
+  const category = ordered.find((item) => item.id === categoryId);
+
+  /** Lets memory answer for these words, where nobody chose yet. */
+  const recall = (current: Form, words: string, nextType: MovementType): Form => {
+    if (nextType === 'transfer') return { ...current, remembered: null };
+    const hit = memory.recall(words, nextType);
+    if (hit === null) return { ...current, remembered: null };
+
+    const next = { ...current };
+    let used = false;
+    const nextFlow = nextType === 'income' ? 'income' : 'expense';
+    const fileable =
+      hit.categoryId === null
+        ? nextType === 'income'
+        : catalog.some((item) => item.id === hit.categoryId && item.flow === nextFlow);
+    if (current.categoryOrigin !== 'chosen' && fileable) {
+      next.categoryId = hit.categoryId;
+      next.categoryOrigin = 'memory';
+      used = true;
+    }
+
+    const key = refKey(hit.source);
+    const exists =
+      hit.source.type === 'account'
+        ? (accounts.data?.accounts ?? []).some((account) => account.id === hit.source.id)
+        : hit.source.type === 'credit_card' && nextType !== 'income'
+          ? (accounts.data?.creditCards ?? []).some((card) => card.id === hit.source.id)
+          : false;
+    if (current.sourceOrigin !== 'chosen' && exists) {
+      next.sourceKey = key;
+      next.sourceOrigin = 'memory';
+      used = true;
+    }
+
+    next.remembered = used ? words.trim() : null;
+    return next;
+  };
+
+  const changeDescription = (description: string) => {
+    // The search has the next letters, not this field.
+    if (searching) return;
+    setForm((f) => recall({ ...f, description }, description, f.type));
+  };
+
+  // A key that reached the words while the search was still opening: the search
+  // is where the person is already looking, so that is where it goes.
+  const keyWhileSearching = (key: string) => {
+    if (searching && key.length === 1) setTypedAhead((typed) => typed + key);
+  };
+
+  const changeType = (next: MovementType) =>
+    setForm((f) => recall({ ...f, type: next }, f.description, next));
+
+  const changeDigits = (digits: string) => {
+    if (searching) return;
+    setForm((f) => ({ ...f, digits, flagged: false }));
+  };
+
+  const pickCategory = (key: string) =>
+    setForm((f) => ({
+      ...f,
+      categoryId: key === NO_CATEGORY ? null : key,
+      categoryOrigin: 'chosen',
+      // The note stays only while it still explains something on screen.
+      remembered: f.sourceOrigin === 'memory' ? f.remembered : null,
+    }));
+
+  const openPicker = (next: Picker) => {
+    // The pickers rise from the bottom, where the keyboard is. The category
+    // search is the exception: it wants the keyboard, so it is handed over.
+    if (next !== 'category') Keyboard.dismiss();
+    else setTypedAhead('');
+    setPicker(next);
+  };
 
   const labelFor = useCallback(
     (iso: string) =>
@@ -160,156 +396,111 @@ export function ManualSheet({
       }),
     [today, language, t],
   );
+  // «Hoy»: alone on its pill, so it starts with a capital.
+  const dateLabel = capitalized(labelFor(form.occurredOn));
 
-  // Keep the selections valid as the catalogs load or the type changes.
-  useEffect(() => {
-    if (sourceOptions.length === 0) return;
-    if (!sourceOptions.some((option) => option.value === sourceKey)) {
-      setSourceKey(sourceOptions[0]!.value);
-    }
-  }, [sourceOptions, sourceKey]);
-
-  useEffect(() => {
-    if (type === 'transfer') {
-      setCategoryId(null);
-      return;
-    }
-    setDestinationKey(null);
-    // While the catalog is still loading, leave the selection alone — otherwise
-    // this pass would wipe a prefilled category before it had a chance to exist.
-    if (categoryOptions.length === 0) return;
-    if (!categoryOptions.some((option) => option.value === categoryId)) {
-      // HU-14: an income needs no category, so none is picked for it — guessing
-      // «Salario» for a refund would be filing it wrong on the user's behalf.
-      setCategoryId(type === 'income' ? null : (categoryOptions[0]?.value ?? null));
-    }
-  }, [type, categoryOptions, categoryId]);
-
-  const destinationOptions = sourceOptions.filter((option) => option.value !== sourceKey);
-  const amount = Number(digits || '0');
-  const source = sourceKey ? parseRefKey(sourceKey) : null;
-  const destination = destinationKey ? parseRefKey(destinationKey) : null;
+  const amount = Number(form.digits || '0');
   const needsDestination = type === 'transfer';
   // The amount is not part of this: with it the button stayed grey and never
   // said why. It is checked on the tap instead, where it can point at itself.
-  const ready =
-    source !== null &&
-    (needsDestination ? destination !== null : description.trim().length >= 2);
-
-  const sourceLabel =
-    sourceOptions.find((option) => option.value === sourceKey)?.label ?? '—';
-  const destinationLabel =
-    destinationOptions.find((option) => option.value === destinationKey)?.label ?? '—';
-  const categoryLabel =
-    categoryOptions.find((option) => option.value === categoryId)?.label ??
-    (type === 'income' ? t('expenses.sheet.manualEntry.noCategory') : '—');
-  // Derived, not looked up in a quick list: a date picked from the calendar is
-  // usually older than the shortcuts and would otherwise render blank.
-  // «Hoy»: alone on its chip, so it starts with a capital.
-  const dateLabel = capitalized(labelFor(occurredOn));
+  const ready = sourceKey !== null && (!needsDestination || destinationKey !== null);
 
   const handleSave = () => {
-    if (!ready || saving || source === null) return;
+    if (!ready || saving || sourceKey === null || searching) return;
     if (amount <= 0) {
-      setAmountFlagged(true);
+      setForm((f) => ({ ...f, flagged: true }));
+      amountRef.current?.focus();
       return;
     }
+    // Words are optional: without them, the movement is called what it is.
+    const fallback = needsDestination
+      ? t('expenses.form.transferFallback', {
+          from: sourceOption?.label ?? '',
+          to: destinationOption?.label ?? '',
+        })
+      : (category?.name ??
+        (type === 'income'
+          ? t('expenses.form.incomeFallback')
+          : t('expenses.sheet.manualEntry.type.expense')));
     onSave({
       type,
-      description:
-        description.trim() || `${sourceLabel} → ${destinationLabel}`.slice(0, 80),
+      description: (form.description.trim() || fallback).slice(0, 80),
       amount,
-      source,
-      destination: needsDestination ? destination : null,
+      source: parseRefKey(sourceKey),
+      ...(pocket ? { pocketId: pocket.id } : {}),
+      destination:
+        needsDestination && destinationKey ? parseRefKey(destinationKey) : null,
       categoryId: needsDestination ? null : categoryId,
-      occurredOn,
+      occurredOn: form.occurredOn,
       capturedVia: 'manual',
     });
   };
 
-  const amountColor = amountFlagged
-    ? theme.colors.accentCoral
-    : type === 'income'
-      ? theme.colors.accentMint
-      : type === 'transfer'
-        ? theme.colors.textSecondary
-        : theme.colors.textPrimary;
-  // Only income carries a sign. The tab already says «Gasto», and a minus in
-  // front of a number still being typed reads as an error (the design: «$48.500»).
-  const sign = type === 'income' ? '+' : '';
+  const categoryLabel = category?.name ?? t('expenses.form.noCategory');
+  // What the search is filing, said at its top: «Para $25.000 · Almuerzo».
+  const words = form.description.trim();
+  const pickerContext =
+    amount > 0
+      ? words
+        ? t('categories.picker.context', {
+            amount: formatMoney(amount, currency),
+            description: words,
+          })
+        : t('categories.picker.contextAmount', { amount: formatMoney(amount, currency) })
+      : words || null;
+
+  // One line under the category, always reserved, so nothing below it jumps when
+  // it fills. A refusal outranks the memory's note.
+  const note = form.flagged
+    ? { text: t('expenses.sheet.manualEntry.amountInvalid'), error: true }
+    : errorMessage
+      ? { text: errorMessage, error: true }
+      : form.remembered
+        ? {
+            text: t('expenses.form.remembered', { description: form.remembered }),
+            error: false,
+          }
+        : null;
 
   const noSources = accounts.data && accounts.data.accounts.length === 0;
 
   if (noSources) {
     return (
-      <AmountSheet
-        visible={visible}
-        onClose={onClose}
-        onClosed={onClosed}
-        digits=""
-        onDigits={() => undefined}
-        primaryLabel={t('common.close')}
-        onPrimary={onClose}
-        header={
-          <Text style={{ flex: 1, fontSize: 16, fontWeight: '500' }}>
+      <SheetShell visible={visible} onClose={onClose} onClosed={onClosed} fitContent>
+        <View style={{ paddingHorizontal: 24, paddingTop: 22, paddingBottom: 8, gap: 8 }}>
+          <Text style={{ fontSize: 17, fontWeight: '500' }}>
             {t('expenses.sheet.manualEntry.noSources.title')}
           </Text>
-        }
-        help={t('expenses.sheet.manualEntry.noSources.body')}
-      />
+          <Text
+            color={theme.colors.textSecondary}
+            style={{ fontSize: 13.5, lineHeight: 19 }}
+          >
+            {t('expenses.sheet.manualEntry.noSources.body')}
+          </Text>
+        </View>
+        <EntryFooter primaryLabel={t('common.close')} onPrimary={onClose} />
+      </SheetShell>
     );
   }
 
   return (
-    <>
-      <AmountSheet
-        visible={visible}
-        onClose={onClose}
-        onClosed={onClosed}
-        digits={digits}
-        onDigits={typeDigits}
-        currency={currency}
-        sign={sign}
-        amountColor={amountColor}
-        help={amountFlagged ? t('expenses.sheet.manualEntry.amountInvalid') : undefined}
-        helpColor={theme.colors.accentCoral}
-        primaryLabel={t(`expenses.sheet.manualEntry.save.${type}`)}
-        onPrimary={handleSave}
-        primaryDisabled={!ready || saving}
-        onMic={onSpeak}
-        header={
-          <>
-            {/* Back to speaking. The mic never disappears — choosing to type
-                should not be a door that locks. */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('expenses.voice.mic')}
-              onPress={onSpeak}
-              style={({ pressed }) => ({
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.colors.bgFloat,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Icon
-                name="arrow-left"
-                size={15}
-                stroke={2}
-                color={theme.colors.textSecondary}
-              />
-            </Pressable>
-
+    <SheetShell
+      visible={visible}
+      onClose={onClose}
+      onClosed={onClosed}
+      fitContent
+      paddingBottom={lift.paddingBottom}
+      onLayout={lift.onLayout}
+      header={
+        <>
+          <SheetHeaderButton icon="x" label={t('common.close')} onPress={onClose} />
+          <View style={{ flex: 1, alignItems: 'center' }}>
             <View
               style={{
-                flex: 1,
                 flexDirection: 'row',
-                gap: 6,
+                gap: 2,
                 padding: 3,
-                borderRadius: 14,
+                borderRadius: 20,
                 backgroundColor: theme.colors.bgSurface,
               }}
             >
@@ -318,19 +509,20 @@ export function ManualSheet({
                 return (
                   <Pressable
                     key={option}
-                    accessibilityRole="button"
+                    accessibilityRole="tab"
                     accessibilityState={{ selected: active }}
-                    onPress={() => setType(option)}
+                    onPress={() => changeType(option)}
                     style={({ pressed }) => ({
-                      flex: 1,
-                      alignItems: 'center',
-                      paddingVertical: 8,
-                      borderRadius: 11,
+                      height: 34,
+                      justifyContent: 'center',
+                      paddingHorizontal: width < 390 ? 10 : 13,
+                      borderRadius: 17,
                       backgroundColor: active ? theme.colors.bgElevated : 'transparent',
-                      opacity: pressed ? 0.8 : 1,
+                      opacity: pressed ? 0.75 : 1,
                     })}
                   >
                     <Text
+                      numberOfLines={1}
                       color={
                         active ? theme.colors.textPrimary : theme.colors.textTertiary
                       }
@@ -342,24 +534,47 @@ export function ManualSheet({
                 );
               })}
             </View>
-          </>
-        }
-        overlays={
-          <>
-            <ChooseSheet
-              visible={picker === 'category'}
-              title={t('expenses.sheet.manualEntry.category')}
-              options={categoryOptions}
-              value={categoryId}
-              onChange={setCategoryId}
-              onClose={() => setPicker(null)}
-              // An income may stay without one (HU-14); an expense keeps the
-              // list it always had.
-              allLabel={
-                type === 'income' ? t('expenses.sheet.manualEntry.noCategory') : undefined
+          </View>
+          {/* Balances the ✕, so the tabs sit in the true centre. A narrow phone
+              needs the room more than the symmetry. */}
+          {width >= 390 ? <View style={{ width: 40 }} /> : null}
+        </>
+      }
+      overlays={
+        <>
+          <CategoryPicker
+            visible={picker === 'category'}
+            flow={flow}
+            categories={ordered}
+            frequent={ranking}
+            value={categoryId}
+            allowNone={type === 'income'}
+            context={pickerContext}
+            typedAhead={typedAhead}
+            onChange={(id) => pickCategory(id ?? NO_CATEGORY)}
+            onClose={() => setPicker(null)}
+          />
+          {type === 'expense' ? (
+            <FromPickerSheet
+              visible={picker === 'source'}
+              accounts={accounts.data?.accounts ?? []}
+              cards={accounts.data?.creditCards ?? []}
+              context={pickerContext}
+              value={{
+                source: sourceKey ? parseRefKey(sourceKey) : null,
+                pocketId: pocket?.id ?? null,
+              }}
+              onChange={(next) =>
+                setForm((f) => ({
+                  ...f,
+                  sourceKey: next.source ? refKey(next.source) : f.sourceKey,
+                  sourceOrigin: 'chosen',
+                  pocketId: next.pocketId,
+                }))
               }
-              onClear={type === 'income' ? () => setCategoryId(null) : undefined}
+              onClose={() => setPicker(null)}
             />
+          ) : (
             <ChooseSheet
               visible={picker === 'source'}
               title={t(
@@ -369,96 +584,164 @@ export function ManualSheet({
               )}
               options={sourceOptions}
               value={sourceKey}
-              onChange={setSourceKey}
+              onChange={(value) =>
+                setForm((f) => ({
+                  ...f,
+                  sourceKey: value,
+                  sourceOrigin: 'chosen',
+                  pocketId: null,
+                }))
+              }
               onClose={() => setPicker(null)}
             />
-            <ChooseSheet
-              visible={picker === 'destination'}
-              title={t('expenses.sheet.manualEntry.transferTo')}
-              options={destinationOptions}
-              value={destinationKey}
-              onChange={setDestinationKey}
-              onClose={() => setPicker(null)}
-            />
-            <DatePickerSheet
-              visible={datePickerOpen}
-              value={occurredOn}
-              today={today}
-              title={t('expenses.sheet.manualEntry.date')}
-              language={language}
-              onSelect={setOccurredOn}
-              onClose={() => setDatePickerOpen(false)}
-            />
-          </>
-        }
-      >
-        <SheetFieldRow
-          label={t('expenses.sheet.manualEntry.description')}
-          onPress={() => setEditingDescription(true)}
-        >
-          {editingDescription ? (
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              autoFocus
-              maxLength={80}
-              onBlur={() => setEditingDescription(false)}
-              style={{
-                flex: 1,
-                textAlign: 'right',
-                fontSize: 13.5,
-                color: theme.colors.textPrimary,
-                fontFamily: 'Geist_400Regular',
-                padding: 0,
-              }}
-            />
-          ) : (
-            <Text
-              numberOfLines={1}
-              color={description ? theme.colors.textPrimary : theme.colors.textTertiary}
-              style={{ flex: 1, textAlign: 'right', fontSize: 13.5 }}
-            >
-              {description || t('expenses.sheet.manualEntry.descriptionPlaceholder')}
-            </Text>
           )}
-        </SheetFieldRow>
-
-        {type !== 'transfer' ? (
-          <SheetFieldRow
-            label={t('expenses.sheet.manualEntry.category')}
-            value={categoryLabel}
-            chevron
-            onPress={() => setPicker('category')}
+          <ChooseSheet
+            visible={picker === 'destination'}
+            title={t('expenses.sheet.manualEntry.transferTo')}
+            options={destinationOptions}
+            value={destinationKey}
+            onChange={(value) => setForm((f) => ({ ...f, destinationKey: value }))}
+            onClose={() => setPicker(null)}
           />
-        ) : null}
-
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <SheetFieldRow
-              label={t(`expenses.sheet.manualEntry.row.${type}`)}
-              value={sourceLabel}
-              chevron
-              onPress={() => setPicker('source')}
-            />
-          </View>
-          <SheetFieldRow value={dateLabel} onPress={() => setDatePickerOpen(true)} />
+          <DatePickerSheet
+            visible={picker === 'date'}
+            value={form.occurredOn}
+            today={today}
+            title={t('expenses.sheet.manualEntry.date')}
+            language={language}
+            onSelect={(value) => setForm((f) => ({ ...f, occurredOn: value }))}
+            onClose={() => setPicker(null)}
+          />
+        </>
+      }
+    >
+      <View style={{ paddingTop: compact ? 10 : 22 }}>
+        <View style={{ paddingHorizontal: 12 }}>
+          <AmountInput
+            digits={form.digits}
+            onChangeDigits={changeDigits}
+            currency={currency}
+            sign={type === 'income' ? '+' : ''}
+            color={
+              type === 'income'
+                ? theme.colors.accentMint
+                : type === 'transfer'
+                  ? theme.colors.textSecondary
+                  : undefined
+            }
+            flagged={form.flagged}
+            autoFocus
+            inputRef={amountRef}
+            onSubmit={() => descriptionRef.current?.focus()}
+          />
         </View>
 
-        {needsDestination ? (
-          <SheetFieldRow
-            label={t('expenses.sheet.manualEntry.row.to')}
-            value={destinationLabel}
-            chevron
-            onPress={() => setPicker('destination')}
+        <View style={{ paddingHorizontal: 24, marginTop: 2 }}>
+          <DescriptionInput
+            value={form.description}
+            onChangeText={changeDescription}
+            inputRef={descriptionRef}
+            locked={searching}
+            onKeyPress={keyWhileSearching}
+            // «Listo» on the keyboard saves, like sending a message.
+            onSubmit={ready ? handleSave : undefined}
           />
+        </View>
+
+        {type !== 'transfer' ? (
+          <View style={{ marginTop: compact ? 12 : 20, paddingHorizontal: 24 }}>
+            <CategoryPill
+              icon={category?.icon ?? 'tag'}
+              label={categoryLabel}
+              empty={category === undefined}
+              accessibilityLabel={t('expenses.form.categoryPill', {
+                name: categoryLabel,
+              })}
+              onPress={() => openPicker('category')}
+            />
+          </View>
         ) : null}
 
-        {errorMessage ? (
-          <Text color={theme.colors.accentCoral} style={{ fontSize: 12 }}>
-            {errorMessage}
-          </Text>
-        ) : null}
-      </AmountSheet>
-    </>
+        <View
+          style={{
+            minHeight: 16,
+            marginTop: compact ? 8 : 10,
+            paddingHorizontal: 24,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+        >
+          {note !== null && !note.error ? (
+            <Icon name="rotate" size={12} stroke={2} color={theme.palette.acc2} />
+          ) : null}
+          {note !== null ? (
+            <Text
+              numberOfLines={2}
+              color={note.error ? theme.colors.accentCoral : theme.palette.acc2}
+              style={{
+                flexShrink: 1,
+                fontSize: 11.5,
+                lineHeight: 15,
+                textAlign: 'center',
+              }}
+            >
+              {note.text}
+            </Text>
+          ) : null}
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: 8,
+            marginTop: compact ? 10 : 14,
+            marginBottom: compact ? 8 : 12,
+            paddingHorizontal: 16,
+          }}
+        >
+          <EntryPill
+            icon={sourceOption?.icon ?? 'building-bank'}
+            label={
+              needsDestination
+                ? t('expenses.form.from', { name: sourceOption?.label ?? '—' })
+                : (pocket?.name ?? sourceOption?.label ?? '—')
+            }
+            accessibilityLabel={t('expenses.form.sourceLabel', {
+              name: sourceOption?.label ?? '—',
+            })}
+            onPress={() => openPicker('source')}
+          />
+          {needsDestination ? (
+            <EntryPill
+              icon={destinationOption?.icon ?? 'transfer'}
+              label={
+                destinationOption
+                  ? t('expenses.form.to', { name: destinationOption.label })
+                  : t('expenses.sheet.manualEntry.transferTo')
+              }
+              onPress={() => openPicker('destination')}
+            />
+          ) : null}
+          <EntryPill
+            icon="calendar"
+            label={dateLabel}
+            accessibilityLabel={t('expenses.form.dateLabel', { name: dateLabel })}
+            onPress={() => openPicker('date')}
+          />
+        </View>
+      </View>
+
+      <EntryFooter
+        primaryLabel={t(`expenses.sheet.manualEntry.save.${type}`)}
+        onPrimary={handleSave}
+        primaryDisabled={!ready || saving}
+        onMic={onSpeak}
+        raised={lift.raised}
+      />
+    </SheetShell>
   );
 }

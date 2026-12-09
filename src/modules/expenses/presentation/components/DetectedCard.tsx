@@ -7,37 +7,39 @@ import { withAlpha } from '@/shared/presentation/theme/tokens';
 export type DetectedChip = {
   key: string;
   label: string;
-  /** A chip with no `onPress` is a statement, not a choice — the design uses it
-   *  for "Deuda a tu favor", which is what the sentence WAS, not a field. */
+  /** A chip with no `onPress` is a statement, not a choice — «Abono» is what
+   *  the sentence WAS, not a field. */
   onPress?: () => void;
   fixed?: boolean;
+  /** The chip the last correction changed: it keeps the accent so the eye
+   *  finds what moved. */
+  changed?: boolean;
+  /** The answer that is still missing. */
+  missing?: boolean;
 };
 
 type Props = {
   title: string;
   amount: string;
-  /** `−` or `+`; income is the only one that also changes colour. */
+  /** `−$` or `+$`; income is the only one that also changes colour. */
   sign: string;
   income?: boolean;
   chips: DetectedChip[];
-  /** Highlighted border: the design marks a card that just appeared. */
+  /** «Cambiado de Café a Comida fuera» — the proof that a tap took. */
+  note?: string | null;
+  /** Why this one did not save on its own. */
+  problem?: string | null;
+  /** Landed in a list the user was already reading. */
   fresh?: boolean;
+  /** Amount and description: a tap opens the sheet that edits them. */
   onEdit: () => void;
-  onRemove: () => void;
 };
 
 /**
- * One thing the agent understood, small enough that three fit on a screen.
+ * One thing the capture saved, small enough that three fit on a screen.
  *
- * This replaced a full-size card with its own confirm button, and the reason is
- * arithmetic: a capture routinely holds three things, and three cards that each
- * ask to be confirmed is three decisions plus scrolling. Here the whole capture
- * is confirmed once, at the bottom, and each card only has to be readable and
- * correctable.
- *
- * Correcting is the point of the chips. Every editable field is one tap away in
- * place — no sheet, no form — which is what makes "toca cualquier dato para
- * corregirlo" true rather than aspirational.
+ * It is already real money: every chip is an edit of the saved movement, in
+ * place — no form, no «guardar». The title row opens the amount and the words.
  */
 export function DetectedCard({
   title,
@@ -45,23 +47,27 @@ export function DetectedCard({
   sign,
   income = false,
   chips,
+  note = null,
+  problem = null,
   fresh = false,
   onEdit,
-  onRemove,
 }: Props) {
   const { theme } = useTheme();
 
   return (
     <View
       style={{
-        padding: 15,
+        paddingVertical: 15,
         paddingHorizontal: 16,
         borderRadius: 22,
         backgroundColor: theme.colors.bgFloat,
         borderWidth: 1,
-        borderColor: fresh
-          ? withAlpha(theme.palette.acc, 0.26)
-          : theme.colors.borderSubtle,
+        borderColor:
+          problem !== null
+            ? withAlpha(theme.colors.accentAmber, 0.34)
+            : fresh
+              ? withAlpha(theme.palette.acc, 0.3)
+              : theme.colors.borderSubtle,
       }}
     >
       <Pressable
@@ -87,26 +93,6 @@ export function DetectedCard({
           {sign}
           {amount}
         </Text>
-        <Icon name="pencil" size={13} stroke={1.9} color={theme.colors.textTertiary} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={onRemove}
-          // Negative margins keep the 44px tap target without the design's row
-          // growing around it.
-          style={({ pressed }) => ({
-            width: 44,
-            height: 44,
-            marginVertical: -7,
-            marginRight: -13,
-            marginLeft: -4,
-            borderRadius: 22,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <Icon name="x" size={14} stroke={2} color={theme.colors.textTertiary} />
-        </Pressable>
       </Pressable>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -114,6 +100,19 @@ export function DetectedCard({
           <Chip key={chip.key} chip={chip} />
         ))}
       </View>
+
+      {problem !== null ? (
+        <Text
+          color={theme.colors.accentAmber}
+          style={{ fontSize: 11.5, lineHeight: 16, marginTop: 10 }}
+        >
+          {problem}
+        </Text>
+      ) : note !== null ? (
+        <Text color={theme.palette.acc2} style={{ fontSize: 11.5, marginTop: 10 }}>
+          {note}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -139,6 +138,12 @@ function Chip({ chip }: { chip: DetectedChip }) {
     );
   }
 
+  const tint = chip.missing
+    ? theme.colors.accentAmber
+    : chip.changed
+      ? theme.palette.acc
+      : null;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -150,20 +155,29 @@ function Chip({ chip }: { chip: DetectedChip }) {
         minHeight: 34,
         paddingHorizontal: 11,
         borderRadius: 12,
-        backgroundColor: theme.colors.bgSurface,
+        backgroundColor: tint !== null ? withAlpha(tint, 0.16) : theme.colors.bgSurface,
         borderWidth: 1,
-        borderColor: theme.colors.borderSubtle,
+        borderColor: tint !== null ? withAlpha(tint, 0.4) : theme.colors.borderSubtle,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text color={theme.colors.textSecondary} style={{ fontSize: 12 }}>
+      <Text
+        color={
+          chip.missing
+            ? theme.colors.accentAmber
+            : chip.changed
+              ? theme.palette.acc2
+              : theme.colors.textPrimary
+        }
+        style={{ fontSize: 12 }}
+      >
         {chip.label}
       </Text>
       <Icon
         name="chevron-down"
         size={11}
         stroke={2.4}
-        color={theme.colors.textSecondary}
+        color={chip.changed ? theme.palette.acc2 : theme.colors.textSecondary}
       />
     </Pressable>
   );

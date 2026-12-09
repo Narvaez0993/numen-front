@@ -13,7 +13,10 @@ import {
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
+import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
+import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
+import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import type { Movement, MovementPatch, SourceRef } from '../../domain';
 import type { MovementCatalogs } from '../hooks/useMovementCatalogs';
 
@@ -60,6 +63,7 @@ export function MovementDetailSheet({
   const { t, i18n } = useTranslation();
   const language = i18n.language.startsWith('en') ? 'en' : 'es';
   const categories = useCategories();
+  const accountsData = useAccounts().data;
 
   // The parent clears the movement the moment it closes the sheet; holding on
   // to the last one keeps the sheet drawn while it slides away.
@@ -73,6 +77,7 @@ export function MovementDetailSheet({
   const [digits, setDigits] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [sourceKey, setSourceKey] = useState<string | null>(null);
+  const [pocketId, setPocketId] = useState<string | null>(null);
   const [destinationKey, setDestinationKey] = useState<string | null>(null);
   const [occurredOn, setOccurredOn] = useState(today);
   const [picker, setPicker] = useState<Picker>(null);
@@ -89,6 +94,7 @@ export function MovementDetailSheet({
     setSourceKey(
       catalogs.sourceById[movement.source.id] ? refKey(movement.source) : null,
     );
+    setPocketId(movement.pocketId);
     setDestinationKey(
       movement.destination && catalogs.sourceById[movement.destination.id]
         ? refKey(movement.destination)
@@ -136,6 +142,14 @@ export function MovementDetailSheet({
 
   if (!shown) return null;
 
+  // Only an expense out of the pocket's own account carries a pocket.
+  const pocket =
+    type === 'expense' && sourceKey?.startsWith('account:') && pocketId
+      ? ((accountsData?.accounts ?? [])
+          .find((account) => account.id === parseRefKey(sourceKey).id)
+          ?.pockets.find((candidate) => candidate.id === pocketId) ?? null)
+      : null;
+
   const amount = Number(digits || '0');
   const valid =
     amount > 0 &&
@@ -148,6 +162,9 @@ export function MovementDetailSheet({
       description: description.trim(),
       amount,
       source: parseRefKey(sourceKey),
+      // `null` is meaningful: it takes the expense out of its pocket, and the API
+      // refuses a new account unless the pocket is cleared or is that account's.
+      pocketId: type === 'expense' ? (pocket?.id ?? null) : undefined,
       destination: destinationKey ? parseRefKey(destinationKey) : undefined,
       categoryId: isTransfer ? undefined : (categoryId ?? undefined),
       occurredOn,
@@ -225,17 +242,43 @@ export function MovementDetailSheet({
             onChange={setCategoryId}
             onClose={() => setPicker(null)}
           />
-          <ChooseSheet
-            visible={picker === 'source'}
-            title={t(isTransfer ? 'movements.detail.from' : 'movements.detail.account')}
-            options={sourceOptions}
-            value={sourceKey}
-            onChange={(value: string) => {
-              setSourceKey(value);
-              if (value === destinationKey) setDestinationKey(null);
-            }}
-            onClose={() => setPicker(null)}
-          />
+          {type === 'expense' ? (
+            <FromPickerSheet
+              visible={picker === 'source'}
+              accounts={accountsData?.accounts ?? []}
+              cards={accountsData?.creditCards ?? []}
+              context={
+                amount > 0 && description.trim()
+                  ? t('categories.picker.context', {
+                      amount: formatMoney(amount, shown.currency),
+                      description: description.trim(),
+                    })
+                  : null
+              }
+              value={{
+                source: sourceKey ? parseRefKey(sourceKey) : null,
+                pocketId: pocket?.id ?? null,
+              }}
+              onChange={(next) => {
+                if (next.source) setSourceKey(refKey(next.source));
+                setPocketId(next.pocketId);
+              }}
+              onClose={() => setPicker(null)}
+            />
+          ) : (
+            <ChooseSheet
+              visible={picker === 'source'}
+              title={t(isTransfer ? 'movements.detail.from' : 'movements.detail.account')}
+              options={sourceOptions}
+              value={sourceKey}
+              onChange={(value: string) => {
+                setSourceKey(value);
+                setPocketId(null);
+                if (value === destinationKey) setDestinationKey(null);
+              }}
+              onClose={() => setPicker(null)}
+            />
+          )}
           <ChooseSheet
             visible={picker === 'destination'}
             title={t('movements.detail.to')}
@@ -295,7 +338,11 @@ export function MovementDetailSheet({
 
       <SheetFieldRow
         label={t(isTransfer ? 'movements.detail.from' : 'movements.detail.account')}
-        value={nameOf(sourceKey) ?? t('movements.detail.pickSource')}
+        value={
+          nameOf(sourceKey) !== null && pocket
+            ? `${nameOf(sourceKey)} · ${pocket.name}`
+            : (nameOf(sourceKey) ?? t('movements.detail.pickSource'))
+        }
         chevron
         onPress={() => setPicker('source')}
       />

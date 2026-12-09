@@ -26,7 +26,17 @@ export function useMovements(query: MovementsQuery) {
   return useQuery<Movement[]>({
     // The range is part of the key: switching months is a different query, not a
     // refetch of the same one.
-    queryKey: [...MOVEMENTS_KEY, 'list', query.from ?? null, query.to ?? null, limit],
+    queryKey: [
+      ...MOVEMENTS_KEY,
+      'list',
+      query.from ?? null,
+      query.to ?? null,
+      limit,
+      query.type ?? null,
+      query.sourceId ?? null,
+      query.categoryId ?? null,
+      query.pocketId ?? null,
+    ],
     queryFn: () => container.getMovementsUseCase.execute({ ...query, limit }),
   });
 }

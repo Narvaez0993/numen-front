@@ -6,3 +6,6 @@ export * from './use-cases/DeleteAccountUseCase';
 export * from './use-cases/CreateCreditCardUseCase';
 export * from './use-cases/UpdateCreditCardUseCase';
 export * from './use-cases/DeleteCreditCardUseCase';
+export * from './use-cases/CreatePocketUseCase';
+export * from './use-cases/UpdatePocketUseCase';
+export * from './use-cases/DeletePocketUseCase';

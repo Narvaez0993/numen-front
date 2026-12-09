@@ -13,6 +13,8 @@ type Props = {
   movement: Movement;
   category: ResolvedCategory | undefined;
   source: ResolvedSource | undefined;
+  /** The pocket an expense came out of: it names the row instead of the bank. */
+  pocketName?: string;
   /** Where a transfer left from; `source` is where it landed. */
   from?: ResolvedSource;
   last: boolean;
@@ -40,7 +42,15 @@ const MINUS = '−';
  * the direction, and colour is saved for money coming IN, which is the rarer and
  * genuinely good news.
  */
-export function TxRow({ movement, category, source, from, last, onPress }: Props) {
+export function TxRow({
+  movement,
+  category,
+  source,
+  pocketName,
+  from,
+  last,
+  onPress,
+}: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
 
@@ -60,7 +70,7 @@ export function TxRow({ movement, category, source, from, last, onPress }: Props
       : category?.name;
   const subtitle = isTransfer
     ? t('movements.transferNote')
-    : [categoryName, source?.name].filter(Boolean).join(' · ');
+    : [categoryName, pocketName ?? source?.name].filter(Boolean).join(' · ');
   // A transfer moved no money in or out, so it sits back — in the secondary ink,
   // the way the design draws it, instead of fading the whole row.
   const ink = isTransfer ? theme.colors.textSecondary : theme.colors.textPrimary;

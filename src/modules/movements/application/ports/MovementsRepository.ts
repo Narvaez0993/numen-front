@@ -13,6 +13,7 @@ export type MovementsQuery = {
   type?: MovementType;
   sourceId?: string;
   categoryId?: string;
+  pocketId?: string;
   limit?: number;
 };
 

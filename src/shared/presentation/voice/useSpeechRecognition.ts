@@ -22,6 +22,11 @@
  * - The recognizer reports input volume, and the UI uses it to show that the app
  *   is hearing THEM rather than merely being on. It is off by default; asking for
  *   it every 100ms is what makes an orb react to a voice.
+ * - The recognizer's events are GLOBAL: every mounted copy of this hook hears
+ *   every session. The capture sheet and the assistant's composer are both
+ *   mounted under the tabs, so each copy only listens to the session it opened
+ *   itself — otherwise dictating to the chat would also end the capture's
+ *   session, and one rejected language tag would restart the recognizer twice.
  */
 
 import {
@@ -62,7 +67,7 @@ function toLevel(value: number): number {
 
 type Options = {
   /** Fired on the `end` event with the final transcript ('' when nothing was
-   * heard) and the error that ended the session, if any. */
+   * heard) and the error that ended the session, if any. Not after `abort`. */
   onFinal: (transcript: string, errorCode: string | null) => void;
   /** Vocabulary to bias toward — account and category names hear better. */
   contextualStrings?: string[];
@@ -82,6 +87,8 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
   const errorRef = useRef<string | null>(null);
   const retriedLocaleRef = useRef(false);
   const restartingRef = useRef(false);
+  /** This copy opened the session that is running — see the note on events. */
+  const ownsRef = useRef(false);
   const deadlineRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onFinalRef = useRef(onFinal);
   onFinalRef.current = onFinal;
@@ -95,6 +102,7 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
 
   const beginSession = useCallback(
     (lang: string) => {
+      ownsRef.current = true;
       setErrorCode(null);
       errorRef.current = null;
       setTranscript('');
@@ -126,14 +134,17 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
   // The mic is open for real. Until this lands the user must not be told to
   // speak — that is the gap where first words go missing.
   useSpeechRecognitionEvent('start', () => {
+    if (!ownsRef.current) return;
     setStatus((current) => (current === 'starting' ? 'listening' : current));
   });
 
   useSpeechRecognitionEvent('volumechange', (event) => {
+    if (!ownsRef.current) return;
     setLevel(toLevel(event.value));
   });
 
   useSpeechRecognitionEvent('result', (event) => {
+    if (!ownsRef.current) return;
     segmentsRef.current = absorb(
       segmentsRef.current,
       event.results[0]?.transcript ?? '',
@@ -143,6 +154,7 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
   });
 
   useSpeechRecognitionEvent('error', (event) => {
+    if (!ownsRef.current) return;
     // Surfacing beats guessing: simulators and odd devices fail in ways only
     // the code tells apart (docs/09: iOS simulator STT is known-broken).
     console.warn(`[voice] recognition error: ${event.error} — ${event.message}`);
@@ -158,11 +170,13 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
   });
 
   useSpeechRecognitionEvent('end', () => {
+    if (!ownsRef.current) return;
     if (restartingRef.current) {
       restartingRef.current = false;
       beginSession(RETRY_LOCALE[appLanguageKey(i18n.language)]);
       return;
     }
+    ownsRef.current = false;
     clearDeadline();
     setStatus('idle');
     setLevel(0);
@@ -193,15 +207,20 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
   }, [beginSession, i18n.language]);
 
   const stop = useCallback(() => {
+    // Another copy's session is not ours to end.
+    if (!ownsRef.current) return;
     setStatus('stopping');
     ExpoSpeechRecognitionModule.stop();
   }, []);
 
   const abort = useCallback(() => {
+    const mine = ownsRef.current;
+    // An aborted session has no final: the caller already threw the words away.
+    ownsRef.current = false;
     restartingRef.current = false;
     segmentsRef.current = NO_SEGMENTS;
     clearDeadline();
-    ExpoSpeechRecognitionModule.abort();
+    if (mine) ExpoSpeechRecognitionModule.abort();
     setStatus('idle');
     setLevel(0);
     setTranscript('');

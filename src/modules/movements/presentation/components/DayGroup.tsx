@@ -59,6 +59,9 @@ export function DayGroup({ group, catalogs, currency, onItemPress }: Props) {
               movement.categoryId ? catalogs.categoryById[movement.categoryId] : undefined
             }
             source={displaySource(catalogs, movement.source, movement.destination)}
+            pocketName={
+              movement.pocketId ? catalogs.pocketNameById[movement.pocketId] : undefined
+            }
             from={catalogs.sourceById[movement.source.id]}
             last={i === group.items.length - 1}
             onPress={onItemPress ? () => onItemPress(movement) : undefined}

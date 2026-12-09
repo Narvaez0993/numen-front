@@ -23,6 +23,7 @@ export function filterMovements(
     ) {
       return false;
     }
+    if (filters.pocketId && movement.pocketId !== filters.pocketId) return false;
 
     if (!query) return true;
     const category = movement.categoryId

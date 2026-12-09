@@ -21,6 +21,13 @@ export class MovementCategoryNotFoundError extends DomainError {
   }
 }
 
+export class MovementPocketNotFoundError extends DomainError {
+  readonly code = 'movements.pocket_not_found';
+  constructor() {
+    super('Pocket not found for this movement');
+  }
+}
+
 /** The one field the form can point at when the API refuses a movement. */
 export type MovementField = 'amount';
 

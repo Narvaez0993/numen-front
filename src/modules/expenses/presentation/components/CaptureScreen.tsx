@@ -1,5 +1,13 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -11,7 +19,8 @@ import { CaptureBar } from './CaptureBar';
 import { DetectedCard, type DetectedChip } from './DetectedCard';
 import { SkeletonCard } from './SkeletonCard';
 
-export type CaptureState = 'empty' | 'recording' | 'understood';
+/** Listening to a first capture, typing one, or reading back what was saved. */
+export type CaptureMode = 'listen' | 'type' | 'review';
 
 export type DetectedCardModel = {
   id: string;
@@ -20,105 +29,127 @@ export type DetectedCardModel = {
   sign: string;
   income?: boolean;
   chips: DetectedChip[];
+  note?: string | null;
+  problem?: string | null;
   fresh?: boolean;
   onEdit: () => void;
-  onRemove: () => void;
+  /** Drawn instead of the card: a debt that still has questions brings its own. */
+  replacement?: React.ReactNode;
 };
+
+export type ReviewHeadline = { tone: 'saved' | 'incomplete'; label: string };
 
 type Props = {
   visible: boolean;
-  state: CaptureState;
-  /** What is in the text bar. */
-  text: string;
-  onChangeText: (next: string) => void;
-  /** The recognizer's live output, shown while recording. */
-  transcript: string;
-  /** What was said, quoted back over the cards. */
-  phrase: string | null;
-  /** The sentence that was just sent and is still being read. Echoed at the size
-   *  the dictation used, so sending does not blank the words you just spoke. */
-  pending: string | null;
-  cards: DetectedCardModel[];
-  level: number;
-  elapsed: number;
-  /** A whole capture that only half made it — shown above the cards. */
-  notice: string | null;
-  error: string | null;
-  /** A parse is in flight. The bar locks; the cards already on screen stay. */
-  busy: boolean;
-  saving: boolean;
-  onSend: () => void;
-  onStartRecording: () => void;
-  onStopRecording: () => void;
-  onCancelRecording: () => void;
-  onRegister: () => void;
-  onRetry: () => void;
-  onFillByHand: () => void;
+  mode: CaptureMode;
   onClose: () => void;
   /** Once the screen has fully left — iOS's own report, after the slide. The
    *  manual sheet waits for it before presenting; see `SheetShell`. */
   onClosed?: () => void;
+  onFillByHand: () => void;
+
+  /** Asked for the mic, not open yet. */
+  warming: boolean;
+  /** The recognizer's live output. */
+  transcript: string;
+  level: number;
+  elapsed: number;
+  onDone: () => void;
+  onCancelListening: () => void;
+
+  text: string;
+  onChangeText: (next: string) => void;
+  onSend: (typed?: string) => void;
+  onStartRecording: () => void;
+  error: string | null;
+
+  headline: ReviewHeadline | null;
+  /** What was said, quoted over the cards. */
+  phrase: string | null;
+  notice: string | null;
+  cards: DetectedCardModel[];
+  /** A capture from «¿Algo más?» is being read. */
+  busy: boolean;
+  /** The review's own recorder is open in the bar. */
+  recordingInReview: boolean;
+  undoLabel: string;
+  onUndoAll: () => void;
+
   /** Pickers opened from the cards. Rendered inside this Modal, because a
    *  sibling one never presents on iOS — see AmountSheet. */
   overlays?: React.ReactNode;
+  /** One of those pickers is up: the list steps back, so its bright «Listo»
+   *  does not glow through the sheet's glass. */
+  covered?: boolean;
 };
 
 /** The three the bundle offers, as keys into the locale file. */
 const EXAMPLES = ['one', 'two', 'three'] as const;
 
 /**
- * Capturing, on one screen.
+ * The capture, when it needs a screen.
  *
- * It used to be three: a menu asking how you wanted to capture, a screen for
- * speaking, and a modal for confirming. The design has none of that structure,
- * and going back to it made the reason obvious — **the question "how do you want
- * to capture?" is one nobody has an answer to before they start.** So there is no
- * menu: the bar at the bottom takes typing, and its button is a microphone until
- * there is something to send. You capture the way your thumb already moved.
- *
- * Confirming lives here too, in the same scroll. Sending the words and reading
- * back what they became is one continuous thought, and a modal in the middle of
- * it made the app look like it had changed its mind about what you were doing.
- *
- * Three states share the space above the bar: the invitation, the dictation as
- * it is recognised, and what was understood. Only ever one of them is on screen,
- * so the bar never moves.
+ * Mostly it does not: holding the + never opens it. It opens on a tap — already
+ * listening, because tapping the + means «I am about to say something» — and
+ * «Listo» sends it away. It opens to type when the ✕ says the words are better
+ * written. And it opens to read back what was saved, from the result card,
+ * where every chip corrects the saved movement in place and «¿Algo más?» adds
+ * to the list without leaving it.
  */
 export function CaptureScreen({
   visible,
-  state,
-  text,
-  onChangeText,
-  transcript,
-  phrase,
-  pending,
-  cards,
-  level,
-  elapsed,
-  notice,
-  error,
-  busy,
-  saving,
-  onSend,
-  onStartRecording,
-  onStopRecording,
-  onCancelRecording,
-  onRegister,
-  onRetry,
-  onFillByHand,
+  mode,
   onClose,
   onClosed,
+  onFillByHand,
+  warming,
+  transcript,
+  level,
+  elapsed,
+  onDone,
+  onCancelListening,
+  text,
+  onChangeText,
+  onSend,
+  onStartRecording,
+  error,
+  headline,
+  phrase,
+  notice,
+  cards,
+  busy,
+  recordingInReview,
+  undoLabel,
+  onUndoAll,
   overlays,
+  covered = false,
 }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
+  const scroll = useRef<ScrollView>(null);
 
-  const registerLabel =
-    cards.length > 1
-      ? t('expenses.capture.registerMany', { count: cards.length })
-      : t('expenses.capture.registerOne');
+  // A card added from «¿Algo más?» lands at the bottom: follow it there.
+  const count = cards.length;
+  useEffect(() => {
+    if (mode === 'review' && count > 0) {
+      const timer = setTimeout(
+        () => scroll.current?.scrollToEnd({ animated: true }),
+        120,
+      );
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [count, mode, busy]);
+
+  const recording = mode === 'listen' || recordingInReview;
+
+  const recede = useSharedValue(1);
+  useEffect(() => {
+    recede.value = withTiming(covered ? 0.18 : 1, { duration: 220 });
+  }, [covered, recede]);
+  const recededStyle = useAnimatedStyle(() => ({ opacity: recede.value }));
 
   return (
     <Modal
@@ -130,22 +161,24 @@ export function CaptureScreen({
       onDismiss={onClosed}
     >
       <View style={{ flex: 1, backgroundColor: theme.colors.bgBase }}>
-        {/* The design's one light on this screen: a bloom low and centred, under
-            where the thumb and the bar are. Not the app's aurora. */}
+        {/* The one light on this screen: a bloom low and centred, under where
+            the thumb and the bar are. Stronger while it listens. */}
         <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
           <Defs>
-            <RadialGradient id="captureGlow" cx="0.5" cy="0.58" rx="0.8" ry="0.46">
-              <Stop offset="0" stopColor={theme.palette.orb3} stopOpacity={0.26} />
+            <RadialGradient id="captureGlow" cx="0.5" cy="0.62" rx="0.8" ry="0.46">
+              <Stop
+                offset="0"
+                stopColor={theme.palette.orb3}
+                stopOpacity={mode === 'listen' ? 0.32 : 0.22}
+              />
               <Stop offset="0.62" stopColor={theme.palette.orb3} stopOpacity={0} />
             </RadialGradient>
           </Defs>
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#captureGlow)" />
         </Svg>
 
-        {/* Both insets are applied by hand, and neither comes from a SafeAreaView:
-            inside a statusBarTranslucent Modal the top inset does not arrive at
-            all, and the bottom one has to add up with the keyboard's height
-            rather than stack on top of it. */}
+        {/* Both insets by hand: inside a statusBarTranslucent Modal the top one
+            does not arrive, and the bottom one adds up with the keyboard. */}
         <View
           style={{ flex: 1, paddingBottom: keyboard.paddingBottom }}
           onLayout={keyboard.onLayout}
@@ -154,37 +187,39 @@ export function CaptureScreen({
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'space-between',
+              justifyContent: mode === 'review' ? 'flex-end' : 'space-between',
               paddingHorizontal: 20,
               paddingTop: Math.max(insets.top, 44) + 8,
             }}
           >
-            <Pressable
-              accessibilityRole="button"
-              onPress={onFillByHand}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 7,
-                minHeight: 44,
-                paddingHorizontal: 15,
-                borderRadius: 22,
-                backgroundColor: theme.colors.bgFloat,
-                borderWidth: 1,
-                borderColor: theme.colors.borderSubtle,
-                opacity: pressed ? 0.85 : 1,
-              })}
-            >
-              <Icon
-                name="note-lines"
-                size={14}
-                stroke={1.8}
-                color={theme.colors.textSecondary}
-              />
-              <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
-                {t('expenses.capture.byHand')}
-              </Text>
-            </Pressable>
+            {mode !== 'review' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onFillByHand}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 7,
+                  minHeight: 44,
+                  paddingHorizontal: 15,
+                  borderRadius: 22,
+                  backgroundColor: theme.colors.bgFloat,
+                  borderWidth: 1,
+                  borderColor: theme.colors.borderSubtle,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Icon
+                  name="note-lines"
+                  size={14}
+                  stroke={1.8}
+                  color={theme.colors.textSecondary}
+                />
+                <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
+                  {t('expenses.capture.byHand')}
+                </Text>
+              </Pressable>
+            ) : null}
 
             <Pressable
               accessibilityRole="button"
@@ -206,66 +241,69 @@ export function CaptureScreen({
             </Pressable>
           </View>
 
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ paddingBottom: 16 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {state === 'understood' ? (
-              <Understood
-                phrase={phrase}
-                cards={cards}
-                notice={notice}
-                error={error}
-                busy={busy}
-                saving={saving}
-                registerLabel={registerLabel}
-                onRegister={onRegister}
-                onRetry={onRetry}
-              />
-            ) : state === 'recording' ? (
-              <Listening transcript={transcript} />
-            ) : busy ? (
-              <Thinking pending={pending} />
-            ) : (
-              <Invitation error={error} onExample={(example) => onChangeText(example)} />
-            )}
-          </ScrollView>
+          <Animated.View style={[{ flex: 1 }, recededStyle]}>
+            <ScrollView
+              ref={scroll}
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingBottom: 16 }}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+              showsVerticalScrollIndicator={false}
+            >
+              {mode === 'listen' ? (
+                <Listening warming={warming} transcript={transcript} />
+              ) : mode === 'type' ? (
+                <Invitation error={error} onExample={onChangeText} />
+              ) : (
+                <Review
+                  headline={headline}
+                  phrase={phrase}
+                  notice={notice}
+                  cards={cards}
+                  busy={busy}
+                  error={error}
+                  undoLabel={undoLabel}
+                  onDone={onClose}
+                  onUndoAll={onUndoAll}
+                />
+              )}
+            </ScrollView>
+          </Animated.View>
 
-          {/* The bar never leaves. Reading back three things is exactly when
-                a fourth is remembered, and a screen that had to be closed and
-                reopened to take it would make the app worse than a napkin. */}
           <View
             style={{
               paddingHorizontal: 18,
-              paddingBottom: Math.max(insets.bottom, 20),
+              paddingTop: 6,
+              paddingBottom:
+                keyboard.paddingBottom > 0 ? 10 : Math.max(insets.bottom, 20),
             }}
           >
             <CaptureBar
               text={text}
               onChangeText={onChangeText}
-              recording={state === 'recording'}
+              placeholder={
+                mode === 'review'
+                  ? t('expenses.quick.review.more')
+                  : t('expenses.capture.placeholder')
+              }
+              autoFocus={mode === 'type'}
+              recording={recording}
               level={level}
               elapsed={elapsed}
               busy={busy}
               onSend={onSend}
               onStartRecording={onStartRecording}
-              onStopRecording={onStopRecording}
-              onCancelRecording={onCancelRecording}
+              onDone={onDone}
+              onCancelRecording={onCancelListening}
             />
-            <Text
-              color={theme.colors.textTertiary}
-              style={{ fontSize: 11, textAlign: 'center', marginTop: 11 }}
-            >
-              {busy
-                ? t('expenses.capture.foot.thinking')
-                : state === 'recording'
-                  ? t('expenses.capture.foot.recording')
-                  : state === 'understood'
-                    ? t('expenses.capture.foot.more')
-                    : t('expenses.capture.foot.idle')}
-            </Text>
+            {mode === 'listen' ? (
+              <Text
+                color={theme.colors.textTertiary}
+                style={{ fontSize: 11.5, textAlign: 'center', marginTop: 12 }}
+              >
+                {t('expenses.quick.listenFoot')}
+              </Text>
+            ) : null}
           </View>
         </View>
 
@@ -275,7 +313,74 @@ export function CaptureScreen({
   );
 }
 
-/** Nothing captured yet: what this screen is for, and three ways to start. */
+/** The mic is open (or about to be) and the words land as they are said. */
+function Listening({ warming, transcript }: { warming: boolean; transcript: string }) {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  const heard = transcript.length > 0;
+
+  return (
+    <View style={{ paddingHorizontal: 30, paddingTop: 40 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 4,
+            backgroundColor: warming
+              ? theme.colors.textTertiary
+              : theme.colors.accentCoral,
+          }}
+        />
+        <Text
+          variant="micro"
+          uppercase
+          color={theme.colors.textSecondary}
+          style={{ letterSpacing: 2.6 }}
+        >
+          {warming ? t('expenses.quick.warming') : t('expenses.quick.listening')}
+        </Text>
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          flexWrap: 'wrap',
+          marginTop: 18,
+        }}
+      >
+        <Text
+          color={heard ? theme.colors.textPrimary : theme.colors.textTertiary}
+          style={{ fontSize: 28, lineHeight: 37, fontWeight: '300', letterSpacing: -0.8 }}
+        >
+          {heard ? transcript : t('expenses.quick.listenPrompt')}
+        </Text>
+        {heard ? (
+          <View
+            style={{
+              width: 2,
+              height: 24,
+              marginLeft: 3,
+              marginBottom: 6,
+              borderRadius: 1,
+              backgroundColor: theme.palette.acc2,
+            }}
+          />
+        ) : null}
+      </View>
+
+      <Text
+        color={theme.colors.textSecondary}
+        style={{ fontSize: 13.5, lineHeight: 21, marginTop: 22 }}
+      >
+        {t('expenses.quick.listenHint')}
+      </Text>
+    </View>
+  );
+}
+
+/** Writing instead of saying: what to write, and three ways to start. */
 function Invitation({
   error,
   onExample,
@@ -287,7 +392,10 @@ function Invitation({
   const { t } = useTranslation();
 
   return (
-    <View style={{ paddingHorizontal: 30, paddingTop: 34 }}>
+    <Animated.View
+      entering={FadeIn.duration(180)}
+      style={{ paddingHorizontal: 30, paddingTop: 34 }}
+    >
       <Text
         style={{ fontSize: 29, lineHeight: 37, fontWeight: '300', letterSpacing: -0.9 }}
       >
@@ -299,6 +407,15 @@ function Invitation({
       >
         {t('expenses.capture.subtitle')}
       </Text>
+
+      {error !== null ? (
+        <Text
+          color={theme.colors.accentCoral}
+          style={{ fontSize: 12.5, lineHeight: 18, marginTop: 18 }}
+        >
+          {error}
+        </Text>
+      ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24 }}>
         {EXAMPLES.map((key) => {
@@ -326,148 +443,73 @@ function Invitation({
           );
         })}
       </View>
-
-      {error !== null ? (
-        <Text
-          color={theme.colors.accentCoral}
-          style={{ fontSize: 12.5, lineHeight: 18, marginTop: 20 }}
-        >
-          {error}
-        </Text>
-      ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
-/** The mic is open and the words are landing. */
-function Listening({ transcript }: { transcript: string }) {
-  const { theme } = useTheme();
-  const { t } = useTranslation();
-
-  return (
-    <View style={{ paddingHorizontal: 30, paddingTop: 30 }}>
-      <Text
-        variant="micro"
-        uppercase
-        color={theme.colors.textTertiary}
-        style={{ letterSpacing: 2.4, marginBottom: 16 }}
-      >
-        {t('expenses.voice.status.listening')}
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <Text
-          style={{ fontSize: 27, lineHeight: 35, fontWeight: '300', letterSpacing: -0.8 }}
-        >
-          {transcript}
-        </Text>
-        {/* Sits on the last word, which is the only place it means anything. */}
-        <View
-          style={{
-            width: 2,
-            height: 22,
-            marginLeft: 3,
-            marginBottom: 6,
-            borderRadius: 1,
-            backgroundColor: theme.palette.acc2,
-          }}
-        />
-      </View>
-    </View>
-  );
-}
-
-/**
- * The sentence is sent and the agent is reading it.
- *
- * The words stay on screen at the size they were dictated at, because they are
- * the only thing that explains the wait — and under them, the outline of the
- * card they are about to become. A line of copy saying "one second" asks for
- * patience; showing the shape of the answer explains what the patience buys.
- */
-function Thinking({ pending }: { pending: string | null }) {
-  const { theme } = useTheme();
-  const { t } = useTranslation();
-
-  return (
-    <View style={{ paddingHorizontal: 22, paddingTop: 30 }}>
-      <View style={{ paddingHorizontal: 8 }}>
-        <Text
-          variant="micro"
-          uppercase
-          color={theme.colors.textTertiary}
-          style={{ letterSpacing: 2.4, marginBottom: 16 }}
-        >
-          {t('expenses.capture.thinking')}
-        </Text>
-        {pending !== null ? (
-          <Text
-            color={theme.colors.textSecondary}
-            style={{
-              fontSize: 27,
-              lineHeight: 35,
-              fontWeight: '300',
-              letterSpacing: -0.8,
-            }}
-          >
-            {pending}
-          </Text>
-        ) : null}
-      </View>
-      <RiseIn duration={220} style={{ marginTop: 22 }}>
-        <SkeletonCard />
-      </RiseIn>
-    </View>
-  );
-}
-
-/** What the agent made of it, still editable. */
-function Understood({
+/** What was saved, still correctable. */
+function Review({
+  headline,
   phrase,
-  cards,
   notice,
-  error,
+  cards,
   busy,
-  saving,
-  registerLabel,
-  onRegister,
-  onRetry,
+  error,
+  undoLabel,
+  onDone,
+  onUndoAll,
 }: {
+  headline: ReviewHeadline | null;
   phrase: string | null;
-  cards: DetectedCardModel[];
   notice: string | null;
-  error: string | null;
-  /** A parse is in flight. The bar locks; the cards already on screen stay. */
+  cards: DetectedCardModel[];
   busy: boolean;
-  saving: boolean;
-  registerLabel: string;
-  onRegister: () => void;
-  onRetry: () => void;
+  error: string | null;
+  undoLabel: string;
+  onDone: () => void;
+  onUndoAll: () => void;
 }) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const tone =
+    headline?.tone === 'incomplete' ? theme.colors.accentAmber : theme.colors.accentMint;
 
   return (
-    <View style={{ paddingHorizontal: 22, paddingTop: 26 }}>
-      <View style={{ paddingHorizontal: 8, marginBottom: 6 }}>
-        <Text
-          variant="micro"
-          uppercase
-          color={theme.colors.textTertiary}
-          style={{ letterSpacing: 2.4, marginBottom: 9 }}
-        >
-          {t('expenses.capture.understood')}
-        </Text>
+    <View style={{ paddingHorizontal: 22, paddingTop: 18 }}>
+      <View style={{ paddingHorizontal: 8 }}>
+        {headline !== null ? (
+          <Animated.View
+            key={headline.label}
+            entering={FadeInDown.duration(200)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+          >
+            <Icon
+              name={headline.tone === 'saved' ? 'check' : 'alert-circle'}
+              size={14}
+              stroke={2.2}
+              color={tone}
+            />
+            <Text variant="micro" uppercase color={tone} style={{ letterSpacing: 2.6 }}>
+              {headline.label}
+            </Text>
+          </Animated.View>
+        ) : null}
         {phrase !== null ? (
           <Text
             color={theme.colors.textSecondary}
-            style={{ fontSize: 13.5, lineHeight: 21 }}
+            style={{ fontSize: 13.5, lineHeight: 21, marginTop: 10 }}
           >
             «{phrase}»
           </Text>
         ) : null}
-        <Text color={theme.colors.textTertiary} style={{ fontSize: 11.5, marginTop: 8 }}>
-          {t('expenses.capture.tapToFix')}
-        </Text>
+        {cards.length > 0 ? (
+          <Text
+            color={theme.colors.textTertiary}
+            style={{ fontSize: 11.5, marginTop: 6 }}
+          >
+            {t('expenses.capture.tapToFix')}
+          </Text>
+        ) : null}
       </View>
 
       {notice !== null ? (
@@ -496,20 +538,18 @@ function Understood({
         </View>
       ) : null}
 
-      <View style={{ gap: 10, marginTop: 16 }}>
-        {cards.map((card) =>
-          // A card added to a list already on screen lands rather than blinks —
-          // the bundle gives `capExtra` its own entry for exactly this.
-          card.fresh ? (
+      <View style={{ gap: 10, marginTop: 18 }}>
+        {cards.map((card) => {
+          const body = card.replacement ?? <DetectedCard {...card} />;
+          // A card added to a list already on screen lands rather than blinks.
+          return card.fresh ? (
             <RiseIn key={card.id} duration={220}>
-              <DetectedCard {...card} />
+              {body}
             </RiseIn>
           ) : (
-            <DetectedCard key={card.id} {...card} />
-          ),
-        )}
-        {/* Appended, so the outline sits where the new card will land and
-            nothing below it jumps when it arrives. */}
+            <View key={card.id}>{body}</View>
+          );
+        })}
         {busy ? (
           <RiseIn duration={220}>
             <SkeletonCard />
@@ -528,42 +568,40 @@ function Understood({
 
       <Pressable
         accessibilityRole="button"
-        onPress={onRegister}
-        disabled={saving || busy || cards.length === 0}
+        onPress={onDone}
         style={({ pressed }) => ({
           minHeight: 54,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: 18,
-          marginTop: 14,
-          // The one solid, un-tinted surface in the whole flow. It is the last
-          // thing you touch and the only one that moves money. Locked while a
-          // sentence is still being parsed, or the thing being added right now
-          // would be left behind by the button that was meant to save it.
+          marginTop: 16,
           backgroundColor: theme.colors.textPrimary,
-          opacity: saving || busy || cards.length === 0 ? 0.5 : pressed ? 0.9 : 1,
+          opacity: pressed ? 0.9 : 1,
+          transform: [{ scale: pressed ? 0.99 : 1 }],
         })}
       >
         <Text color={theme.colors.bgBase} style={{ fontSize: 14.5, fontWeight: '600' }}>
-          {registerLabel}
+          {t('expenses.quick.done')}
         </Text>
       </Pressable>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={onRetry}
-        disabled={saving}
-        style={({ pressed }) => ({
-          minHeight: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <Text color={theme.colors.textTertiary} style={{ fontSize: 12.5 }}>
-          {t('expenses.capture.retry')}
-        </Text>
-      </Pressable>
+      {cards.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onUndoAll}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            marginTop: 4,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Text color={theme.colors.accentCoral} style={{ fontSize: 12.5 }}>
+            {undoLabel}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

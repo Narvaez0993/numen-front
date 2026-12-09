@@ -7,6 +7,8 @@ import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 type Props = {
+  /** Names of the accounts, for the line under the title: «Bancolombia y Nequi». */
+  names?: readonly string[];
   netBalance: number;
   accountsCount: number;
   creditCardsCount: number;
@@ -16,9 +18,13 @@ type Props = {
   onPress: () => void;
 };
 
-/** Everything the user holds, in one line: the total, what it is spread across,
- *  and what is still out there with other people. */
+/**
+ * Everything the user holds, in one row: «En tus cuentas», which ones, and the total.
+ * It shares a card with the caps row, so it carries no border of its own — the card
+ * does, and a rule between the two rows.
+ */
 export function AccountsRow({
+  names = [],
   netBalance,
   accountsCount,
   creditCardsCount,
@@ -28,8 +34,12 @@ export function AccountsRow({
   const { theme } = useTheme();
   const { t } = useTranslation();
 
-  // Each count says itself in singular or plural, and a zero is left out:
-  // «1 cuenta», not «1 cuentas · 0 tarjeta».
+  // «Bancolombia y Nequi», «A, B y C»; without names (still loading) the counts say it:
+  // «1 cuenta», never «1 cuentas · 0 tarjeta».
+  const joined =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} ${t('home.accounts.and')} ${names[names.length - 1]}`
+      : (names[0] ?? '');
   const spread = [
     accountsCount > 0 ? t('home.accounts.accountsCount', { count: accountsCount }) : null,
     creditCardsCount > 0
@@ -38,70 +48,58 @@ export function AccountsRow({
   ]
     .filter((part) => part !== null)
     .join(' · ');
+  const sub = joined || spread;
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
+        height: 60,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        borderRadius: theme.radius.panel,
-        backgroundColor: theme.colors.bgSurface,
-        borderWidth: 1,
-        borderColor: theme.colors.borderSubtle,
-        minHeight: 44,
-        opacity: pressed ? 0.85 : 1,
+        opacity: pressed ? 0.7 : 1,
       })}
     >
       <View
         style={{
-          width: 32,
-          height: 32,
+          width: 34,
+          height: 34,
           borderRadius: 11,
           backgroundColor: withAlpha(theme.palette.acc, 0.14),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name="credit-card" size={16} stroke={1.8} color={theme.palette.acc2} />
+        <Icon name="building-bank" size={16} stroke={1.9} color={theme.palette.acc2} />
       </View>
 
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text style={{ fontSize: 15 }}>{t('home.accounts.label')}</Text>
         <Text
-          variant="micro"
-          uppercase
-          color={theme.colors.textTertiary}
-          style={{ letterSpacing: 1.4, marginBottom: 3 }}
+          numberOfLines={1}
+          color={theme.colors.textSecondary}
+          style={{ fontSize: 12.5 }}
         >
-          {t('home.accounts.label')}
-        </Text>
-        <Text tabular style={{ fontSize: 17, fontWeight: '500', letterSpacing: -0.5 }}>
-          {formatMoney(netBalance)}
+          {sub}
+          {owedToMe > 0 ? (
+            <Text color={theme.colors.accentMint} style={{ fontSize: 12.5 }}>
+              {` · ${t('home.accounts.owedToMe', { amount: formatMoney(owedToMe) })}`}
+            </Text>
+          ) : null}
         </Text>
       </View>
 
-      <View style={{ alignItems: 'flex-end' }}>
-        {spread ? (
-          <Text color={theme.colors.textTertiary} style={{ fontSize: 11 }}>
-            {spread}
-          </Text>
-        ) : null}
-        {owedToMe > 0 ? (
-          <Text
-            tabular
-            color={theme.colors.accentMint}
-            style={{ fontSize: 11.5, marginTop: 3 }}
-          >
-            {t('home.accounts.owedToMe', { amount: formatMoney(owedToMe) })}
-          </Text>
-        ) : null}
-      </View>
-
-      <Icon name="chevron-right" size={15} stroke={2} color={theme.colors.textTertiary} />
+      <Text tabular style={{ fontSize: 15, fontWeight: '500', letterSpacing: -0.3 }}>
+        {formatMoney(netBalance)}
+      </Text>
+      <Icon
+        name="chevron-right"
+        size={13}
+        stroke={2.2}
+        color={theme.colors.textTertiary}
+      />
     </Pressable>
   );
 }
