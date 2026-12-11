@@ -124,6 +124,10 @@ function RootNavigator() {
           name="corte/[id]"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
+        <Stack.Screen
+          name="weekly/[id]"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
       </Stack>
       <RootGate />
     </NavigationThemeProvider>

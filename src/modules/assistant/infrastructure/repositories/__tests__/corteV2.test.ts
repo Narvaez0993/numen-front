@@ -180,30 +180,4 @@ describe('the Corte v2 mapper', () => {
 
     expect((await read(response)).slides).toEqual([]);
   });
-
-  it('a weekly review keeps its own report and carries no Corte stories', async () => {
-    const weekly = {
-      id: 'w-1',
-      kind: 'weekly_review',
-      period: '2026-W48',
-      payload: {
-        diagnosis_text: 'Una semana tranquila.',
-        week_total: 500_000,
-        prev_week_total: null,
-        delta_pct: null,
-        top_category_id: null,
-        top_category_name: null,
-        accountability: [],
-      },
-      plays: [],
-      created_at: '2026-11-30T07:00:00Z',
-      read_at: null,
-      dismissed_at: null,
-    };
-
-    const output = await read(weekly);
-
-    expect(output.slides).toEqual([]);
-    expect(output.weekly?.diagnosisText).toBe('Una semana tranquila.');
-  });
 });

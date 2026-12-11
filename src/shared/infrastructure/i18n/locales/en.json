@@ -540,14 +540,8 @@
     "title": "Assistant",
     "corte": {
       "title": "El Corte",
-      "pillNew": "New",
       "pillSeen": "Seen",
-      "entryTitle": "Your {{month}} in 60 seconds",
-      "entryCta": "See my Corte",
       "play": {
-        "pill": "Play",
-        "applied": "Applied",
-        "failed": "Failed",
         "setCap": "Cap for {{name}}: {{amount}}",
         "raiseCap": "Raise {{name}}'s cap: {{from}} → {{to}}",
         "monthCap": "Month ceiling: {{amount}}",
@@ -703,44 +697,98 @@
     },
     "summaries": {
       "title": "Summaries",
-      "rowTitle": "Your summaries",
-      "rowSubtitle": "The month's Corte and your week",
-      "weeklyKind": "Weekly",
-      "unseen_one": "{{count}} new",
-      "unseen_other": "{{count}} new",
       "emptyTitle": "No summaries yet",
       "loadFailed": "We could not load your summaries",
-      "tabMonthly": "Monthly",
-      "tabWeekly": "Weekly",
-      "mostRecent": "Latest",
-      "previous": "Earlier",
-      "spent": "spent",
-      "weeklyCta": "See the review",
+      "tabMonthly": "Months",
+      "tabWeekly": "Weeks",
       "empty": {
         "monthly": "When your first month with movements closes, El Corte shows up here.",
         "weekly": "Every Monday the agent reviews your week and leaves it here."
-      }
+      },
+      "intro": "Every Monday, your week. On the 1st of each month, your Corte.",
+      "back": "Back",
+      "now": {
+        "badge": "In progress",
+        "day": "Day {{day}} of {{days}}",
+        "thisWeek": "This week",
+        "corteOn": "Your Corte arrives on {{date}}",
+        "weekArrives": "{{range}} · arrives Monday the {{day}}"
+      },
+      "newMonth": "New",
+      "newWeek": "New",
+      "less": "{{pct}} less than {{month}}",
+      "more": "{{pct}} more than {{month}}",
+      "same": "Same as {{month}}",
+      "openMonth": "Open El Corte of {{month}}",
+      "openWeek": "Open the week of {{range}}",
+      "unread": "unseen",
+      "ring": "Summaries",
+      "ringUnseen": "Summaries, one unseen"
     },
-    "announce": {
-      "weeklyTitle": "Your weekly review is ready",
-      "weeklyCta": "See it"
+    "notice": {
+      "corteKicker": "El Corte · {{month}}",
+      "corteTitle": "Your {{month}}, told.",
+      "weekKicker": "Your week · {{range}}",
+      "weekTitle": "Your week, told.",
+      "open": "See it",
+      "dismiss": "Remove this notice"
     },
     "weekly": {
-      "pill": "Weekly review",
-      "less": "{{pct}}% less than last week",
-      "more": "{{pct}}% more than last week",
-      "topCategory": "Heaviest: {{name}}",
-      "lastWeek": "From last week",
-      "followUpDone": "· you applied it",
-      "followUpPending": "· still pending",
-      "movements_one": "{{count}} mov",
-      "movements_other": "{{count}} mov",
-      "where": "Where it went",
-      "unclassified": "Unclassified",
-      "biggest": "Biggest expense: {{label}} · {{amount}}",
-      "cap": "Month cap",
-      "goal": "Goal · {{name}}",
-      "plan": "This week's plan"
+      "title": "Your week",
+      "loadFailed": "We could not load your week",
+      "list": {
+        "title": "Your week · {{range}}",
+        "empty": "This week has no stories."
+      },
+      "stories": {
+        "date": "{{month}} {{day}}",
+        "cover": {
+          "title": "Your week,",
+          "titleEnd": "told.",
+          "meta_one": "{{count}} story · {{seconds}} seconds",
+          "meta_other": "{{count}} stories · {{seconds}} seconds"
+        },
+        "days": {
+          "kicker": "Day by day",
+          "more_one": "and {{count}} more purchase",
+          "more_other": "and {{count}} more purchases"
+        },
+        "categories": {
+          "kicker": "What weighed the most",
+          "count_one": "{{count}} purchase",
+          "count_other": "{{count}} purchases",
+          "small": "Also, {{countNode}} that added up to {{totalNode}}.",
+          "smallCount_one": "{{count}} small purchase",
+          "smallCount_other": "{{count}} small purchases"
+        },
+        "caps": {
+          "kicker": "Your caps",
+          "of": "{{spent}} of {{target}}",
+          "runsOut": "Runs out on the {{day}}",
+          "fine": "On track",
+          "over": "Over by {{amount}}",
+          "perDay": "{{amount}} a day to make it last",
+          "oneOff": "The month's big one is already done",
+          "legend": "The white mark: day {{day}} of {{days}}",
+          "legendPace": "The white mark: day {{day}} of {{days}} · the dashes are this pace",
+          "more": "and {{count}} more"
+        },
+        "upcoming": {
+          "kicker": "What's coming",
+          "after": "After those charges, until {{date}}",
+          "until": "Until {{date}}",
+          "perDay": "a day",
+          "free": "You have {{amount}} free in your accounts",
+          "more": "and {{count}} more"
+        },
+        "play": {
+          "kicker": "Your play",
+          "previous": "Last week",
+          "previousPending": "Last week · still pending",
+          "label": "This week",
+          "next": "Your next week arrives on Monday the {{day}}."
+        }
+      }
     },
     "usage": {
       "registrations": "AI entries",
@@ -1080,7 +1128,6 @@
       "lighter": "You're <b>{{pct}}% lighter</b>\nthan last month.",
       "heavier": "You're <b>{{pct}}% heavier</b>\nthan last month.",
       "spent": "Spent",
-      "corte": "{{month}}'s Corte",
       "goal": "You're <b>{{pct}}%</b> of the way\nto {{name}}.",
       "goalDone": "<b>{{name}}</b>\nis complete.",
       "saved": "Saved",

@@ -25,6 +25,7 @@ import { monthName } from '@/shared/presentation/utils/dates';
 import type { AgentOutput, AgentPlay } from '../../../domain/types/AgentFeed';
 import { createPressController } from '../../utils/pressGesture';
 import { createStoryClock } from '../../utils/storyClock';
+import { weekLabel } from '../../utils/weekStory';
 import {
   auroraVariant,
   clampIndex,
@@ -34,16 +35,17 @@ import {
   isCloseSwipe,
   storyDurationMs,
 } from '../../utils/storyEngine';
-import { CorteStory } from './corte/CorteStory';
 import type { ShareCardKind } from './corte/ShareCards';
 import type { ShareAction } from './corte/ShareStory';
 import { playHaptic } from './haptics';
 import { AuroraOrbit, Enter } from './motion';
 import { RISE } from './motion/presets';
+import { Story } from './Story';
 import { type StoryContextValue, StoryProvider } from './StoryContext';
 import { StoryProgress } from './StoryProgress';
 
 type Props = {
+  /** What plays — a Corte or a weekly review. */
   corte: AgentOutput;
   /** Where to open — the list view hands back the story it was opened from. */
   initialIndex?: number;
@@ -55,7 +57,8 @@ type Props = {
 };
 
 /**
- * The stories engine.
+ * The stories engine — El Corte's ten and «Tu semana»'s six play on it alike;
+ * only the heading over them says which one this is.
  *
  * - **Clock.** One `createStoryClock` per player keeps the time in JS and hands
  *   the bar to the UI thread (`withTiming` on a shared value), so the bar never
@@ -226,7 +229,12 @@ export function StoryPlayer({
 
   const slide = slides[index];
   const last = index >= count - 1;
-  const month = monthName(`${corte.period}-01`, i18n.language);
+  // «El Corte. noviembre» or «Tu semana. 30 nov – 6 dic».
+  const weekly = corte.kind === 'weekly_review';
+  const heading = weekly ? t('assistant.weekly.title') : t('assistant.corte.title');
+  const when = weekly
+    ? weekLabel(corte.period, i18n.language)
+    : monthName(`${corte.period}-01`, i18n.language);
 
   return (
     <StoryProvider value={context}>
@@ -249,16 +257,14 @@ export function StoryPlayer({
                   style={{ flex: 1, fontSize: 15 }}
                   color={theme.colors.textSecondary}
                 >
-                  <Text style={{ fontSize: 15, fontWeight: '600' }}>
-                    {t('assistant.corte.title')}
-                  </Text>
+                  <Text style={{ fontSize: 15, fontWeight: '600' }}>{heading}</Text>
                   <Text
                     color={theme.palette.acc}
                     style={{ fontSize: 15, fontWeight: '600' }}
                   >
                     .
                   </Text>
-                  {` ${month}`}
+                  {` ${when}`}
                 </Text>
                 <ChromeButton
                   icon="list-details"
@@ -306,7 +312,7 @@ export function StoryPlayer({
                     paddingBottom: index === 0 ? 52 : 8,
                   }}
                 >
-                  <CorteStory slide={slide} playAction={playAction} onShare={onShare} />
+                  <Story slide={slide} playAction={playAction} onShare={onShare} />
                 </Animated.View>
               ) : null}
 

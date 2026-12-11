@@ -21,7 +21,7 @@ import {
   wireSlide,
 } from '../../../../infrastructure/__fixtures__/corteV2';
 import type { AgentOutput, Slide } from '../../../../domain/types/AgentFeed';
-import { CorteStory } from '../corte/CorteStory';
+import { Story } from '../Story';
 import { type StoryContextValue, StoryProvider } from '../StoryContext';
 
 const NBSP = '\u00A0';
@@ -54,7 +54,7 @@ function show(
   render(
     <ThemeProvider>
       <StoryProvider value={value}>
-        <CorteStory slide={slideOf(corte, type)} {...extra} />
+        <Story slide={slideOf(corte, type)} {...extra} />
       </StoryProvider>
     </ThemeProvider>,
   );

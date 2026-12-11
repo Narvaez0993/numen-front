@@ -59,6 +59,7 @@ const TABLER_PATHS: Record<string, string[]> = {
   // The sheet's own note field, and the arrow that sends what was typed.
   'note-lines': ['M4 5h16v14H4z', 'M8 9h8', 'M8 13h5'],
   'arrow-up': ['M12 19V5', 'M6 11l6 -6l6 6'],
+  'arrow-down': ['M12 5v14', 'M6 13l6 6l6 -6'],
 
   // Generic / nav
   plus: ['M12 5l0 14M5 12l14 0'],
@@ -377,6 +378,12 @@ const TABLER_PATHS: Record<string, string[]> = {
     'M4 11h16',
     'M11 15h1',
     'M12 15v3',
+  ],
+  // Resúmenes: two cards, one behind the other — the stories the agent leaves
+  // (the Corte and the week). From the Acceso boards.
+  stories: [
+    'M10.6 3h5.8a2.6 2.6 0 0 1 2.6 2.6v9.8a2.6 2.6 0 0 1 -2.6 2.6h-5.8a2.6 2.6 0 0 1 -2.6 -2.6v-9.8a2.6 2.6 0 0 1 2.6 -2.6z',
+    'M5 7v11.5a2.5 2.5 0 0 0 2.5 2.5h7.5',
   ],
   'calendar-event': [
     'M4 5m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z',

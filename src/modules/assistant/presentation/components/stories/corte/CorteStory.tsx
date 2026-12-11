@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { AgentPlay, Slide } from '../../../../domain/types/AgentFeed';
+import type { AgentPlay, CorteSlide } from '../../../../domain/types/AgentFeed';
 import { CapsStory } from './CapsStory';
 import { CategoriesStory } from './CategoriesStory';
 import { FixedChargesStory } from './FixedChargesStory';
@@ -14,7 +14,7 @@ import { SmallPurchasesStory } from './SmallPurchasesStory';
 import { WeekdaysStory } from './WeekdaysStory';
 
 export type CorteStoryProps = {
-  slide: Slide;
+  slide: CorteSlide;
   /** The play's button — the screen passes the real `PlayAction`. */
   playAction?: (play: AgentPlay) => ReactNode;
   /** «Compartir» / «Guardar» on the last story (image export is Phase 4). */

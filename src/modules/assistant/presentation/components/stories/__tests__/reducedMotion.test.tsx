@@ -11,7 +11,7 @@ import { ThemeProvider } from '@/shared/presentation/theme/ThemeProvider';
 
 import { corteV2 } from '../../../../infrastructure/__fixtures__/corteV2';
 import type { Slide } from '../../../../domain/types/AgentFeed';
-import { CorteStory } from '../corte/CorteStory';
+import { Story } from '../Story';
 import { AuroraOrbit } from '../motion';
 import { StoryProvider } from '../StoryContext';
 
@@ -44,7 +44,7 @@ function show(type: Slide['type']) {
         }}
       >
         <AuroraOrbit variant={0} />
-        <CorteStory slide={slide} />
+        <Story slide={slide} />
       </StoryProvider>
     </ThemeProvider>,
   );

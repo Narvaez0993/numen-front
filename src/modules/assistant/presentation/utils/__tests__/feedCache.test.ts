@@ -1,5 +1,5 @@
 import type { AgentFeed, AgentOutput } from '../../../domain/types/AgentFeed';
-import { removeInsight, removeOutput, replaceInList, replaceOutput } from '../feedCache';
+import { markDismissed, removeInsight, replaceInList, replaceOutput } from '../feedCache';
 
 function corte(overrides: Partial<AgentOutput> = {}): AgentOutput {
   return {
@@ -7,7 +7,6 @@ function corte(overrides: Partial<AgentOutput> = {}): AgentOutput {
     kind: 'monthly_summary',
     period: '2026-06',
     slides: [],
-    weekly: null,
     plays: [],
     createdAt: '2026-07-01T06:00:00Z',
     readAt: null,
@@ -45,11 +44,22 @@ describe('removeInsight', () => {
   });
 });
 
-describe('removeOutput', () => {
-  it('pulls the output and recounts the unseen', () => {
-    const result = removeOutput(feed, 'out-1');
-    expect(result.outputs).toEqual([]);
-    expect(result.unseenCount).toBe(0);
+describe('markDismissed', () => {
+  it('flags the output but keeps it unseen — the ring waits for it to be opened', () => {
+    const result = markDismissed(feed, 'out-1', '2026-07-02T10:00:00Z');
+    expect(result.outputs).toHaveLength(1);
+    expect(result.outputs[0]?.dismissedAt).toBe('2026-07-02T10:00:00Z');
+    expect(result.unseenCount).toBe(1);
+  });
+
+  it('keeps the first dismissal and leaves the rest alone', () => {
+    const twice = markDismissed(
+      markDismissed(feed, 'out-1', '2026-07-02T10:00:00Z'),
+      'out-1',
+      '2026-07-03T10:00:00Z',
+    );
+    expect(twice.outputs[0]?.dismissedAt).toBe('2026-07-02T10:00:00Z');
+    expect(markDismissed(feed, 'out-9', 'x').outputs[0]?.dismissedAt).toBeNull();
   });
 });
 

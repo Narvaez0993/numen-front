@@ -540,14 +540,8 @@
     "title": "Asistente",
     "corte": {
       "title": "El Corte",
-      "pillNew": "Nuevo",
       "pillSeen": "Visto",
-      "entryTitle": "Tu {{month}} en 60 segundos",
-      "entryCta": "Ver mi Corte",
       "play": {
-        "pill": "Jugada",
-        "applied": "Aplicada",
-        "failed": "No se pudo",
         "setCap": "Techo para {{name}}: {{amount}}",
         "raiseCap": "Subir el tope de {{name}}: {{from}} → {{to}}",
         "monthCap": "Techo del mes: {{amount}}",
@@ -703,44 +697,98 @@
     },
     "summaries": {
       "title": "Resúmenes",
-      "rowTitle": "Tus resúmenes",
-      "rowSubtitle": "El Corte del mes y tu semana",
-      "weeklyKind": "Semanal",
-      "unseen_one": "{{count}} nuevo",
-      "unseen_other": "{{count}} nuevos",
       "emptyTitle": "Aún no hay resúmenes",
       "loadFailed": "No pudimos cargar tus resúmenes",
-      "tabMonthly": "Mensuales",
-      "tabWeekly": "Semanales",
-      "mostRecent": "El más reciente",
-      "previous": "Anteriores",
-      "spent": "gastados",
-      "weeklyCta": "Ver la revisión",
+      "tabMonthly": "Meses",
+      "tabWeekly": "Semanas",
       "empty": {
         "monthly": "Cuando cierre tu primer mes con movimientos, El Corte aparece acá.",
         "weekly": "Cada lunes el agente revisa tu semana y la deja acá."
-      }
+      },
+      "intro": "Cada lunes, tu semana. El 1 de cada mes, tu Corte.",
+      "back": "Volver",
+      "now": {
+        "badge": "En curso",
+        "day": "Día {{day}} de {{days}}",
+        "thisWeek": "Esta semana",
+        "corteOn": "Tu Corte sale el {{date}}",
+        "weekArrives": "{{range}} · llega el lunes {{day}}"
+      },
+      "newMonth": "Nuevo",
+      "newWeek": "Nueva",
+      "less": "{{pct}} menos que {{month}}",
+      "more": "{{pct}} más que {{month}}",
+      "same": "Igual que {{month}}",
+      "openMonth": "Abrir El Corte de {{month}}",
+      "openWeek": "Abrir la semana del {{range}}",
+      "unread": "sin ver",
+      "ring": "Resúmenes",
+      "ringUnseen": "Resúmenes, hay uno sin ver"
     },
-    "announce": {
-      "weeklyTitle": "Tu revisión semanal está lista",
-      "weeklyCta": "Verla"
+    "notice": {
+      "corteKicker": "El Corte · {{month}}",
+      "corteTitle": "Tu {{month}}, contado.",
+      "weekKicker": "Tu semana · {{range}}",
+      "weekTitle": "Tu semana, contada.",
+      "open": "Verlo",
+      "dismiss": "Quitar este aviso"
     },
     "weekly": {
-      "pill": "Revisión semanal",
-      "less": "{{pct}}% menos que la semana pasada",
-      "more": "{{pct}}% más que la semana pasada",
-      "topCategory": "Lo que más pesó: {{name}}",
-      "lastWeek": "De la semana pasada",
-      "followUpDone": "· la aplicaste",
-      "followUpPending": "· sigue pendiente",
-      "movements_one": "{{count}} mov",
-      "movements_other": "{{count}} mov",
-      "where": "A dónde se fue",
-      "unclassified": "Sin clasificar",
-      "biggest": "Mayor gasto: {{label}} · {{amount}}",
-      "cap": "Tope del mes",
-      "goal": "Meta · {{name}}",
-      "plan": "El plan de esta semana"
+      "title": "Tu semana",
+      "loadFailed": "No pudimos cargar tu semana",
+      "list": {
+        "title": "Tu semana · {{range}}",
+        "empty": "Esta semana no tiene historias."
+      },
+      "stories": {
+        "date": "{{day}} de {{month}}",
+        "cover": {
+          "title": "Tu semana,",
+          "titleEnd": "contada.",
+          "meta_one": "{{count}} historia · {{seconds}} segundos",
+          "meta_other": "{{count}} historias · {{seconds}} segundos"
+        },
+        "days": {
+          "kicker": "Día a día",
+          "more_one": "y {{count}} compra más",
+          "more_other": "y {{count}} compras más"
+        },
+        "categories": {
+          "kicker": "Lo que más pesó",
+          "count_one": "{{count}} compra",
+          "count_other": "{{count}} compras",
+          "small": "Además, {{countNode}} que sumaron {{totalNode}}.",
+          "smallCount_one": "{{count}} compra pequeña",
+          "smallCount_other": "{{count}} compras pequeñas"
+        },
+        "caps": {
+          "kicker": "Tus topes",
+          "of": "{{spent}} de {{target}}",
+          "runsOut": "Se acaba el {{day}}",
+          "fine": "Va bien",
+          "over": "Se pasó {{amount}}",
+          "perDay": "{{amount}} al día para que alcance",
+          "oneOff": "Lo grande del mes ya está hecho",
+          "legend": "La raya blanca: día {{day}} de {{days}}",
+          "legendPace": "La raya blanca: día {{day}} de {{days}} · la punteada es a este ritmo",
+          "more": "y {{count}} más"
+        },
+        "upcoming": {
+          "kicker": "Lo que viene",
+          "after": "Después de esos cobros, hasta el {{date}}",
+          "until": "Hasta el {{date}}",
+          "perDay": "al día",
+          "free": "Te quedan {{amount}} libres en tus cuentas",
+          "more": "y {{count}} más"
+        },
+        "play": {
+          "kicker": "Tu jugada",
+          "previous": "La semana pasada",
+          "previousPending": "La semana pasada · quedó pendiente",
+          "label": "Esta semana",
+          "next": "Tu próxima semana llega el lunes {{day}}."
+        }
+      }
     },
     "usage": {
       "registrations": "Registros IA",
@@ -1080,7 +1128,6 @@
       "lighter": "Vas <b>{{pct}}% más liviana</b>\nque el mes pasado.",
       "heavier": "Vas <b>{{pct}}% más pesada</b>\nque el mes pasado.",
       "spent": "Gastado",
-      "corte": "El Corte de {{month}}",
       "goal": "Llevas el <b>{{pct}}%</b>\nde {{name}}.",
       "goalDone": "<b>{{name}}</b>\nya está completa.",
       "saved": "Ahorrado",

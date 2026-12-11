@@ -1,5 +1,7 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
@@ -14,10 +16,13 @@ type Props = {
   hidden: boolean;
   onTogglePrivacy: () => void;
   onAvatarPress?: () => void;
+  /** A Corte or a week nobody has opened yet: the Resúmenes ring lights up. */
+  unseenSummaries: boolean;
+  onSummariesPress: () => void;
 };
 
 /**
- * Wordmark, the runway, the way out.
+ * Wordmark, the runway, the stories, the way out.
  *
  * It stopped greeting. "Buenos días, Valentina" told the user something they
  * already knew; "quedan 12 días" tells them the one thing that changes what they
@@ -29,6 +34,8 @@ export function HomeHeader({
   hidden,
   onTogglePrivacy,
   onAvatarPress,
+  unseenSummaries,
+  onSummariesPress,
 }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -97,6 +104,8 @@ export function HomeHeader({
           </Text>
         </Pressable>
 
+        <SummariesRing unseen={unseenSummaries} onPress={onSummariesPress} />
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('home.profile')}
@@ -119,5 +128,78 @@ export function HomeHeader({
         </Pressable>
       </View>
     </View>
+  );
+}
+
+const RING = 44;
+
+/**
+ * The door to «Resúmenes», by the avatar: two stacked cards in a ring. While a
+ * Corte or a week is waiting unopened the ring is the accent's light, the way a
+ * story you have not watched glows; once everything is seen it goes grey and
+ * thin. Dismissing Home's notice does not dim it — only opening does.
+ */
+export function SummariesRing({
+  unseen,
+  onPress,
+}: {
+  unseen: boolean;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  const { palette } = theme;
+  const gradientId = `ring-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const stroke = unseen ? 2 : 1.5;
+  const radius = (RING - stroke) / 2;
+
+  return (
+    <Pressable
+      testID={unseen ? 'summaries-ring-unseen' : 'summaries-ring-seen'}
+      accessibilityRole="button"
+      accessibilityLabel={
+        unseen ? t('assistant.summaries.ringUnseen') : t('assistant.summaries.ring')
+      }
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: RING,
+        height: RING,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Svg width={RING} height={RING} style={{ position: 'absolute' }}>
+        {unseen ? (
+          <Defs>
+            {/* A conic sweep, as near as SVG gets: the palette's violets into
+                its magenta and blue, corner to corner. */}
+            <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={palette.orb3} />
+              <Stop offset="0.3" stopColor={palette.acc} />
+              <Stop offset="0.55" stopColor={palette.au2} />
+              <Stop offset="0.8" stopColor={palette.au1} />
+              <Stop offset="1" stopColor={palette.au3} />
+            </LinearGradient>
+          </Defs>
+        ) : null}
+        <Circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={radius}
+          fill={theme.colors.bgBase}
+          stroke={
+            unseen ? `url(#${gradientId})` : withAlpha(theme.colors.textPrimary, 0.16)
+          }
+          strokeWidth={stroke}
+        />
+      </Svg>
+      <Icon
+        name="stories"
+        size={17}
+        stroke={1.9}
+        color={unseen ? theme.colors.textPrimary : theme.colors.textSecondary}
+      />
+    </Pressable>
   );
 }

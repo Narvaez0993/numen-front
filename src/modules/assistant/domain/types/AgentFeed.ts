@@ -209,7 +209,8 @@ export type ShareSlide = {
   text: string;
 };
 
-export type Slide =
+/** El Corte's ten stories. */
+export type CorteSlide =
   | MonthLineSlide
   | IncomeVsSpendSlide
   | CategoriesSlide
@@ -221,7 +222,146 @@ export type Slide =
   | NextMonthSlide
   | ShareSlide;
 
+/**
+ * «Tu semana» — the weekly review, contract v2 too: the same `{ version: 2,
+ * slides }` payload, six stories about a closed week (Monday–Sunday), with the
+ * same conventions as the Corte's.
+ */
+
+/** 1 · The cover: what the week cost against a normal one (the last eight). */
+export type WeekCoverSlide = {
+  type: 'week_cover';
+  id: string;
+  total: number;
+  /** The average of the last eight weeks; null without that history. */
+  normal: number | null;
+  deltaPct: number | null;
+  text: string;
+};
+
+/** The week's single biggest movement, on its heaviest day. */
+export type WeekTopMovement = {
+  label: string;
+  amount: number;
+  /** How many other movements that day had. */
+  more: number;
+};
+
+/** 2 · Day by day, Monday first. */
+export type WeekDaysSlide = {
+  type: 'week_days';
+  id: string;
+  byDay: number[];
+  topDay: number;
+  /** The heaviest day's share of the week. */
+  topPct: number;
+  topMovement: WeekTopMovement | null;
+  /** The week without that movement, when it weighed ≥30 % of it; else null. */
+  withoutTop: number | null;
+  text: string;
+};
+
+export type WeekCategoryItem = {
+  /** Null for the unclassified bucket. */
+  categoryId: string | null;
+  name: string;
+  icon: string | null;
+  amount: number;
+  count: number;
+  /** Share of the week. */
+  pct: number;
+};
+
+/** 3 · What weighed the most (≤3), and the small purchases apart. */
+export type WeekCategoriesSlide = {
+  type: 'week_categories';
+  id: string;
+  items: WeekCategoryItem[];
+  smallCount: number;
+  smallTotal: number;
+  text: string;
+};
+
+export type WeekCapItem = {
+  name: string;
+  scope: CapScope;
+  target: number;
+  /** Spent so far this month. */
+  spent: number;
+  /** When it runs out at this pace — null when it reaches the month's end. */
+  runsOutOn: string | null;
+  /** What it allows per day for the rest of the month — set with `runsOutOn`. */
+  perDay: number | null;
+  /** One expense was most of the month's cap: «ya está hecho», not projected. */
+  oneOff: boolean;
+};
+
+/** 4 · The month's caps, at the week's pace. */
+export type WeekCapsSlide = {
+  type: 'week_caps';
+  id: string;
+  items: WeekCapItem[];
+  text: string;
+};
+
+export type UpcomingItem = { name: string; amount: number; dueOn: string };
+
+/** 5 · What charges itself this week, and what is free per day after it. */
+export type UpcomingSlide = {
+  type: 'upcoming';
+  id: string;
+  items: UpcomingItem[];
+  /** What the accounts have free once those charges are out. */
+  freeBalance: number;
+  perDay: number;
+  /** The last day `perDay` stretches to (`YYYY-MM-DD`). */
+  until: string;
+  text: string;
+};
+
+/** Last week's play, as it ended up. */
+export type PreviousPlay = { text: string; status: PlayStatus };
+
+/** 6 · The play: last week's, and this week's. */
+export type WeekPlaySlide = {
+  type: 'week_play';
+  id: string;
+  previous: PreviousPlay | null;
+  /** Points into the same output's `plays` — resolved locally, never fetched. */
+  playId: string | null;
+  text: string;
+};
+
+export type WeekSlide =
+  | WeekCoverSlide
+  | WeekDaysSlide
+  | WeekCategoriesSlide
+  | WeekCapsSlide
+  | UpcomingSlide
+  | WeekPlaySlide;
+
+export type Slide = CorteSlide | WeekSlide;
+
 export type SlideType = Slide['type'];
+
+const WEEK_SLIDE_TYPES: ReadonlySet<string> = new Set<WeekSlide['type']>([
+  'week_cover',
+  'week_days',
+  'week_categories',
+  'week_caps',
+  'upcoming',
+  'week_play',
+]);
+
+/** Whether a story type is one of the week's six (else it is a Corte's). */
+export function isWeekSlideType(type: string): boolean {
+  return WEEK_SLIDE_TYPES.has(type);
+}
+
+/** Which family a story belongs to — the week's six, or the Corte's ten. */
+export function isWeekSlide(slide: Slide): slide is WeekSlide {
+  return isWeekSlideType(slide.type);
+}
 
 /** A play's lifecycle. `treat` is advice — it never applies. */
 export type PlayStatus = 'proposed' | 'applying' | 'applied' | 'failed';
@@ -271,73 +411,14 @@ export type AgentPlay =
 
 export type AgentOutputKind = 'monthly_summary' | 'weekly_review';
 
-/**
- * What last week's proposals ended up doing. The coach shows this back before
- * proposing anything new — a plan nobody checks is not a plan.
- */
-export type PlayFollowUp = {
-  playId: string;
-  action: AgentPlay['action'];
-  text: string;
-  status: PlayStatus;
-};
-
-/** One day of the week, sparse — days without spending are absent. */
-export type WeeklyDaySpend = { day: string; spent: number };
-
-/** A week category. `categoryId` and `name` both `null` = the unclassified
- * bucket; names arrive denormalized because the payload is a frozen snapshot. */
-export type WeeklyCategorySpend = {
-  categoryId: string | null;
-  name: string | null;
-  spent: number;
-};
-
-/** The month's global ceiling at review time. `used` is `spent / target`, uncapped. */
-export type WeeklyCapStatus = { target: number; spent: number; used: number };
-
-/** The goal worth pacing when the review was composed. */
-export type WeeklyGoalStatus = {
-  name: string;
-  saved: number;
-  target: number;
-  pct: number;
-};
-
-export type WeeklyReview = {
-  /** The coach's read of the week — narrated, never a number of its own. */
-  diagnosisText: string;
-  weekTotal: number;
-  prevWeekTotal: number | null;
-  /** Signed fraction vs the previous week; null on the first tracked week. */
-  deltaPct: number | null;
-  topCategoryId: string | null;
-  topCategoryName: string | null;
-  accountability: PlayFollowUp[];
-  /**
-   * The report blocks (ago 2026) — domain-measured, rendered by this client.
-   * Every one tolerates absence: reviews stored before the blocks existed
-   * simply render without them.
-   */
-  dateFrom: string | null;
-  dateTo: string | null;
-  movements: number | null;
-  byDay: WeeklyDaySpend[];
-  topCategories: WeeklyCategorySpend[];
-  biggestMerchant: { label: string; spent: number } | null;
-  cap: WeeklyCapStatus | null;
-  goal: WeeklyGoalStatus | null;
-};
-
 export type AgentOutput = {
   id: string;
   kind: AgentOutputKind;
   /** `2026-07` for a Corte, `2026-W31` for a weekly review. */
   period: string;
-  /** A Corte's stories (contract v2); empty for anything older or weekly. */
+  /** The stories (contract v2): the Corte's ten or the week's six. Empty for
+   *  anything older — v1 is not drawn any more. */
   slides: Slide[];
-  /** Populated for a weekly review; null for a Corte. */
-  weekly: WeeklyReview | null;
   plays: AgentPlay[];
   createdAt: string;
   readAt: string | null;

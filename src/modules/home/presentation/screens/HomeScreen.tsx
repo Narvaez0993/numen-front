@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { AgentOutput } from '@/modules/assistant/domain/types/AgentFeed';
-import { useSummaries } from '@/modules/assistant/presentation/hooks/useCortes';
+import { SummaryNotice } from '@/modules/assistant/presentation/components/feed/SummaryNotice';
+import { useAgentFeed } from '@/modules/assistant/presentation/hooks/useAgentFeed';
+import { useDismissOutput } from '@/modules/assistant/presentation/hooks/useCorteMutations';
+import { selectAnnouncement } from '@/modules/assistant/presentation/utils/agentAttention';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import { useAuthStore } from '@/modules/auth/presentation';
 import { useBudgets } from '@/modules/budgets/presentation/hooks/useBudgets';
@@ -23,7 +25,7 @@ import { Aurora, RetryState } from '@/shared/presentation/components';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
 import { usePrivacy } from '@/shared/presentation/theme/usePrivacy';
-import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
+import { toIsoDate } from '@/shared/presentation/utils/dates';
 
 import { HomeHeader } from '../components/HomeHeader';
 import { RecentList } from '../components/RecentList';
@@ -53,21 +55,11 @@ export function HomeScreen() {
   const capRows = useCapRows(budgets.data);
   const accounts = useAccounts();
   const showNewCap = useNewCapStore((s) => s.show);
-  // The hero's link names the last Corte there is. Built from the month in
-  // progress it promised «El Corte de octubre» in October — one that does not
-  // exist until November.
-  const summaries = useSummaries();
-  const lastCorte = useMemo(
-    () =>
-      (summaries.data ?? [])
-        .filter((output) => output.kind === 'monthly_summary')
-        .reduce<AgentOutput | null>(
-          (latest, output) =>
-            latest === null || output.period > latest.period ? output : latest,
-          null,
-        ),
-    [summaries.data],
-  );
+  // The agent's deliveries: the ring counts what is unopened, the notice shows
+  // the newest one nobody opened or dismissed. One query, shared with the tab bar.
+  const feed = useAgentFeed(today);
+  const dismissOutput = useDismissOutput();
+  const announcement = selectAnnouncement(feed.data?.outputs ?? []);
   const displayName = useAuthStore((s) => s.session?.displayName);
   const onboardingName = useOnboardingStore((s) => s.profile?.name);
   const openSheet = useExpenseSheetStore((s) => s.openSheet);
@@ -156,14 +148,6 @@ export function HomeScreen() {
           kind: 'spend',
           spent: data.month.spent,
           change: data.month.change,
-          corteMonth: lastCorte
-            ? monthName(`${lastCorte.period}-01`, i18n.language)
-            : null,
-          // Straight into the Corte the link names, as the design's `irCorte`
-          // does — not to the list of all of them.
-          onCortePress: () => {
-            if (lastCorte) router.push(`/corte/${lastCorte.id}`);
-          },
         };
     }
   })();
@@ -177,6 +161,8 @@ export function HomeScreen() {
           hidden={privacyHidden}
           onTogglePrivacy={togglePrivacy}
           onAvatarPress={() => router.push('/profile')}
+          unseenSummaries={(feed.data?.unseenCount ?? 0) > 0}
+          onSummariesPress={() => router.push('/resumenes')}
         />
         <ScrollView
           contentContainerStyle={{
@@ -187,7 +173,24 @@ export function HomeScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={{ gap: 18 }}>
-            <HomeHero face={heroFace} />
+            <HomeHero
+              face={heroFace}
+              notice={
+                announcement ? (
+                  <SummaryNotice
+                    output={announcement}
+                    onOpen={() =>
+                      router.push(
+                        announcement.kind === 'monthly_summary'
+                          ? `/corte/${announcement.id}`
+                          : `/weekly/${announcement.id}`,
+                      )
+                    }
+                    onDismiss={() => dismissOutput.mutate(announcement.id)}
+                  />
+                ) : undefined
+              }
+            />
             <RhythmStrip
               byDay={data.byDay}
               spentToday={data.month.spentToday}

@@ -15,12 +15,30 @@ import { StoryPlayer } from '../components/stories/StoryPlayer';
 import { useCorte } from '../hooks/useCortes';
 import { useMarkCorteRead } from '../hooks/useCorteMutations';
 
-/**
- * One Corte. It opens as stories (the show); the list icon flips it into the
- * reading view — the same stories, still, one under the other. Going back to the
- * stories lands on the one the list was opened from, not on the first.
- */
+/** One Corte, as stories. */
 export function CorteScreen() {
+  return (
+    <OutputStoriesScreen
+      titleKey="assistant.corte.title"
+      loadFailedKey="assistant.corte.loadFailed"
+    />
+  );
+}
+
+/**
+ * One output — a Corte or a weekly review, by the route's `id`. It opens as
+ * stories (the show); the list icon flips it into the reading view — the same
+ * stories, still, one under the other. Going back to the stories lands on the
+ * one the list was opened from, not on the first. Opening it is reading it.
+ */
+export function OutputStoriesScreen({
+  titleKey,
+  loadFailedKey,
+}: {
+  /** The header while it loads or fails. */
+  titleKey: string;
+  loadFailedKey: string;
+}) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -54,17 +72,14 @@ export function CorteScreen() {
         style={{ flex: 1, backgroundColor: theme.colors.bgBase }}
         edges={['top']}
       >
-        <SubScreenHeader
-          title={t('assistant.corte.title')}
-          onBack={() => router.back()}
-        />
+        <SubScreenHeader title={t(titleKey)} onBack={() => router.back()} />
         {corte.isLoading ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <ActivityIndicator color={theme.colors.textSecondary} />
           </View>
         ) : (
           <RetryState
-            titleKey="assistant.corte.loadFailed"
+            titleKey={loadFailedKey}
             retryKey="assistant.errors.retry"
             onRetry={() => corte.refetch()}
           />
@@ -73,7 +88,7 @@ export function CorteScreen() {
     );
   }
 
-  // A Corte without stories (an old one) has nothing to play: the list says so.
+  // An output without stories (an old one) has nothing to play: the list says so.
   if (mode === 'stories' && output.slides.length > 0) {
     return (
       <StoryPlayer

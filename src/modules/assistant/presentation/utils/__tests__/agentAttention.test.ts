@@ -7,7 +7,6 @@ function output(overrides: Partial<AgentOutput> = {}): AgentOutput {
     kind: 'monthly_summary',
     period: '2026-07',
     slides: [],
-    weekly: null,
     plays: [],
     createdAt: '2026-08-01T06:00:00Z',
     readAt: null,

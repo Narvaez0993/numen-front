@@ -1,12 +1,12 @@
 import { AxiosInstance } from 'axios';
 
-import type {
-  AgentFeed,
-  AgentOutput,
-  AgentPlay,
-  FeedInsight,
-  Slide,
-  WeeklyReview,
+import {
+  type AgentFeed,
+  type AgentOutput,
+  type AgentPlay,
+  type FeedInsight,
+  isWeekSlideType,
+  type Slide,
 } from '../../domain/types/AgentFeed';
 import type { AssistantRepository } from '../../application/ports/AssistantRepository';
 import type {
@@ -234,6 +234,73 @@ type SlideResponse =
       small_count: number;
       top_day: number | null;
       text: string;
+    }
+  // «Tu semana» — the weekly review's six stories.
+  | {
+      type: 'week_cover';
+      id: string;
+      total: number;
+      normal: number | null;
+      delta_pct: number | null;
+      text: string;
+    }
+  | {
+      type: 'week_days';
+      id: string;
+      by_day: number[];
+      top_day: number;
+      top_pct: number;
+      top_movement: { label: string; amount: number; more: number } | null;
+      without_top: number | null;
+      text: string;
+    }
+  | {
+      type: 'week_categories';
+      id: string;
+      items: {
+        category_id: string | null;
+        name: string;
+        icon: string | null;
+        amount: number;
+        count: number;
+        pct: number;
+      }[];
+      small_count: number;
+      small_total: number;
+      text: string;
+    }
+  | {
+      type: 'week_caps';
+      id: string;
+      items: {
+        name: string;
+        scope: 'category' | 'pocket' | 'account';
+        target: number;
+        spent: number;
+        runs_out_on: string | null;
+        per_day: number | null;
+        one_off: boolean;
+      }[];
+      text: string;
+    }
+  | {
+      type: 'upcoming';
+      id: string;
+      items: { name: string; amount: number; due_on: string }[];
+      free_balance: number;
+      per_day: number;
+      until: string;
+      text: string;
+    }
+  | {
+      type: 'week_play';
+      id: string;
+      previous: {
+        text: string;
+        status: 'proposed' | 'applying' | 'applied' | 'failed';
+      } | null;
+      play_id: string | null;
+      text: string;
     };
 
 type PlayLifecycleResponse = {
@@ -266,37 +333,13 @@ type PlayResponse = PlayLifecycleResponse &
     | { action: 'treat'; amount: number }
   );
 
-type WeeklyPayloadResponse = {
-  diagnosis_text: string;
-  week_total: number;
-  prev_week_total: number | null;
-  delta_pct: number | null;
-  top_category_id: string | null;
-  top_category_name: string | null;
-  accountability: {
-    play_id: string;
-    action: AgentPlay['action'];
-    text: string;
-    status: 'proposed' | 'applying' | 'applied' | 'failed';
-  }[];
-  // Report blocks (ago 2026) — optional: stored reviews predate them.
-  date_from?: string | null;
-  date_to?: string | null;
-  movements?: number | null;
-  by_day?: { day: string; spent: number }[];
-  top_categories?: { category_id: string | null; name: string | null; spent: number }[];
-  biggest_merchant?: { label: string; spent: number } | null;
-  cap?: { target: number; spent: number; used: number } | null;
-  goal?: { name: string; saved: number; target: number; pct: number } | null;
-};
-
 export type AgentOutputResponse = {
   id: string;
   kind: 'monthly_summary' | 'weekly_review';
   period: string;
-  /** One field, two shapes — the kind says which one is filled. A Corte is
-   *  `{ version: 2, slides }`; anything else carries no stories. */
-  payload: Partial<WeeklyPayloadResponse> & {
+  /** Both kinds travel as `{ version: 2, slides }` — the Corte's ten stories or
+   *  the week's six. Anything older carries no stories. */
+  payload: {
     version?: number;
     slides?: { type: string }[];
   };
@@ -807,15 +850,102 @@ function toSlide(raw: { type: string }): Slide | null {
         topDay: slide.top_day ?? null,
         text: slide.text,
       };
+    case 'week_cover':
+      return {
+        type: 'week_cover',
+        id: slide.id,
+        total: slide.total,
+        normal: slide.normal ?? null,
+        deltaPct: slide.delta_pct ?? null,
+        text: slide.text,
+      };
+    case 'week_days':
+      return {
+        type: 'week_days',
+        id: slide.id,
+        byDay: slide.by_day,
+        topDay: slide.top_day,
+        topPct: slide.top_pct,
+        topMovement: slide.top_movement
+          ? {
+              label: slide.top_movement.label,
+              amount: slide.top_movement.amount,
+              more: slide.top_movement.more ?? 0,
+            }
+          : null,
+        withoutTop: slide.without_top ?? null,
+        text: slide.text,
+      };
+    case 'week_categories':
+      return {
+        type: 'week_categories',
+        id: slide.id,
+        items: slide.items.map((item) => ({
+          categoryId: item.category_id ?? null,
+          name: item.name,
+          icon: item.icon ?? null,
+          amount: item.amount,
+          count: item.count,
+          pct: item.pct,
+        })),
+        smallCount: slide.small_count ?? 0,
+        smallTotal: slide.small_total ?? 0,
+        text: slide.text,
+      };
+    case 'week_caps':
+      return {
+        type: 'week_caps',
+        id: slide.id,
+        items: slide.items.map((item) => ({
+          name: item.name,
+          scope: item.scope,
+          target: item.target,
+          spent: item.spent,
+          runsOutOn: item.runs_out_on ?? null,
+          perDay: item.per_day ?? null,
+          oneOff: item.one_off ?? false,
+        })),
+        text: slide.text,
+      };
+    case 'upcoming':
+      return {
+        type: 'upcoming',
+        id: slide.id,
+        items: slide.items.map((item) => ({
+          name: item.name,
+          amount: item.amount,
+          dueOn: item.due_on,
+        })),
+        freeBalance: slide.free_balance,
+        perDay: slide.per_day,
+        until: slide.until,
+        text: slide.text,
+      };
+    case 'week_play':
+      return {
+        type: 'week_play',
+        id: slide.id,
+        previous: slide.previous
+          ? { text: slide.previous.text, status: slide.previous.status }
+          : null,
+        playId: slide.play_id ?? null,
+        text: slide.text,
+      };
     default:
       return null;
   }
 }
 
-/** Only a v2 Corte has stories; a v1 payload (none exist in production) has none. */
+/**
+ * Only a v2 payload has stories — a Corte's or a week's; a v1 payload (none exist
+ * in production) has none. A story of the other kind's family is dropped too: a
+ * Corte draws the Corte's ten, a week the week's six.
+ */
 function toSlides(output: AgentOutputResponse): Slide[] {
-  if (output.kind !== 'monthly_summary' || output.payload.version !== 2) return [];
+  if (output.payload.version !== 2) return [];
+  const weekly = output.kind === 'weekly_review';
   return (output.payload.slides ?? [])
+    .filter((raw) => isWeekSlideType(raw.type) === weekly)
     .map(toSlide)
     .filter((slide): slide is Slide => slide !== null);
 }
@@ -863,36 +993,6 @@ function toPlay(play: PlayResponse): AgentPlay {
   }
 }
 
-function toWeekly(payload: AgentOutputResponse['payload']): WeeklyReview | null {
-  if (payload.diagnosis_text === undefined) return null;
-  return {
-    diagnosisText: payload.diagnosis_text,
-    weekTotal: payload.week_total ?? 0,
-    prevWeekTotal: payload.prev_week_total ?? null,
-    deltaPct: payload.delta_pct ?? null,
-    topCategoryId: payload.top_category_id ?? null,
-    topCategoryName: payload.top_category_name ?? null,
-    accountability: (payload.accountability ?? []).map((entry) => ({
-      playId: entry.play_id,
-      action: entry.action,
-      text: entry.text,
-      status: entry.status,
-    })),
-    dateFrom: payload.date_from ?? null,
-    dateTo: payload.date_to ?? null,
-    movements: payload.movements ?? null,
-    byDay: (payload.by_day ?? []).map((d) => ({ day: d.day, spent: d.spent })),
-    topCategories: (payload.top_categories ?? []).map((c) => ({
-      categoryId: c.category_id,
-      name: c.name,
-      spent: c.spent,
-    })),
-    biggestMerchant: payload.biggest_merchant ?? null,
-    cap: payload.cap ?? null,
-    goal: payload.goal ?? null,
-  };
-}
-
 /** The wire output → the domain's. Exported for the fixtures the tests share. */
 export function toOutput(output: AgentOutputResponse): AgentOutput {
   return {
@@ -900,7 +1000,6 @@ export function toOutput(output: AgentOutputResponse): AgentOutput {
     kind: output.kind,
     period: output.period,
     slides: toSlides(output),
-    weekly: toWeekly(output.payload),
     plays: output.plays.map(toPlay),
     createdAt: output.created_at,
     readAt: output.read_at,

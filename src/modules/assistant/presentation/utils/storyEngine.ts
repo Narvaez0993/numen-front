@@ -8,9 +8,9 @@ import type { SlideType } from '../../domain/types/AgentFeed';
 import type { TapZone } from './pressGesture';
 
 /**
- * Seconds per story — the clocks of the approved boards. The ones with more to
- * read or watch (the line drawing itself, the quiz after its reveal, the play)
- * get longer.
+ * Seconds per story, the Corte's and the week's — the clocks of the approved
+ * boards. The ones with more to read or watch (the line drawing itself, the quiz
+ * after its reveal, the play) get longer.
  */
 export const STORY_SECONDS: Record<SlideType, number> = {
   month_line: 10,
@@ -23,7 +23,18 @@ export const STORY_SECONDS: Record<SlideType, number> = {
   mode: 9,
   next_month: 9,
   share: 10,
+  week_cover: 7,
+  week_days: 8,
+  week_categories: 8,
+  week_caps: 9,
+  upcoming: 8,
+  week_play: 8,
 };
+
+/** How long a run of stories plays, in seconds — the week's cover says it. */
+export function storiesSeconds(types: SlideType[]): number {
+  return types.reduce((sum, type) => sum + STORY_SECONDS[type], 0);
+}
 
 export function storyDurationMs(type: SlideType): number {
   return STORY_SECONDS[type] * 1000;

@@ -150,14 +150,22 @@ export function NextMonthStory({
   );
 }
 
-function PlayCard({
+/**
+ * The play's card, the Corte's and the week's: what to do, the one solid button
+ * that does it (`PlayAction`), and «Ahora no» in the player. Once applied it says
+ * so, with the play's concrete numbers.
+ */
+export function PlayCard({
   play,
   playAction,
   onNotNow,
+  label,
 }: {
   play: AgentPlay;
   playAction?: (play: AgentPlay) => ReactNode;
   onNotNow: () => void;
+  /** The card's caption — «Tu jugada» unless the story names it. */
+  label?: string;
 }) {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -179,7 +187,7 @@ function PlayCard({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Well icon="target" tint={theme.palette.acc2} />
         <Text uppercase color={accent} style={{ fontSize: 12, letterSpacing: 1.4 }}>
-          {t('assistant.corte.stories.next.play')}
+          {label ?? t('assistant.corte.stories.next.play')}
         </Text>
       </View>
       <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '500' }}>{play.text}</Text>

@@ -13,6 +13,7 @@ import {
   isCloseSwipe,
   nextCard,
   STORY_SECONDS,
+  storiesSeconds,
   storyDurationMs,
 } from '../storyEngine';
 
@@ -24,6 +25,20 @@ describe('story durations', () => {
     }
     expect(storyDurationMs('weekdays')).toBe(10_000);
     expect(storyDurationMs('caps')).toBe(8_000);
+  });
+
+  it('give the week’s six their clocks too, and sum to what the cover says', () => {
+    expect(storyDurationMs('week_cover')).toBe(7_000);
+    expect(
+      storiesSeconds([
+        'week_cover',
+        'week_days',
+        'week_categories',
+        'week_caps',
+        'upcoming',
+        'week_play',
+      ]),
+    ).toBe(48);
   });
 });
 
