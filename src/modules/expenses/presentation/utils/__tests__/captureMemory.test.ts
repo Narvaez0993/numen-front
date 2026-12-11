@@ -20,11 +20,13 @@ function movement(
     categoryId = null,
     source = bank,
     occurredOn = '2026-12-01',
+    countsIn = null,
   }: {
     type?: MovementType;
     categoryId?: string | null;
     source?: SourceRef;
     occurredOn?: string;
+    countsIn?: string | null;
   } = {},
 ): Movement {
   seq += 1;
@@ -40,6 +42,7 @@ function movement(
     occurredOn,
     capturedVia: 'manual',
     pocketId: null,
+    countsIn,
     subscriptionId: null,
   };
 }
@@ -153,5 +156,48 @@ describe('usualSource', () => {
 
   it('knows nothing without history', () => {
     expect(buildCaptureMemory([]).usualSource('expense')).toBeNull();
+  });
+});
+
+describe('marksNextMonth', () => {
+  const salary = (occurredOn: string, countsIn: string | null) =>
+    movement('Nómina', { type: 'income', categoryId: 'salario', occurredOn, countsIn });
+
+  it('remembers words marked for next month last time', () => {
+    const memory = buildCaptureMemory([salary('2026-11-28', '2026-12')]);
+
+    expect(memory.marksNextMonth('Nómina')).toBe(true);
+    // The same words, written any way.
+    expect(memory.marksNextMonth('  NOMINA ')).toBe(true);
+    // Only the same words: a beginning or other words are not enough.
+    expect(memory.marksNextMonth('Nóm')).toBe(false);
+    expect(memory.marksNextMonth('Nómina extra')).toBe(false);
+    expect(memory.marksNextMonth('')).toBe(false);
+  });
+
+  it('forgets them once the last one at the end of a month was left unmarked', () => {
+    const memory = buildCaptureMemory([
+      salary('2026-10-29', '2026-11'),
+      salary('2026-11-28', null),
+    ]);
+
+    expect(memory.marksNextMonth('Nómina')).toBe(false);
+  });
+
+  it('is not forgotten by a payday in the middle of the month, with nothing to mark', () => {
+    const memory = buildCaptureMemory([
+      salary('2026-10-29', '2026-11'),
+      salary('2026-11-15', null),
+    ]);
+
+    expect(memory.marksNextMonth('Nómina')).toBe(true);
+  });
+
+  it('only listens to incomes', () => {
+    const memory = buildCaptureMemory([
+      movement('Nómina', { type: 'expense', occurredOn: '2026-11-28' }),
+    ]);
+
+    expect(memory.marksNextMonth('Nómina')).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import { useFloatingTabBarClearance } from '@/shared/presentation/components/Gla
 import { useTheme } from '@/shared/presentation/theme';
 import {
   capitalized,
+  monthKey,
   monthName,
   monthRange,
   shiftMonth,
@@ -29,6 +30,7 @@ import type { Movement, MovementPatch, MovementType } from '../../domain';
 import { AccountFilterSheet } from '../components/AccountFilterSheet';
 import { CategoryFilterSheet } from '../components/CategoryFilterSheet';
 import { DayGroup } from '../components/DayGroup';
+import { EarlyIncomes } from '../components/EarlyIncomes';
 import { EmptyState } from '../components/EmptyState';
 import { MovementDetailSheet } from '../components/MovementDetailSheet';
 import { RhythmStrip } from '@/modules/home/presentation/components/RhythmStrip';
@@ -36,6 +38,7 @@ import { useHomeOverview } from '@/modules/home/presentation/hooks/useHomeOvervi
 
 import { MovementsHeader } from '../components/MovementsHeader';
 import { SearchBar } from '../components/SearchBar';
+import { useEarlyIncomes } from '../hooks/useEarlyIncomes';
 import { useMovementCatalogs } from '../hooks/useMovementCatalogs';
 import { useDeleteMovement, useUpdateMovement } from '../hooks/useMovementMutations';
 import { useMovements } from '../hooks/useMovements';
@@ -85,6 +88,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
   const month = filters.month ?? today;
   const range = useMemo(() => monthRange(month), [month]);
   const { data, isLoading, isError, refetch } = useMovements(range);
+  const early = useEarlyIncomes(month);
   const catalogs = useMovementCatalogs();
 
   const monthOptions = useMemo(
@@ -96,9 +100,24 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     [today, language],
   );
 
+  // The pay that came early for this month, under the same filters as the list.
+  const arrivedEarly = useMemo(
+    () => filterMovements(early.data ?? [], filters, catalogs),
+    [early.data, filters, catalogs],
+  );
+
   const { groups, count, monthTotal, placeCounts, categoryCounts } = useMemo(() => {
     const movements = data ?? [];
     const filtered = filterMovements(movements, filters, catalogs);
+    // An income marked for next month is listed on its date but counts there; the
+    // one that arrived early for this month counts here.
+    const own = monthKey(month);
+    const counted = [
+      ...filtered.filter(
+        (movement) => movement.countsIn === null || movement.countsIn === own,
+      ),
+      ...arrivedEarly,
+    ];
     return {
       // What the account filter counts: everything the other filters leave, so
       // «Todas las cuentas» says the same number as the results line.
@@ -118,7 +137,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
         yesterday: t('movements.days.yesterday'),
       }),
       count: filtered.length,
-      monthTotal: filtered.reduce(
+      monthTotal: counted.reduce(
         (sum, movement) =>
           movement.type === 'expense'
             ? sum - movement.amount
@@ -128,7 +147,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
         0,
       ),
     };
-  }, [data, filters, catalogs, today, language, t]);
+  }, [data, arrivedEarly, month, filters, catalogs, today, language, t]);
 
   if (isError) {
     return (
@@ -313,6 +332,13 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
                 </Pressable>
               </View>
             ) : null}
+
+            <EarlyIncomes
+              month={month}
+              items={arrivedEarly}
+              catalogs={catalogs}
+              onItemPress={setDetail}
+            />
 
             {groups.length === 0 ? (
               <EmptyState />

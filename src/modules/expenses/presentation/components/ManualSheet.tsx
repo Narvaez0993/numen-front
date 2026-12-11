@@ -12,6 +12,8 @@ import type {
   NewMovement,
   SourceRef,
 } from '@/modules/movements/domain';
+import { canCountInNextMonth, nextMonthKey } from '@/modules/movements/domain';
+import { countsInCopy } from '@/modules/movements/presentation/utils/countsIn';
 import {
   ChooseSheet,
   DatePickerSheet,
@@ -33,6 +35,7 @@ import {
   CategoryPill,
   DescriptionInput,
   EntryFooter,
+  EntryHint,
   EntryPill,
   useCompactEntry,
 } from './EntryParts';
@@ -91,6 +94,9 @@ type Form = {
   flagged: boolean;
   /** The words memory answered for — shown under the category while they apply. */
   remembered: string | null;
+  /** An income at the end of its month, marked to count in the next one. */
+  marked: boolean;
+  markOrigin: Origin;
 };
 
 type Category = { id: string; name: string; icon: string; flow: string };
@@ -126,6 +132,8 @@ function formFor(
     occurredOn: values?.occurredOn ?? today,
     flagged: false,
     remembered: null,
+    marked: false,
+    markOrigin: 'default',
   };
 }
 
@@ -183,9 +191,27 @@ export function ManualSheet({
   const categories = useCategories();
   const accounts = useAccounts();
 
+  /**
+   * The month-end mark, kept true to its rule: it is dropped the moment it stops
+   * applying (not an income, or not the end of a month), and where nobody chose,
+   * memory sets it — the words marked last time come marked again.
+   */
+  const markFor = (current: Form): Form => {
+    if (!canCountInNextMonth(current.type, current.occurredOn)) {
+      return { ...current, marked: false, markOrigin: 'default' };
+    }
+    if (current.markOrigin === 'chosen') return current;
+    const remembered = memory.marksNextMonth(current.description);
+    return {
+      ...current,
+      marked: remembered,
+      markOrigin: remembered ? 'memory' : 'default',
+    };
+  };
+
   const [today, setToday] = useState(() => toIsoDate(new Date()));
   const [form, setForm] = useState(() => ({
-    ...formFor(initialType, initialValues, today),
+    ...markFor(formFor(initialType, initialValues, today)),
     flagged: rejectedField === 'amount',
   }));
   const [picker, setPicker] = useState<Picker>(null);
@@ -206,7 +232,7 @@ export function ManualSheet({
     if (visible) {
       const now = toIsoDate(new Date());
       setToday(now);
-      setForm(formFor(initialType, initialValues, now));
+      setForm(markFor(formFor(initialType, initialValues, now)));
       setPicker(null);
       setOpenings((count) => count + 1);
     }
@@ -354,7 +380,7 @@ export function ManualSheet({
   const changeDescription = (description: string) => {
     // The search has the next letters, not this field.
     if (searching) return;
-    setForm((f) => recall({ ...f, description }, description, f.type));
+    setForm((f) => markFor(recall({ ...f, description }, description, f.type)));
   };
 
   // A key that reached the words while the search was still opening: the search
@@ -364,7 +390,10 @@ export function ManualSheet({
   };
 
   const changeType = (next: MovementType) =>
-    setForm((f) => recall({ ...f, type: next }, f.description, next));
+    setForm((f) => markFor(recall({ ...f, type: next }, f.description, next)));
+
+  const toggleMark = () =>
+    setForm((f) => ({ ...f, marked: !f.marked, markOrigin: 'chosen' }));
 
   const changeDigits = (digits: string) => {
     if (searching) return;
@@ -399,6 +428,17 @@ export function ManualSheet({
   // «Hoy»: alone on its pill, so it starts with a capital.
   const dateLabel = capitalized(labelFor(form.occurredOn));
 
+  // The third pill, only for an income at the end of its month.
+  const canMark = canCountInNextMonth(type, form.occurredOn);
+  const countsIn = canMark && form.marked ? nextMonthKey(form.occurredOn) : null;
+  const mark = canMark
+    ? countsInCopy(t, language, {
+        occurredOn: form.occurredOn,
+        countsIn,
+        description: form.description,
+      })
+    : null;
+
   const amount = Number(form.digits || '0');
   const needsDestination = type === 'transfer';
   // The amount is not part of this: with it the button stayed grey and never
@@ -432,6 +472,7 @@ export function ManualSheet({
         needsDestination && destinationKey ? parseRefKey(destinationKey) : null,
       categoryId: needsDestination ? null : categoryId,
       occurredOn: form.occurredOn,
+      ...(countsIn !== null ? { countsIn } : {}),
       capturedVia: 'manual',
     });
   };
@@ -609,7 +650,7 @@ export function ManualSheet({
             today={today}
             title={t('expenses.sheet.manualEntry.date')}
             language={language}
-            onSelect={(value) => setForm((f) => ({ ...f, occurredOn: value }))}
+            onSelect={(value) => setForm((f) => markFor({ ...f, occurredOn: value }))}
             onClose={() => setPicker(null)}
           />
         </>
@@ -732,7 +773,24 @@ export function ManualSheet({
             accessibilityLabel={t('expenses.form.dateLabel', { name: dateLabel })}
             onPress={() => openPicker('date')}
           />
+          {mark !== null ? (
+            <EntryPill
+              icon="calendar"
+              label={mark.pill}
+              selected={countsIn !== null}
+              onPress={toggleMark}
+            />
+          ) : null}
         </View>
+
+        {mark !== null ? (
+          <View style={{ paddingHorizontal: 24, marginBottom: compact ? 8 : 14 }}>
+            <EntryHint
+              icon={countsIn !== null ? 'arrow-right' : 'calendar'}
+              text={mark.hint}
+            />
+          </View>
+        ) : null}
       </View>
 
       <EntryFooter

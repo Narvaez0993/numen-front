@@ -17,8 +17,14 @@ import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import { FromPickerSheet } from '@/modules/accounts/presentation/components/FromPickerSheet';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
+import {
+  EntryHint,
+  EntryPill,
+} from '@/modules/expenses/presentation/components/EntryParts';
 import type { Movement, MovementPatch, SourceRef } from '../../domain';
+import { canCountInNextMonth, nextMonthKey } from '../../domain';
 import type { MovementCatalogs } from '../hooks/useMovementCatalogs';
+import { countsInCopy } from '../utils/countsIn';
 
 type Props = {
   visible: boolean;
@@ -80,6 +86,8 @@ export function MovementDetailSheet({
   const [pocketId, setPocketId] = useState<string | null>(null);
   const [destinationKey, setDestinationKey] = useState<string | null>(null);
   const [occurredOn, setOccurredOn] = useState(today);
+  /** Counts in the month after its date's — an income at the end of a month. */
+  const [marked, setMarked] = useState(false);
   const [picker, setPicker] = useState<Picker>(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
 
@@ -101,6 +109,7 @@ export function MovementDetailSheet({
         : null,
     );
     setOccurredOn(movement.occurredOn);
+    setMarked(movement.countsIn !== null);
     setPicker(null);
     setDatePickerOpen(false);
   }, [visible, movement, catalogs.sourceById]);
@@ -150,6 +159,22 @@ export function MovementDetailSheet({
           ?.pockets.find((candidate) => candidate.id === pocketId) ?? null)
       : null;
 
+  // The month-end mark, the form's same switch: an income at the end of its month
+  // can count in the next one. One already marked shows it on its own date even
+  // outside those days, so it can be undone (and redone, until the date moves).
+  const inWindow = canCountInNextMonth(type, occurredOn);
+  const keepsMark = shown.countsIn !== null && occurredOn === shown.occurredOn;
+  const countsIn =
+    type === 'income' && marked
+      ? inWindow
+        ? nextMonthKey(occurredOn)
+        : shown.countsIn
+      : null;
+  const mark =
+    type === 'income' && (inWindow || keepsMark)
+      ? countsInCopy(t, language, { occurredOn, countsIn, description })
+      : null;
+
   const amount = Number(digits || '0');
   const valid =
     amount > 0 &&
@@ -168,6 +193,8 @@ export function MovementDetailSheet({
       destination: destinationKey ? parseRefKey(destinationKey) : undefined,
       categoryId: isTransfer ? undefined : (categoryId ?? undefined),
       occurredOn,
+      // Sent only when it changed: `null` takes the mark off.
+      ...(type === 'income' && countsIn !== shown.countsIn ? { countsIn } : {}),
     });
   };
 
@@ -294,7 +321,11 @@ export function MovementDetailSheet({
             title={t('movements.detail.datePickerTitle')}
             language={language}
             onClose={() => setDatePickerOpen(false)}
-            onSelect={setOccurredOn}
+            onSelect={(value: string) => {
+              setOccurredOn(value);
+              // Off the end of a month, the mark has nothing to stand on.
+              if (!canCountInNextMonth(type, value)) setMarked(false);
+            }}
           />
         </>
       }
@@ -366,6 +397,24 @@ export function MovementDetailSheet({
         )}
         onPress={() => setDatePickerOpen(true)}
       />
+
+      {mark !== null ? (
+        <View style={{ alignItems: 'center', gap: 12, paddingTop: 6 }}>
+          <EntryPill
+            icon="calendar"
+            label={mark.pill}
+            selected={countsIn !== null}
+            onPress={() => setMarked((on) => !on)}
+          />
+          {/* «Es fin de mes» is only true at the end of a month. */}
+          {inWindow || countsIn !== null ? (
+            <EntryHint
+              icon={countsIn !== null ? 'arrow-right' : 'calendar'}
+              text={mark.hint}
+            />
+          ) : null}
+        </View>
+      ) : null}
     </AmountSheet>
   );
 }

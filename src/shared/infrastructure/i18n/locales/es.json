@@ -97,6 +97,16 @@
       "income": "Ingresos",
       "search": "Busca una categoría",
       "noResults": "Ninguna categoría se llama «{{name}}»"
+    },
+    "countsIn": {
+      "label": "Cuenta en {{month}}",
+      "hintOff": "Es fin de mes. Si es tu pago, toca «{{pill}}» para pasarlo a {{next}}.",
+      "hintOn": "Se suma a {{month}} aunque la fecha diga {{day}} de {{dateMonth}}.",
+      "hintMemory": "La próxima «{{description}}» llegará marcada.",
+      "saved": "Va a {{month}}",
+      "savedRemembered": "Va a {{month}}, como el mes pasado",
+      "early": "Llegó antes para {{month}}",
+      "arrivedOn": "{{day}} de {{month}}"
     }
   },
   "budgets": {

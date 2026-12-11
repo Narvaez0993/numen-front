@@ -45,7 +45,12 @@ import {
   useDeleteDebt,
   useRemoveDebtPayment,
 } from '@/modules/deudas/presentation/hooks/useDebtMutations';
-import type { MovementPatch, SourceRef } from '@/modules/movements/domain';
+import {
+  canCountInNextMonth,
+  nextMonthKey,
+  type MovementPatch,
+  type SourceRef,
+} from '@/modules/movements/domain';
 import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useMovementCatalogs';
 import {
   useDeleteMovement,
@@ -77,6 +82,8 @@ export type ItemChange = {
   /** `null` takes the expense out of its pocket; always sent with a new account. */
   pocketId?: string | null;
   occurredOn?: string;
+  /** `null` takes an income's month-end mark off. */
+  countsIn?: string | null;
 };
 
 const spendable = (ref: SourceRef | null): ref is SourceRef =>
@@ -190,6 +197,8 @@ export function useQuickCapture() {
         source,
         pocketId: null,
         occurredOn: draft.occurredOn,
+        countsIn: null,
+        countsInRemembered: false,
         record: null,
         problem: null,
         note: null,
@@ -211,15 +220,29 @@ export function useQuickCapture() {
           draftId: draft.id,
           overrides: Object.keys(overrides).length > 0 ? overrides : undefined,
         });
-        return {
+        const saved = {
           ...item,
           record: { kind: 'movement' as const, movementId: done.movementId },
         };
+        // Words marked for next month last time come marked again. The draft's
+        // confirmation carries no mark, so it goes on as an edit right after.
+        const remembered =
+          canCountInNextMonth(draft.type, draft.occurredOn) &&
+          memoryRef.current.marksNextMonth(draft.description);
+        if (!remembered) return saved;
+        const countsIn = nextMonthKey(draft.occurredOn);
+        try {
+          await updateMovement.mutateAsync({ id: done.movementId, patch: { countsIn } });
+          return { ...saved, countsIn, countsInRemembered: true };
+        } catch {
+          // Saved all the same, in its own month: the pill says nothing about a mark.
+          return saved;
+        }
       } catch {
         return { ...item, problem: t('expenses.quick.problem.saveFailed') };
       }
     },
-    [confirmDraft, fallbackSource, t],
+    [confirmDraft, fallbackSource, t, updateMovement],
   );
 
   /**
@@ -244,6 +267,8 @@ export function useQuickCapture() {
           draft.accountId !== null ? { type: 'account', id: draft.accountId } : null,
         pocketId: null,
         occurredOn: today,
+        countsIn: null,
+        countsInRemembered: false,
         record: null,
         problem: null,
         note: null,

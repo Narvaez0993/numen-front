@@ -31,6 +31,7 @@ const movement = (overrides: Partial<Movement>): Movement => ({
   occurredOn: '2026-11-10',
   capturedVia: 'manual',
   pocketId: null,
+  countsIn: null,
   subscriptionId: null,
   ...overrides,
 });
@@ -139,5 +140,56 @@ describe('Bolsillos · un gasto de un bolsillo dice de cuál salió', () => {
 
     expect(screen.getByText('Gastos del mes')).toBeTruthy();
     expect(screen.queryByText(/Bancolombia/)).toBeNull();
+  });
+});
+
+describe('Cuenta en el mes siguiente · el ingreso marcado lo dice en la lista', () => {
+  const salary = movement({
+    type: 'income',
+    description: 'Nómina',
+    amount: 3_200_000,
+    occurredOn: '2026-11-28',
+    countsIn: '2026-12',
+  });
+
+  it('tags a marked income with the month it counts in', () => {
+    renderRow(salary);
+
+    expect(screen.getByText('Cuenta en diciembre')).toBeTruthy();
+    // Its line under the title is still the usual one.
+    expect(screen.getByText('Ingreso sin categoría · Bancolombia')).toBeTruthy();
+  });
+
+  it('says nothing on an income that counts in its own month', () => {
+    renderRow(movement({ type: 'income', occurredOn: '2026-11-28' }));
+
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
+  });
+
+  it('needs no tag in the list of the month it counts in', () => {
+    render(
+      <ThemeProvider>
+        <TxRow
+          movement={salary}
+          category={undefined}
+          source={BANCOLOMBIA}
+          listMonth="2026-12"
+          subtitle="Salario · 28 de noviembre"
+          last
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
+    expect(screen.getByText('Salario · 28 de noviembre')).toBeTruthy();
+  });
+
+  it('says it in English too', async () => {
+    await i18n.changeLanguage('en');
+    const view = renderRow(salary);
+
+    expect(screen.getByText('Counts in December')).toBeTruthy();
+    view.unmount();
+    await i18n.changeLanguage('es');
   });
 });

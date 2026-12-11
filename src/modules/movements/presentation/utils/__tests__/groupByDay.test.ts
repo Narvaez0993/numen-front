@@ -15,6 +15,7 @@ const mov = (overrides: Partial<Movement>): Movement => ({
   occurredOn: TODAY,
   capturedVia: 'manual',
   pocketId: null,
+  countsIn: null,
   subscriptionId: null,
   ...overrides,
 });

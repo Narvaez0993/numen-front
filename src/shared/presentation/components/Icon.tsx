@@ -67,6 +67,8 @@ const TABLER_PATHS: Record<string, string[]> = {
   'chevron-left': ['M15 6l-6 6 6 6'],
   'chevron-down': ['M6 9l6 6 6-6'],
   'arrow-left': ['M5 12l14 0M5 12l6 6M5 12l6-6'],
+  // An income marked for next month: the line under it says where it went.
+  'arrow-right': ['M5 12l14 0', 'M13 18l6 -6', 'M13 6l6 6'],
   search: ['M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6'],
   sparkles: [
     'M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2zm-7 12a6 6 0 0 1 6-6a6 6 0 0 1-6-6a6 6 0 0 1-6 6a6 6 0 0 1 6 6z',
