@@ -544,21 +544,6 @@
       "pillSeen": "Seen",
       "entryTitle": "Your {{month}} in 60 seconds",
       "entryCta": "See my Corte",
-      "flat": {
-        "spent": "You spent",
-        "movements_one": "{{count}} movement",
-        "movements_other": "{{count}} movements",
-        "topCategories": "Where it went",
-        "heaviestDay": "The day that stole the show",
-        "pulse": "Against last month",
-        "spentLess": "{{pct}}% less",
-        "spentMore": "{{pct}}% more",
-        "previousMonth": "last month",
-        "goal": "Your goal",
-        "neededPerMonth": "~{{amount}} a month to land on the date",
-        "firstMonth": "Your first month",
-        "play": "The month's play"
-      },
       "play": {
         "pill": "Play",
         "applied": "Applied",
@@ -579,25 +564,142 @@
       },
       "loadFailed": "We could not load your Corte",
       "playerHint": "Tap to advance · hold to pause",
-      "stories": {
-        "coverTitle": "{{month}}, counted.",
-        "kickerSpent": "You spent in {{month}}",
-        "kickerWhere": "Where it went",
-        "funFactPill": "The thing you didn't know",
-        "funFactTitle": "Your priciest day was a {{day}}.",
-        "kickerPulse": "The pulse",
-        "pulseFair": "No tricks: both months complete.",
-        "kickerGoal": "Your goal",
-        "goalOf": "of {{amount}}",
-        "kickerPlay": "The {{month}} play",
-        "capProposed": "Proposed cap",
-        "treatLabel": "Treat yourself",
-        "applied": "Play applied",
-        "notNow": "Not now",
-        "backToAssistant": "Back to the Assistant"
-      },
       "exit": "Exit",
-      "next": "Next"
+      "next": "Next",
+      "list": {
+        "back": "Back to the stories",
+        "title": "El Corte · {{month}}",
+        "empty": "This Corte has no stories."
+      },
+      "chrome": {
+        "list": "View as a list",
+        "close": "Close",
+        "replay": "Watch again"
+      },
+      "stories": {
+        "days": {
+          "short": {
+            "0": "M",
+            "1": "T",
+            "2": "W",
+            "3": "T",
+            "4": "F",
+            "5": "S",
+            "6": "S"
+          },
+          "long": {
+            "0": "Monday",
+            "1": "Tuesday",
+            "2": "Wednesday",
+            "3": "Thursday",
+            "4": "Friday",
+            "5": "Saturday",
+            "6": "Sunday"
+          }
+        },
+        "monthLine": {
+          "kicker": "El Corte · {{month}} {{year}}",
+          "title": "{{month}},",
+          "titleEnd": "told.",
+          "captionMany": "What you spend per day. The dotted line is each month's average.",
+          "captionOne": "What you spend per day. The dotted line is your average."
+        },
+        "income": {
+          "kicker": "What came in and what went out",
+          "left": "You kept",
+          "short": "You overspent",
+          "out": "Out {{amount}}",
+          "in": "In {{amount}}",
+          "kept": "Kept",
+          "compare": "What you kept"
+        },
+        "categories": {
+          "kicker": "Where it went",
+          "less": "{{pct}} below your average",
+          "more": "{{pct}} above your average",
+          "same": "Right at your average",
+          "legend": "The mark is your average over the last three months"
+        },
+        "small": {
+          "kicker": "The little things",
+          "title_one": "{{countNode}} small purchase added up to {{totalNode}}.",
+          "title_other": "{{countNode}} small purchases added up to {{totalNode}}.",
+          "repeated": "The one you repeated most",
+          "repeatedTimes": "“{{label}}”, {{count}} times"
+        },
+        "weekdays": {
+          "kicker": "Your days",
+          "ask": "Which day of the week do you think you spend the most?",
+          "askHint": "Tap one. Then I’ll tell you.",
+          "skip": "Skip",
+          "hit": "Spot on! It’s your priciest day: {{amount}} on average.",
+          "close": "You said {{day}}. Close: it’s your second priciest day.",
+          "miss": "You said {{day}}. Not even close: your day is {{top}}.",
+          "skipped": "What you spend, on average, on each day of the week.",
+          "guess": "I think it’s {{day}}"
+        },
+        "caps": {
+          "kicker": "Your caps",
+          "target": "Cap {{amount}}",
+          "used": "used {{pct}}",
+          "held": "Held",
+          "over": "Over by {{amount}}",
+          "overPlain": "Went over",
+          "more": "and {{count}} more"
+        },
+        "fixed": {
+          "kicker": "What charges itself",
+          "perMonth": "Per month",
+          "perYear": "Per year",
+          "new": "New",
+          "more": "and {{count}} more"
+        },
+        "mode": {
+          "intro": "After everything you saw, your {{month}} mode is…",
+          "label": "Your {{month}} mode",
+          "names": {
+            "hormiga": "Ant mode",
+            "mano_firme": "Steady hand",
+            "fin_de_semana": "Weekend mode",
+            "piloto_automatico": "Autopilot",
+            "antojos": "Month of cravings",
+            "ahorro": "Saver mode"
+          }
+        },
+        "next": {
+          "kicker": "For {{month}}",
+          "title": "{{month}} already has {{totalNode}} committed.",
+          "due": "due on the {{day}}",
+          "play": "Your play",
+          "notNow": "Not now",
+          "applied": "Play applied",
+          "more": "and {{count}} more"
+        },
+        "share": {
+          "mine": "My {{month}}",
+          "mineIn": "My {{month}} in",
+          "mineWas": "My {{month}} was",
+          "top3": "Top 3",
+          "ofMonth": "of the month",
+          "than": "than {{month}}",
+          "vs": "{{pct}} vs. {{month}}",
+          "smallCount": "small purchases",
+          "topDay": "my priciest day",
+          "posterLess": "{{count}} small purchases. And still, {{pct}} less than {{month}}.",
+          "posterMore": "{{count}} small purchases, and {{pct}} more than {{month}}.",
+          "posterCount": "{{count}} small purchases this month.",
+          "posterPlain": "My month, told.",
+          "cards": {
+            "line": "The line",
+            "top": "The top 3",
+            "poster": "The poster"
+          },
+          "pick": "Design: {{name}}",
+          "change": "Change design",
+          "share": "Share",
+          "save": "Save"
+        }
+      }
     },
     "summaries": {
       "title": "Summaries",

@@ -35,11 +35,19 @@ export function groupByYear(outputs: AgentOutput[]): YearGroup[] {
 }
 
 /**
- * What the month cost, read from the Corte's own big-number slide. `null` when
- * the playlist skipped it (a month too thin to have one), and then the row shows
- * no figure rather than a zero it did not measure.
+ * What the month cost, read from the Corte's own cover — the last month on its
+ * line is the Corte's. `null` when there is no cover (an older Corte without
+ * stories), and then the row shows no figure rather than a zero it did not
+ * measure.
  */
 export function corteTotal(corte: AgentOutput): number | null {
-  const slide = corte.slides.find((s) => s.type === 'big_number');
-  return slide && slide.type === 'big_number' ? slide.amount : null;
+  const slide = corte.slides.find((s) => s.type === 'month_line');
+  if (!slide || slide.type !== 'month_line') return null;
+  return slide.months[slide.months.length - 1]?.total ?? null;
+}
+
+/** The Corte's one-line summary: its cover's sentence. */
+export function corteSummary(corte: AgentOutput): string | null {
+  const slide = corte.slides.find((s) => s.type === 'month_line');
+  return slide ? slide.text : null;
 }

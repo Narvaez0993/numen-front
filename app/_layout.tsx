@@ -6,6 +6,7 @@ import {
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setOnSessionExpired } from '@/core/di/container';
@@ -132,11 +133,14 @@ function RootNavigator() {
 export default function RootLayout() {
   // The cache is per user: signing out or switching accounts empties it.
   const userId = useAuthStore((s) => s.session?.userId ?? null);
+  // Gesture Handler's root: the Corte's swipe-down-to-close needs it.
   return (
-    <SafeAreaProvider>
-      <AppProviders sessionKey={userId}>
-        <RootNavigator />
-      </AppProviders>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AppProviders sessionKey={userId}>
+          <RootNavigator />
+        </AppProviders>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

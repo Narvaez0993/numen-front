@@ -544,21 +544,6 @@
       "pillSeen": "Visto",
       "entryTitle": "Tu {{month}} en 60 segundos",
       "entryCta": "Ver mi Corte",
-      "flat": {
-        "spent": "Gastaste",
-        "movements_one": "{{count}} movimiento",
-        "movements_other": "{{count}} movimientos",
-        "topCategories": "Dónde se fue",
-        "heaviestDay": "El día que se llevó el show",
-        "pulse": "Contra el mes anterior",
-        "spentLess": "{{pct}}% menos",
-        "spentMore": "{{pct}}% más",
-        "previousMonth": "el mes pasado",
-        "goal": "Tu meta",
-        "neededPerMonth": "~{{amount}} al mes para llegar en la fecha",
-        "firstMonth": "Tu primer mes",
-        "play": "La jugada del mes"
-      },
       "play": {
         "pill": "Jugada",
         "applied": "Aplicada",
@@ -579,25 +564,142 @@
       },
       "loadFailed": "No pudimos cargar tu Corte",
       "playerHint": "Toca para avanzar · mantén para pausar",
-      "stories": {
-        "coverTitle": "{{month}}, contado.",
-        "kickerSpent": "Gastaste en {{month}}",
-        "kickerWhere": "Dónde se fue",
-        "funFactPill": "El dato que no sabías",
-        "funFactTitle": "Tu día más caro fue un {{day}}.",
-        "kickerPulse": "El pulso",
-        "pulseFair": "Sin trucos: los dos meses completos.",
-        "kickerGoal": "Tu meta",
-        "goalOf": "de {{amount}}",
-        "kickerPlay": "La jugada de {{month}}",
-        "capProposed": "Tope propuesto",
-        "treatLabel": "Date un gusto",
-        "applied": "Jugada aplicada",
-        "notNow": "Ahora no",
-        "backToAssistant": "Volver al Asistente"
-      },
       "exit": "Salir",
-      "next": "Siguiente"
+      "next": "Siguiente",
+      "list": {
+        "back": "Volver a las historias",
+        "title": "El Corte · {{month}}",
+        "empty": "Este Corte no tiene historias."
+      },
+      "chrome": {
+        "list": "Ver como lista",
+        "close": "Cerrar",
+        "replay": "Volver a ver"
+      },
+      "stories": {
+        "days": {
+          "short": {
+            "0": "L",
+            "1": "M",
+            "2": "X",
+            "3": "J",
+            "4": "V",
+            "5": "S",
+            "6": "D"
+          },
+          "long": {
+            "0": "lunes",
+            "1": "martes",
+            "2": "miércoles",
+            "3": "jueves",
+            "4": "viernes",
+            "5": "sábado",
+            "6": "domingo"
+          }
+        },
+        "monthLine": {
+          "kicker": "El Corte · {{month}} {{year}}",
+          "title": "{{month}},",
+          "titleEnd": "contado.",
+          "captionMany": "Lo que gastas por día. La raya punteada es el promedio de cada mes.",
+          "captionOne": "Lo que gastas por día. La raya punteada es tu promedio."
+        },
+        "income": {
+          "kicker": "Lo que entró y lo que salió",
+          "left": "Te quedaron",
+          "short": "Gastaste de más",
+          "out": "Salió {{amount}}",
+          "in": "Entró {{amount}}",
+          "kept": "Te quedó",
+          "compare": "Lo que te quedó"
+        },
+        "categories": {
+          "kicker": "En qué se te fue",
+          "less": "{{pct}} menos que tu promedio",
+          "more": "{{pct}} más que tu promedio",
+          "same": "Como tu promedio",
+          "legend": "La marca es tu promedio de los últimos tres meses"
+        },
+        "small": {
+          "kicker": "Lo hormiga",
+          "title_one": "{{countNode}} compra pequeña sumó {{totalNode}}.",
+          "title_other": "{{countNode}} compras pequeñas sumaron {{totalNode}}.",
+          "repeated": "La que más repetiste",
+          "repeatedTimes": "«{{label}}», {{count}} veces"
+        },
+        "weekdays": {
+          "kicker": "Tus días",
+          "ask": "¿Qué día de la semana crees que gastas más?",
+          "askHint": "Toca uno. Después te cuento.",
+          "skip": "Saltar",
+          "hit": "¡Le atinaste! Es tu día más caro: {{amount}} en promedio.",
+          "close": "Dijiste {{day}}. Casi: es tu segundo día más caro.",
+          "miss": "Dijiste {{day}}. Ni cerca: tu día es el {{top}}.",
+          "skipped": "Lo que gastas, en promedio, cada día de la semana.",
+          "guess": "Creo que el {{day}}"
+        },
+        "caps": {
+          "kicker": "Tus topes",
+          "target": "Tope {{amount}}",
+          "used": "usaste el {{pct}}",
+          "held": "Aguantó",
+          "over": "Se pasó {{amount}}",
+          "overPlain": "Se pasó",
+          "more": "y {{count}} más"
+        },
+        "fixed": {
+          "kicker": "Lo que se cobra solo",
+          "perMonth": "Al mes",
+          "perYear": "Al año",
+          "new": "Nuevo",
+          "more": "y {{count}} más"
+        },
+        "mode": {
+          "intro": "Después de todo lo que viste, tu modo de {{month}} es…",
+          "label": "Tu modo de {{month}}",
+          "names": {
+            "hormiga": "Modo hormiga",
+            "mano_firme": "Mano firme",
+            "fin_de_semana": "Fin de semana",
+            "piloto_automatico": "Piloto automático",
+            "antojos": "Mes de antojos",
+            "ahorro": "Modo ahorro"
+          }
+        },
+        "next": {
+          "kicker": "Para {{month}}",
+          "title": "{{month}} ya tiene {{totalNode}} comprometidos.",
+          "due": "vence el {{day}}",
+          "play": "Tu jugada",
+          "notNow": "Ahora no",
+          "applied": "Jugada aplicada",
+          "more": "y {{count}} más"
+        },
+        "share": {
+          "mine": "Mi {{month}}",
+          "mineIn": "Mi {{month}} en",
+          "mineWas": "Mi {{month}} fue",
+          "top3": "Top 3",
+          "ofMonth": "del mes",
+          "than": "que {{month}}",
+          "vs": "{{pct}} vs. {{month}}",
+          "smallCount": "compras pequeñas",
+          "topDay": "mi día más caro",
+          "posterLess": "{{count}} compras pequeñas. Y aun así, {{pct}} menos que {{month}}.",
+          "posterMore": "{{count}} compras pequeñas, y {{pct}} más que {{month}}.",
+          "posterCount": "{{count}} compras pequeñas en el mes.",
+          "posterPlain": "Así fue mi mes, contado.",
+          "cards": {
+            "line": "La línea",
+            "top": "El top 3",
+            "poster": "El póster"
+          },
+          "pick": "Diseño: {{name}}",
+          "change": "Cambiar de diseño",
+          "share": "Compartir",
+          "save": "Guardar"
+        }
+      }
     },
     "summaries": {
       "title": "Resúmenes",

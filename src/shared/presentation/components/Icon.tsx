@@ -260,6 +260,15 @@ const TABLER_PATHS: Record<string, string[]> = {
     'M7 11l5 5l5 -5',
     'M12 4l0 12',
   ],
+  // The Corte's share story: «Compartir» opens the phone's share sheet.
+  upload: ['M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2', 'M7 9l5 -5l5 5', 'M12 4l0 12'],
+  // The stories' first hint: tap to move on, hold to pause.
+  'hand-finger': [
+    'M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5',
+    'M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5',
+    'M14 10.5a1.5 1.5 0 0 1 3 0v1.5',
+    'M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47',
+  ],
 
   // Categories
   'tools-kitchen-2': [

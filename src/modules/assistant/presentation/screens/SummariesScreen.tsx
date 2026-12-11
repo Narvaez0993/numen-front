@@ -24,7 +24,13 @@ import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import type { AgentOutput } from '../../domain/types/AgentFeed';
 import { useSummaries } from '../hooks/useCortes';
-import { corteTotal, forTab, groupByYear, type SummaryTab } from '../utils/summariesList';
+import {
+  corteSummary,
+  corteTotal,
+  forTab,
+  groupByYear,
+  type SummaryTab,
+} from '../utils/summariesList';
 
 const TABS = ['monthly', 'weekly'] as const;
 
@@ -175,7 +181,7 @@ function describe(output: AgentOutput, language: string): Described {
       title: `${monthName(`${output.period}-01`, language)} ${output.period.slice(0, 4)}`,
       amount: corteTotal(output),
       deltaPct: null,
-      body: output.slides.find((s) => s.type === 'cover')?.text ?? null,
+      body: corteSummary(output),
       open,
     };
   }
@@ -202,7 +208,7 @@ function FeaturedCard({ output, language }: { output: AgentOutput; language: str
   const { theme } = useTheme();
   const { t } = useTranslation();
   const described = describe(output, language);
-  const accent = described.isCorte ? theme.colors.accentMint : theme.colors.accentPurple;
+  const accent = theme.colors.accentPurple;
 
   return (
     <Pressable
@@ -329,7 +335,7 @@ function CompactRow({ output, language }: { output: AgentOutput; language: strin
   );
 }
 
-/** «28% menos» in mint, «12% más» in coral. Nothing on a first week. */
+/** «28% menos» in the accent, «12% más» in coral. Nothing on a first week. */
 function Delta({ value }: { value: number | null }) {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -339,7 +345,7 @@ function Delta({ value }: { value: number | null }) {
   return (
     <Text
       variant="caption"
-      color={less ? theme.colors.accentMint : theme.colors.accentCoral}
+      color={less ? theme.colors.accentPurple : theme.colors.accentCoral}
       style={{ fontSize: 12 }}
     >
       {less ? t('assistant.weekly.less', { pct }) : t('assistant.weekly.more', { pct })}

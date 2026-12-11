@@ -61,20 +61,26 @@ describe('groupByYear', () => {
 });
 
 describe('corteTotal', () => {
-  it('reads the month from the big-number slide', () => {
+  it("reads the month from the cover's line — its last month is the Corte's", () => {
     const corte = output({
       slides: [
-        { type: 'cover', id: 'cover', text: 'Julio.' },
-        { type: 'big_number', id: 'big', amount: 830_000, count: 12, text: '' },
+        {
+          type: 'month_line',
+          id: 'month_line',
+          months: [
+            { period: '2026-06', total: 910_000, daily: [], avgPerDay: 30_333 },
+            { period: '2026-07', total: 830_000, daily: [], avgPerDay: 26_774 },
+          ],
+          deltas: [{ period: '2026-06', pct: -0.09 }],
+          text: 'Julio.',
+        },
       ],
     });
 
     expect(corteTotal(corte)).toBe(830_000);
   });
 
-  it('is null when the playlist skipped it — no invented zero', () => {
-    expect(
-      corteTotal(output({ slides: [{ type: 'cover', id: 'c', text: 'x' }] })),
-    ).toBeNull();
+  it('is null without a cover — no invented zero', () => {
+    expect(corteTotal(output({ slides: [] }))).toBeNull();
   });
 });

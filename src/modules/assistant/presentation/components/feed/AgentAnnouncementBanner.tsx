@@ -8,6 +8,7 @@ import { monthName } from '@/shared/presentation/utils/dates';
 
 import { useAgentFeed } from '../../hooks/useAgentFeed';
 import { selectAnnouncement } from '../../utils/agentAttention';
+import { corteSummary } from '../../utils/summariesList';
 
 type Props = { today: string };
 
@@ -31,15 +32,14 @@ export function AgentAnnouncementBanner({ today }: Props) {
   if (announcement === null) return null;
 
   const isCorte = announcement.kind === 'monthly_summary';
-  const accent = isCorte ? theme.colors.accentMint : theme.colors.accentPurple;
-  const cover = isCorte ? announcement.slides.find((s) => s.type === 'cover') : null;
+  const accent = theme.colors.accentPurple;
   const title = isCorte
     ? t('assistant.corte.entryTitle', {
         month: monthName(`${announcement.period}-01`, i18n.language),
       })
     : t('assistant.announce.weeklyTitle');
   const body = isCorte
-    ? (cover?.text ?? null)
+    ? corteSummary(announcement)
     : (announcement.weekly?.diagnosisText ?? null);
   const cta = isCorte ? t('assistant.corte.entryCta') : t('assistant.announce.weeklyCta');
 
@@ -70,9 +70,7 @@ export function AgentAnnouncementBanner({ today }: Props) {
           width: 150,
           height: 150,
           borderRadius: 75,
-          backgroundColor: isCorte
-            ? theme.colors.accentMintBg
-            : theme.colors.accentPurpleBg,
+          backgroundColor: theme.colors.accentPurpleBg,
         }}
       />
       <View
@@ -82,7 +80,7 @@ export function AgentAnnouncementBanner({ today }: Props) {
           justifyContent: 'space-between',
         }}
       >
-        <Pill variant={isCorte ? 'mint' : 'purple'} uppercase>
+        <Pill variant="purple" uppercase>
           {t('assistant.corte.pillNew')}
         </Pill>
         <Icon name="sparkles" size={15} color={accent} />

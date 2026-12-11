@@ -6,7 +6,7 @@ function corte(overrides: Partial<AgentOutput> = {}): AgentOutput {
     id: 'out-1',
     kind: 'monthly_summary',
     period: '2026-06',
-    slides: [{ type: 'cover', id: 'cover', text: 'Tu junio.' }],
+    slides: [],
     weekly: null,
     plays: [],
     createdAt: '2026-07-01T06:00:00Z',

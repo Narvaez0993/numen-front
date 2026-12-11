@@ -63,11 +63,11 @@ export function PlayRow({ play, action }: Props) {
           justifyContent: 'space-between',
         }}
       >
-        <Pill variant="mint" uppercase>
+        <Pill variant="purple" uppercase>
           {t('assistant.corte.play.pill')}
         </Pill>
         {play.status === 'applied' ? (
-          <Pill variant="mint">{t('assistant.corte.play.applied')}</Pill>
+          <Pill variant="purple">{t('assistant.corte.play.applied')}</Pill>
         ) : null}
         {play.status === 'failed' ? (
           <Pill variant="coral">{t('assistant.corte.play.failed')}</Pill>

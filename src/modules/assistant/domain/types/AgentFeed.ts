@@ -37,87 +37,191 @@ export type UncategorizedInsight = {
 export type FeedInsight = CapAlertInsight | UpcomingChargeInsight | UncategorizedInsight;
 
 /**
- * El Corte's slides — frozen snapshots of a closed month. Numbers and
- * narration were baked at generation; nothing here is recomputed on read,
- * which is why a July Corte replayed in October still tells July's truth.
+ * El Corte's stories — contract v2 (`payload.version === 2`).
+ *
+ * Every slide is a frozen snapshot of a closed month: the server measured the
+ * numbers and wrote `text` from a template, so the client only formats and
+ * animates them — it never recomputes a figure. A month without something to say
+ * simply has no slide of that type; nothing here is optional "just in case".
+ *
+ * Conventions shared by every type:
+ * - money is an integer in the currency's minor unit, like everywhere else;
+ * - a `pct` / `*Pct` is a signed fraction (−0.12 = 12 % less, 0.19 = 19 %);
+ * - a weekday is an index with Monday = 0 … Sunday = 6;
+ * - `period` is `YYYY-MM`, dates are `YYYY-MM-DD`.
  */
 
-export type CoverSlide = { type: 'cover'; id: string; text: string };
+/** One month of the cover's continuous line. `daily` has one entry per day. */
+export type MonthLineMonth = {
+  period: string;
+  total: number;
+  daily: number[];
+  avgPerDay: number;
+};
 
-export type BigNumberSlide = {
-  type: 'big_number';
+/** The Corte's month against a previous one. */
+export type MonthDelta = { period: string; pct: number };
+
+/** 1 · The cover: up to three months drawn as one line, oldest first. */
+export type MonthLineSlide = {
+  type: 'month_line';
   id: string;
-  amount: number;
-  count: number;
+  months: MonthLineMonth[];
+  deltas: MonthDelta[];
   text: string;
 };
 
-export type CategoryBar = {
+/** 2 · What came in and what went out — only when the month's income exists. */
+export type IncomeVsSpendSlide = {
+  type: 'income_vs_spend';
+  id: string;
+  income: number;
+  expense: number;
+  /** `income − expense`; negative when the month spent more than it earned. */
+  left: number;
+  leftPct: number;
+  previousLeftPct: number | null;
+  text: string;
+};
+
+export type CategoryStoryItem = {
   categoryId: string;
   name: string;
+  /** The category's icon name; null for one without an icon. */
+  icon: string | null;
   amount: number;
-  /** Fraction of the month's expense total, 0..1. */
-  pct: number;
+  /** The category's average over the last three months; null without history. */
+  avg3m: number | null;
+  deltaPct: number | null;
 };
 
-export type CategoryBarsSlide = {
-  type: 'category_bars';
+/** 3 · Where it went: the top categories (≤3) against their own average. */
+export type CategoriesSlide = {
+  type: 'categories';
   id: string;
-  bars: CategoryBar[];
+  items: CategoryStoryItem[];
   text: string;
 };
 
-export type FunFactSlide = {
-  type: 'fun_fact';
+export type SmallPurchaseGroup = { name: string; count: number; total: number };
+
+export type TopRepeated = { label: string; count: number; total: number };
+
+/** 4 · The small purchases («lo hormiga»). */
+export type SmallPurchasesSlide = {
+  type: 'small_purchases';
   id: string;
-  /** `YYYY-MM-DD` — the client names the weekday in the user's language. */
-  day: string;
-  amount: number;
+  /** The ceiling that made a purchase «small» this month. */
+  threshold: number;
   count: number;
+  total: number;
+  /** How many of the month's average days the small purchases add up to. */
+  daysEquiv: number;
+  groups: SmallPurchaseGroup[];
+  topRepeated: TopRepeated | null;
   text: string;
 };
 
-export type PulseSlide = {
-  type: 'pulse';
+/** 5 · The weekdays, as averages (Monday first) — the quiz story. */
+export type WeekdaysSlide = {
+  type: 'weekdays';
   id: string;
-  current: number;
-  previous: number;
-  /** Signed fraction vs the previous month (−0.08 = 8% less). */
-  deltaPct: number;
+  avg: number[];
+  topDay: number;
+  lowDay: number;
+  /** `avg[topDay] / avg[lowDay]`; null when the cheapest day is a zero. */
+  ratio: number | null;
   text: string;
 };
 
-export type GoalSlide = {
-  type: 'goal';
-  id: string;
-  goalId: string;
+export type CapScope = 'category' | 'pocket' | 'account';
+
+export type CapStoryItem = {
   name: string;
-  saved: number;
+  scope: CapScope;
   target: number;
-  pct: number;
-  neededPerMonth: number | null;
+  spent: number;
+  held: boolean;
+  /** How far past the target it ended; 0 when it held. */
+  overBy: number;
+};
+
+/** 6 · The month's caps — only when there are caps. */
+export type CapsSlide = { type: 'caps'; id: string; items: CapStoryItem[]; text: string };
+
+export type FixedChargeItem = { name: string; amount: number; isNew: boolean };
+
+/** 7 · What charges itself every month. */
+export type FixedChargesSlide = {
+  type: 'fixed_charges';
+  id: string;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  pctOfSpend: number;
+  items: FixedChargeItem[];
   text: string;
 };
 
-export type FirstMonthSlide = { type: 'first_month'; id: string; text: string };
+/** A measured fact behind the month's mode; `text` is its ready label
+ *  («47 compras pequeñas»). */
+export type ModeTrait = { key: string; value: number; text: string };
 
-export type PlaySlide = {
-  type: 'play';
+/**
+ * 8 · The month's mode. `key` is one of `hormiga`, `mano_firme`,
+ * `fin_de_semana`, `piloto_automatico`, `antojos`, `ahorro`; the client names
+ * it («Modo hormiga»). `text` is only the description sentence.
+ */
+export type ModeSlide = {
+  type: 'mode';
   id: string;
+  key: string;
+  traits: ModeTrait[];
+  text: string;
+};
+
+export type CommittedItem = { name: string; amount: number; dueOn: string | null };
+
+/** 9 · What next month already owes, and the play for it. */
+export type NextMonthSlide = {
+  type: 'next_month';
+  id: string;
+  committedTotal: number;
+  items: CommittedItem[];
   /** Points into the same output's `plays` — resolved locally, never fetched. */
-  playId: string;
+  playId: string | null;
+  text: string;
+};
+
+export type ShareTop = { name: string; pct: number };
+
+/** 10 · The share cards. They never carry money — only shares of it. */
+export type ShareSlide = {
+  type: 'share';
+  id: string;
+  /** Null when no mode story was emitted. */
+  modeKey: string | null;
+  /** The month against the previous one; null on a first month. */
+  headlinePct: number | null;
+  top3: ShareTop[];
+  /** Every small purchase of the month, even when that story did not play. */
+  smallCount: number;
+  topDay: number | null;
   text: string;
 };
 
 export type Slide =
-  | CoverSlide
-  | BigNumberSlide
-  | CategoryBarsSlide
-  | FunFactSlide
-  | PulseSlide
-  | GoalSlide
-  | FirstMonthSlide
-  | PlaySlide;
+  | MonthLineSlide
+  | IncomeVsSpendSlide
+  | CategoriesSlide
+  | SmallPurchasesSlide
+  | WeekdaysSlide
+  | CapsSlide
+  | FixedChargesSlide
+  | ModeSlide
+  | NextMonthSlide
+  | ShareSlide;
+
+export type SlideType = Slide['type'];
 
 /** A play's lifecycle. `treat` is advice — it never applies. */
 export type PlayStatus = 'proposed' | 'applying' | 'applied' | 'failed';
@@ -230,7 +334,7 @@ export type AgentOutput = {
   kind: AgentOutputKind;
   /** `2026-07` for a Corte, `2026-W31` for a weekly review. */
   period: string;
-  /** Populated for a Corte; empty for a weekly review. */
+  /** A Corte's stories (contract v2); empty for anything older or weekly. */
   slides: Slide[];
   /** Populated for a weekly review; null for a Corte. */
   weekly: WeeklyReview | null;
