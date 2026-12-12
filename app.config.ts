@@ -16,8 +16,10 @@ const config: ExpoConfig = {
   experiments: {
     typedRoutes: true,
   },
+  // Only the colour: the launch animation (src/shared/presentation/splash) draws the
+  // rest. The image is a clear square so Android 12+ does not put the app icon there.
   splash: {
-    image: './assets/splash-icon.png',
+    image: './assets/splash-blank.png',
     resizeMode: 'contain',
     backgroundColor: '#0B0919',
   },

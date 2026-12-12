@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 
+import { useBootStore } from '../splash/useBootStore';
 import { useTheme } from '../theme';
 
 /**
@@ -9,5 +10,7 @@ import { useTheme } from '../theme';
  */
 export function ThemedStatusBar() {
   const { mode } = useTheme();
-  return <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />;
+  // The launch animation is always dark, whatever the theme.
+  const splashDone = useBootStore((s) => s.splashDone);
+  return <StatusBar style={mode === 'dark' || !splashDone ? 'light' : 'dark'} />;
 }

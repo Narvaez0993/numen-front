@@ -15,6 +15,7 @@ import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/use
 import { ThemedStatusBar } from '@/shared/presentation/components';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { AppProviders } from '@/shared/presentation/providers';
+import { AnimatedSplash, useBootStore } from '@/shared/presentation/splash';
 import { useTheme } from '@/shared/presentation/theme';
 
 /**
@@ -36,6 +37,13 @@ function RootGate() {
   const profileDone = useOnboardingStore((s) => s.profileDone);
 
   const ready = authHydrated && onbHydrated;
+  const markAppReady = useBootStore((s) => s.markAppReady);
+
+  // Tells the launch animation it may leave: this gate only mounts once the fonts
+  // are in, so "ready" here means the first screen can be drawn.
+  useEffect(() => {
+    if (ready) markAppReady();
+  }, [ready, markAppReady]);
 
   useEffect(() => {
     setOnSessionExpired(() => clearSession());
@@ -144,6 +152,7 @@ export default function RootLayout() {
         <AppProviders sessionKey={userId}>
           <RootNavigator />
         </AppProviders>
+        <AnimatedSplash />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
