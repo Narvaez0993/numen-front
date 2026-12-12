@@ -65,6 +65,24 @@ describe('counts_in ↔ countsIn', () => {
     });
   });
 
+  it('keeps only the ones marked for that month when the API ignores the filter', async () => {
+    // What an API from before `counted_in` answers: the whole history, unmarked.
+    const { counts_in: _unused, ...unmarked } = SALARY;
+    const history = [
+      SALARY,
+      { ...unmarked, id: 'mov-2', type: 'expense', description: 'Mecato' },
+      { ...SALARY, id: 'mov-3', occurred_on: '2026-10-29', counts_in: '2026-11' },
+      { ...SALARY, id: 'mov-4', counts_in: null },
+    ];
+    const { repo } = repository({ movements: history });
+
+    const early = await repo.list({ countedIn: '2026-12', limit: 1000 });
+    const all = await repo.list({ from: '2026-10-01', to: '2026-11-30' });
+
+    expect(early.map((movement) => movement.id)).toEqual(['mov-1']);
+    expect(all).toHaveLength(4);
+  });
+
   it('sends the mark with a new income, and nothing without one', async () => {
     const { http, repo } = repository(SALARY);
     const income = {

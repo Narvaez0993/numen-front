@@ -47,7 +47,14 @@ export class HttpMovementsRepository implements MovementsRepository {
           limit: query.limit,
         },
       });
-      return data.movements.map(toMovement);
+      const movements = data.movements.map(toMovement);
+      // An API from before `counted_in` ignores the parameter and answers the whole
+      // history, which the list then showed as «llegó antes»: every movement, twice,
+      // and counted twice in the month's total. Whatever the server did, only the
+      // ones marked for that month leave here.
+      return query.countedIn === undefined
+        ? movements
+        : movements.filter((movement) => movement.countsIn === query.countedIn);
     } catch (error) {
       throw mapApiError(error);
     }
