@@ -1,30 +1,51 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RetryState, SubScreenHeader } from '@/shared/presentation/components';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
 import { useTheme } from '@/shared/presentation/theme';
 
-import { corteTitle, CorteFlatView } from '../components/corte/CorteFlatView';
+import type { AgentPlay } from '../../domain/types/AgentFeed';
+import { CorteFlatView } from '../components/corte/CorteFlatView';
 import { PlayAction } from '../components/corte/PlayAction';
-import { StoryPlayer } from '../components/corte/StoryPlayer';
+import { StoryPlayer } from '../components/stories/StoryPlayer';
 import { useCorte } from '../hooks/useCortes';
 import { useMarkCorteRead } from '../hooks/useCorteMutations';
 
-/**
- * One Corte. It opens as stories (the show); the list icon flips it into the
- * analytical flat view — same frozen data, two ways to read a month.
- */
+/** One Corte, as stories. */
 export function CorteScreen() {
+  return (
+    <OutputStoriesScreen
+      titleKey="assistant.corte.title"
+      loadFailedKey="assistant.corte.loadFailed"
+    />
+  );
+}
+
+/**
+ * One output — a Corte or a weekly review, by the route's `id`. It opens as
+ * stories (the show); the list icon flips it into the reading view — the same
+ * stories, still, one under the other. Going back to the stories lands on the
+ * one the list was opened from, not on the first. Opening it is reading it.
+ */
+export function OutputStoriesScreen({
+  titleKey,
+  loadFailedKey,
+}: {
+  /** The header while it loads or fails. */
+  titleKey: string;
+  loadFailedKey: string;
+}) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useTheme();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const corte = useCorte(id);
   const markRead = useMarkCorteRead();
-  const [mode, setMode] = useState<'stories' | 'flat'>('stories');
+  const [mode, setMode] = useState<'stories' | 'list'>('stories');
+  const [storyIndex, setStoryIndex] = useState(0);
   // Pinned once per mount: a re-render must not move the day.
   const today = useMemo(() => toIsoDate(new Date()), []);
 
@@ -35,26 +56,30 @@ export function CorteScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unread, id]);
 
+  const output = corte.data;
+  const playAction = useCallback(
+    (play: AgentPlay) =>
+      output ? <PlayAction output={output} play={play} today={today} /> : null,
+    [output, today],
+  );
+
   // The fullScreenModal + fade options live statically in app/_layout.tsx:
   // set here at render time they landed after the transition started, and the
   // second opening faded in from the previous dismissal's state.
-  if (corte.isLoading || corte.isError || !corte.data) {
+  if (corte.isLoading || corte.isError || !output) {
     return (
       <SafeAreaView
         style={{ flex: 1, backgroundColor: theme.colors.bgBase }}
         edges={['top']}
       >
-        <SubScreenHeader
-          title={t('assistant.corte.title')}
-          onBack={() => router.back()}
-        />
+        <SubScreenHeader title={t(titleKey)} onBack={() => router.back()} />
         {corte.isLoading ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <ActivityIndicator color={theme.colors.textSecondary} />
           </View>
         ) : (
           <RetryState
-            titleKey="assistant.corte.loadFailed"
+            titleKey={loadFailedKey}
             retryKey="assistant.errors.retry"
             onRetry={() => corte.refetch()}
           />
@@ -63,41 +88,25 @@ export function CorteScreen() {
     );
   }
 
-  if (mode === 'stories') {
+  // An output without stories (an old one) has nothing to play: the list says so.
+  if (mode === 'stories' && output.slides.length > 0) {
     return (
-      <View style={{ flex: 1 }}>
-        <StoryPlayer
-          corte={corte.data}
-          onClose={() => router.back()}
-          onOpenFlat={() => setMode('flat')}
-          playAction={(play) => (
-            <PlayAction output={corte.data!} play={play} today={today} />
-          )}
-        />
-      </View>
+      <StoryPlayer
+        corte={output}
+        initialIndex={storyIndex}
+        onIndexChange={setStoryIndex}
+        onClose={() => router.back()}
+        onOpenList={() => setMode('list')}
+        playAction={playAction}
+      />
     );
   }
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: theme.colors.bgBase }}
-      edges={['top']}
-    >
-      <SubScreenHeader
-        title={`${t('assistant.corte.title')} · ${corteTitle(corte.data.period, i18n.language)}`}
-        onBack={() => setMode('stories')}
-      />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <CorteFlatView
-          corte={corte.data}
-          playAction={(playId) => {
-            const play = corte.data?.plays.find((p) => p.id === playId);
-            return play ? (
-              <PlayAction output={corte.data!} play={play} today={today} />
-            ) : null;
-          }}
-        />
-      </ScrollView>
-    </SafeAreaView>
+    <CorteFlatView
+      corte={output}
+      onBack={() => (output.slides.length > 0 ? setMode('stories') : router.back())}
+      playAction={playAction}
+    />
   );
 }

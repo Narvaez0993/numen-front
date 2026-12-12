@@ -137,7 +137,7 @@ export function AmountSheet({
       onClose={onClose}
       top={SHEET_TOP.amount}
       fitContent={system}
-      paddingBottom={system ? lift.paddingBottom : undefined}
+      keyboardInset={system ? lift.inset : undefined}
       onLayout={lift.onLayout}
       header={header}
       overlays={overlays}

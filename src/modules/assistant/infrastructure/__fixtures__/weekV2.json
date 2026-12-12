@@ -1,0 +1,162 @@
+{
+  "id": "week-v2-2026-W49",
+  "kind": "weekly_review",
+  "period": "2026-W49",
+  "payload": {
+    "version": 2,
+    "slides": [
+      {
+        "id": "week_cover",
+        "text": "$728.000 esta semana: 24 % por encima de lo normal.",
+        "type": "week_cover",
+        "total": 728000,
+        "normal": 585194,
+        "delta_pct": 0.244
+      },
+      {
+        "id": "week_days",
+        "text": "El miércoles se llevó el 39 %. Sin «Éxito Laureles», tu semana fue de $460.000.",
+        "type": "week_days",
+        "by_day": [76700, 41000, 280700, 80900, 74000, 126700, 48000],
+        "top_day": 2,
+        "top_pct": 0.3856,
+        "top_movement": {
+          "label": "Éxito Laureles",
+          "amount": 268000,
+          "more": 2
+        },
+        "without_top": 460000
+      },
+      {
+        "id": "week_categories",
+        "text": "Lo que más pesó: Mercado, Comida fuera y Domicilios, el 84 %. Aparte, 8 compras pequeñas por $44.900.",
+        "type": "week_categories",
+        "items": [
+          {
+            "category_id": "mercado",
+            "name": "Mercado",
+            "icon": "shopping-cart",
+            "amount": 286700,
+            "count": 3,
+            "pct": 0.3938
+          },
+          {
+            "category_id": "comida",
+            "name": "Comida fuera",
+            "icon": "tools-kitchen-2",
+            "amount": 186000,
+            "count": 2,
+            "pct": 0.2555
+          },
+          {
+            "category_id": "domi",
+            "name": "Domicilios",
+            "icon": "truck",
+            "amount": 136000,
+            "count": 3,
+            "pct": 0.1868
+          }
+        ],
+        "small_count": 8,
+        "small_total": 44900
+      },
+      {
+        "id": "week_caps",
+        "text": "A este ritmo, Domicilios se acaba el 19 de diciembre.",
+        "type": "week_caps",
+        "items": [
+          {
+            "name": "Domicilios",
+            "scope": "category",
+            "target": 300000,
+            "spent": 84000,
+            "runs_out_on": "2026-12-19",
+            "per_day": 8600,
+            "one_off": false
+          },
+          {
+            "name": "Salidas",
+            "scope": "pocket",
+            "target": 250000,
+            "spent": 112000,
+            "runs_out_on": null,
+            "per_day": null,
+            "one_off": true
+          },
+          {
+            "name": "Mercado",
+            "scope": "category",
+            "target": 900000,
+            "spent": 279200,
+            "runs_out_on": null,
+            "per_day": null,
+            "one_off": true
+          }
+        ]
+      },
+      {
+        "id": "upcoming",
+        "text": "Esta semana se cobran $239.900. Después te quedan $68.000 al día hasta el 31 de diciembre.",
+        "type": "upcoming",
+        "items": [
+          {
+            "name": "Celular",
+            "amount": 85000,
+            "due_on": "2026-12-08"
+          },
+          {
+            "name": "Netflix",
+            "amount": 44900,
+            "due_on": "2026-12-08"
+          },
+          {
+            "name": "Gimnasio",
+            "amount": 110000,
+            "due_on": "2026-12-12"
+          }
+        ],
+        "free_balance": 1986000,
+        "per_day": 68000,
+        "until": "2026-12-31"
+      },
+      {
+        "id": "week_play",
+        "text": "Hiciste la jugada pasada. Ahora, otra.",
+        "type": "week_play",
+        "previous": {
+          "text": "Pasa $200.000 a «Viaje a Cartagena».",
+          "status": "applied"
+        },
+        "play_id": "4c2a8b1e-6d3f-4a9e-b7c5-2e1f0d9c8b7a"
+      }
+    ]
+  },
+  "plays": [
+    {
+      "id": "4c2a8b1e-6d3f-4a9e-b7c5-2e1f0d9c8b7a",
+      "text": "Ponle un tope de $110.000 al mes a Café: es lo que más se repite en tus compras pequeñas.",
+      "status": "proposed",
+      "result_id": null,
+      "failure_code": null,
+      "action": "set_category_cap",
+      "category_id": "cafe",
+      "category_name": "Café",
+      "target": 110000,
+      "linked_goal_id": null
+    },
+    {
+      "id": "7e5d4c3b-2a19-4f8e-9d7c-6b5a4e3d2c1b",
+      "text": "Aparta $300.000 para «Viaje a Cartagena».",
+      "status": "proposed",
+      "result_id": null,
+      "failure_code": null,
+      "action": "contribute_goal",
+      "goal_id": "g-cartagena",
+      "goal_name": "Viaje a Cartagena",
+      "amount": 300000
+    }
+  ],
+  "created_at": "2026-12-07T07:00:00Z",
+  "read_at": null,
+  "dismissed_at": null
+}

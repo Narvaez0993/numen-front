@@ -213,6 +213,11 @@ export function AmountInput({
           color: 'transparent',
           fontSize: 16,
           padding: 0,
+          // Android draws a fully transparent colour as «no colour» and falls back
+          // to the theme's black, so the raw digits showed beside the formatted
+          // amount. Fading the whole field hides them whatever colour it picks; it
+          // still takes the tap and the typing.
+          ...(Platform.OS === 'android' ? { opacity: 0.02 } : null),
         }}
       />
     </Animated.View>
@@ -364,16 +369,26 @@ type PillProps = {
   label: string;
   onPress: () => void;
   accessibilityLabel?: string;
+  /** A switch that is on — «Cuenta en diciembre» — wears the category pill's violet. */
+  selected?: boolean;
 };
 
 /** Account and date: small, tappable, each opening its own picker. */
-export function EntryPill({ icon, label, onPress, accessibilityLabel }: PillProps) {
+export function EntryPill({
+  icon,
+  label,
+  onPress,
+  accessibilityLabel,
+  selected,
+}: PillProps) {
   const { theme } = useTheme();
+  const on = selected === true;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => ({
@@ -382,24 +397,62 @@ export function EntryPill({ icon, label, onPress, accessibilityLabel }: PillProp
         gap: 7,
         height: 36,
         maxWidth: 220,
-        paddingLeft: 13,
+        paddingLeft: on ? 11 : 13,
         paddingRight: 12,
         borderRadius: 18,
-        backgroundColor: theme.colors.bgFloat,
+        borderWidth: on ? 1 : 0,
+        borderColor: on ? withAlpha(theme.palette.acc, 0.4) : undefined,
+        backgroundColor: on ? withAlpha(theme.palette.acc, 0.14) : theme.colors.bgFloat,
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Icon name={icon} size={15} stroke={1.9} color={theme.colors.textSecondary} />
-      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>
+      <Icon
+        name={icon}
+        size={15}
+        stroke={1.9}
+        color={on ? theme.palette.acc2 : theme.colors.textSecondary}
+      />
+      <Text
+        numberOfLines={1}
+        style={{ flexShrink: 1, fontSize: 13, fontWeight: on ? '500' : '400' }}
+      >
         {label}
       </Text>
       <Icon
         name="chevron-down"
         size={11}
         stroke={2.4}
-        color={theme.colors.textTertiary}
+        color={on ? theme.palette.acc2 : theme.colors.textTertiary}
       />
     </Pressable>
+  );
+}
+
+/** One quiet line in the accent under the pills: what a pill there means. */
+export function EntryHint({ icon, text }: { icon: string; text: string }) {
+  const { theme } = useTheme();
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        alignSelf: 'center',
+        gap: 7,
+        maxWidth: 300,
+        paddingHorizontal: 4,
+      }}
+    >
+      <View style={{ marginTop: 2 }}>
+        <Icon name={icon} size={13} stroke={2.2} color={theme.palette.acc2} />
+      </View>
+      <Text
+        color={theme.palette.acc2}
+        style={{ flexShrink: 1, fontSize: 12.5, lineHeight: 17.5 }}
+      >
+        {text}
+      </Text>
+    </View>
   );
 }
 

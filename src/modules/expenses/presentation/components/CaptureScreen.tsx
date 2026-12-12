@@ -178,9 +178,10 @@ export function CaptureScreen({
         </Svg>
 
         {/* Both insets by hand: inside a statusBarTranslucent Modal the top one
-            does not arrive, and the bottom one adds up with the keyboard. */}
+            does not arrive. With the keyboard up the whole of it is cleared here,
+            and the bar below only keeps a little air over it. */}
         <View
-          style={{ flex: 1, paddingBottom: keyboard.paddingBottom }}
+          style={{ flex: 1, paddingBottom: keyboard.inset }}
           onLayout={keyboard.onLayout}
         >
           <View
@@ -274,8 +275,7 @@ export function CaptureScreen({
             style={{
               paddingHorizontal: 18,
               paddingTop: 6,
-              paddingBottom:
-                keyboard.paddingBottom > 0 ? 10 : Math.max(insets.bottom, 20),
+              paddingBottom: keyboard.raised ? 10 : Math.max(insets.bottom, 20),
             }}
           >
             <CaptureBar

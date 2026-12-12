@@ -16,7 +16,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const pathname = usePathname();
   const today = useMemo(() => toIsoDate(new Date()), []);
-  // Same query Home's banner and summaries row read — one fetch, three
+  // Same query Home's Resúmenes ring and notice read — one fetch, three
   // surfaces. The dot sits on HOME because that is where the agent delivers;
   // on the chat it promised something the conversation no longer holds.
   const feed = useAgentFeed(today);

@@ -43,10 +43,18 @@ export class HttpMovementsRepository implements MovementsRepository {
           source: query.sourceId,
           category: query.categoryId,
           pocket: query.pocketId,
+          counted_in: query.countedIn,
           limit: query.limit,
         },
       });
-      return data.movements.map(toMovement);
+      const movements = data.movements.map(toMovement);
+      // An API from before `counted_in` ignores the parameter and answers the whole
+      // history, which the list then showed as «llegó antes»: every movement, twice,
+      // and counted twice in the month's total. Whatever the server did, only the
+      // ones marked for that month leave here.
+      return query.countedIn === undefined
+        ? movements
+        : movements.filter((movement) => movement.countsIn === query.countedIn);
     } catch (error) {
       throw mapApiError(error);
     }
@@ -67,6 +75,8 @@ export class HttpMovementsRepository implements MovementsRepository {
           category_id: input.categoryId,
           pocket_id: input.pocketId ?? null,
           occurred_on: input.occurredOn,
+          // Left out unless marked: an unmarked movement counts in its date's month.
+          counts_in: input.countsIn,
           captured_via: input.capturedVia ?? 'manual',
         },
         idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
@@ -90,6 +100,8 @@ export class HttpMovementsRepository implements MovementsRepository {
         // `null` is meaningful here (out of the pocket); `undefined` is left out of the JSON.
         pocket_id: patch.pocketId,
         occurred_on: patch.occurredOn,
+        // The same: `null` takes the mark off, `undefined` leaves it alone.
+        counts_in: patch.countsIn,
       });
       return toMovement(data);
     } catch (error) {

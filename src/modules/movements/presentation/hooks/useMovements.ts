@@ -36,6 +36,7 @@ export function useMovements(query: MovementsQuery) {
       query.sourceId ?? null,
       query.categoryId ?? null,
       query.pocketId ?? null,
+      query.countedIn ?? null,
     ],
     queryFn: () => container.getMovementsUseCase.execute({ ...query, limit }),
   });

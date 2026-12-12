@@ -1,0 +1,312 @@
+{
+  "id": "corte-v2-2026-11",
+  "kind": "monthly_summary",
+  "period": "2026-11",
+  "payload": {
+    "version": 2,
+    "slides": [
+      {
+        "id": "month_line",
+        "text": "Noviembre pesó más: 13 % por encima de octubre.",
+        "type": "month_line",
+        "months": [
+          {
+            "period": "2026-09",
+            "total": 2504000,
+            "daily": [
+              0, 19800, 149700, 18300, 177000, 18000, 3200, 407800, 0, 149500, 54500,
+              115500, 4500, 49000, 26900, 44700, 66000, 31800, 255800, 22300, 10300, 0,
+              216400, 32000, 216000, 207000, 7500, 14600, 164500, 21400
+            ],
+            "avg_per_day": 83467
+          },
+          {
+            "period": "2026-10",
+            "total": 2396300,
+            "daily": [
+              14600, 4500, 287200, 86000, 6400, 92400, 0, 133100, 12000, 230000, 253000,
+              6800, 38800, 0, 44900, 33700, 135000, 11200, 185000, 275600, 79400, 68900,
+              4500, 129500, 0, 0, 10900, 24500, 12200, 29200, 187000
+            ],
+            "avg_per_day": 77300
+          },
+          {
+            "period": "2026-11",
+            "total": 2702250,
+            "daily": [
+              58600, 0, 201900, 4500, 11700, 99000, 373100, 137400, 10900, 142000, 199600,
+              163900, 3500, 164000, 26900, 293575, 17800, 19400, 0, 74500, 219825, 0,
+              17100, 68000, 7500, 35400, 71825, 157800, 97825, 24700
+            ],
+            "avg_per_day": 90075
+          }
+        ],
+        "deltas": [
+          {
+            "period": "2026-09",
+            "pct": 0.0792
+          },
+          {
+            "period": "2026-10",
+            "pct": 0.1277
+          }
+        ]
+      },
+      {
+        "id": "income_vs_spend",
+        "text": "Te quedaron $797.750: guardaste el 23 % de lo que entró. En octubre te había quedado el 32 %.",
+        "type": "income_vs_spend",
+        "income": 3500000,
+        "expense": 2702250,
+        "left": 797750,
+        "left_pct": 0.2279,
+        "previous_left_pct": 0.3153
+      },
+      {
+        "id": "categories",
+        "text": "Lo que más se movió: Suscripciones, 36 % por encima de lo normal.",
+        "type": "categories",
+        "items": [
+          {
+            "category_id": "mercado",
+            "name": "Mercado",
+            "icon": "shopping-cart",
+            "amount": 770400,
+            "avg_3m": 736000,
+            "delta_pct": 0.0467
+          },
+          {
+            "category_id": "comida",
+            "name": "Comida fuera",
+            "icon": "tools-kitchen-2",
+            "amount": 674000,
+            "avg_3m": 770500,
+            "delta_pct": -0.1252
+          },
+          {
+            "category_id": "subs",
+            "name": "Suscripciones",
+            "icon": "refresh",
+            "amount": 412600,
+            "avg_3m": 302600,
+            "delta_pct": 0.3635
+          }
+        ]
+      },
+      {
+        "id": "small_purchases",
+        "text": "37 compras pequeñas sumaron $208.500. Juntas son 2 días de tu mes. La que más repetiste: «Tinto», 16 veces.",
+        "type": "small_purchases",
+        "threshold": 10000,
+        "count": 37,
+        "total": 208500,
+        "days_equiv": 2,
+        "groups": [
+          {
+            "name": "Café",
+            "count": 25,
+            "total": 140100
+          },
+          {
+            "name": "Transporte",
+            "count": 8,
+            "total": 38400
+          },
+          {
+            "name": "Mercado",
+            "count": 4,
+            "total": 30000
+          }
+        ],
+        "top_repeated": {
+          "label": "Tinto",
+          "count": 16,
+          "total": 64000
+        }
+      },
+      {
+        "id": "weekdays",
+        "text": "Los sábados pesan: uno cuesta lo que 4 jueves.",
+        "type": "weekdays",
+        "avg": [69255, 107425, 57750, 52750, 62206, 228681, 64145],
+        "top_day": 5,
+        "low_day": 3,
+        "ratio": 4.34
+      },
+      {
+        "id": "caps",
+        "text": "Aguantaron 2 de 3. Domicilios se pasó $77.750.",
+        "type": "caps",
+        "items": [
+          {
+            "name": "Mercado",
+            "scope": "category",
+            "target": 1200000,
+            "spent": 770400,
+            "held": true,
+            "over_by": 0
+          },
+          {
+            "name": "Domicilios",
+            "scope": "category",
+            "target": 300000,
+            "spent": 377750,
+            "held": false,
+            "over_by": 77750
+          },
+          {
+            "name": "Salidas",
+            "scope": "pocket",
+            "target": 250000,
+            "spent": 208000,
+            "held": true,
+            "over_by": 0
+          }
+        ]
+      },
+      {
+        "id": "fixed_charges",
+        "text": "$412.600 se fueron en cobros fijos, el 15 % de tu mes. Nuevo: Gimnasio.",
+        "type": "fixed_charges",
+        "monthly_total": 412600,
+        "yearly_total": 4951200,
+        "pct_of_spend": 0.1527,
+        "items": [
+          {
+            "name": "Internet hogar",
+            "amount": 129900,
+            "is_new": false
+          },
+          {
+            "name": "Gimnasio",
+            "amount": 110000,
+            "is_new": true
+          },
+          {
+            "name": "Celular",
+            "amount": 85000,
+            "is_new": false
+          },
+          {
+            "name": "Netflix",
+            "amount": 44900,
+            "is_new": false
+          },
+          {
+            "name": "Spotify",
+            "amount": 26900,
+            "is_new": false
+          },
+          {
+            "name": "iCloud",
+            "amount": 15900,
+            "is_new": false
+          }
+        ]
+      },
+      {
+        "id": "mode",
+        "text": "Tu mes tuvo hormigas: muchas compras chiquitas.",
+        "type": "mode",
+        "key": "hormiga",
+        "traits": [
+          {
+            "key": "small_count",
+            "value": 37,
+            "text": "37 compras pequeñas"
+          },
+          {
+            "key": "saved_pct",
+            "value": 0.2279,
+            "text": "Guardaste el 23 %"
+          },
+          {
+            "key": "caps_held",
+            "value": 2,
+            "text": "2 de 3 topes"
+          }
+        ]
+      },
+      {
+        "id": "next_month",
+        "text": "Diciembre ya tiene $412.600 comprometidos.",
+        "type": "next_month",
+        "committed_total": 412600,
+        "items": [
+          {
+            "name": "Internet hogar",
+            "amount": 129900,
+            "due_on": "2026-12-03"
+          },
+          {
+            "name": "Celular",
+            "amount": 85000,
+            "due_on": "2026-12-08"
+          },
+          {
+            "name": "Netflix",
+            "amount": 44900,
+            "due_on": "2026-12-08"
+          },
+          {
+            "name": "Gimnasio",
+            "amount": 110000,
+            "due_on": "2026-12-12"
+          },
+          {
+            "name": "Spotify",
+            "amount": 26900,
+            "due_on": "2026-12-15"
+          },
+          {
+            "name": "iCloud",
+            "amount": 15900,
+            "due_on": "2026-12-20"
+          }
+        ],
+        "play_id": "2b1d7c3e-0a4f-4d2e-9c61-5e8f7a9b0c12"
+      },
+      {
+        "id": "share",
+        "text": "Tu noviembre en una tarjeta. Sin montos.",
+        "type": "share",
+        "mode_key": "hormiga",
+        "headline_pct": 0.1277,
+        "top3": [
+          {
+            "name": "Mercado",
+            "pct": 0.2851
+          },
+          {
+            "name": "Comida fuera",
+            "pct": 0.2494
+          },
+          {
+            "name": "Suscripciones",
+            "pct": 0.1527
+          }
+        ],
+        "small_count": 37,
+        "top_day": 5
+      }
+    ]
+  },
+  "plays": [
+    {
+      "id": "2b1d7c3e-0a4f-4d2e-9c61-5e8f7a9b0c12",
+      "text": "Domicilios pide más: pasa su tope de $300.000 a $380.000.",
+      "status": "proposed",
+      "result_id": null,
+      "failure_code": null,
+      "action": "raise_category_cap",
+      "budget_id": "b-domi",
+      "category_id": "domi",
+      "category_name": "Domicilios",
+      "current_target": 300000,
+      "target": 380000
+    }
+  ],
+  "created_at": "2026-12-01T06:00:00Z",
+  "read_at": null,
+  "dismissed_at": null
+}

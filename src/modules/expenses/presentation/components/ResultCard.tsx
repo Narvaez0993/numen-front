@@ -29,6 +29,9 @@ export type ResultCardModel =
       income: boolean;
       /** A cap that needs attention after this save; none leaves it one line. */
       alert?: ResultAlert | null;
+      /** «Va a diciembre»: an income that counts in the next month says so on a
+       *  second line, and a tap there takes it back to its own. */
+      nextMonth?: string | null;
     }
   | { phase: 'incomplete'; title: string; meta: string }
   | { phase: 'failed'; title: string; meta: string; action: string }
@@ -53,6 +56,8 @@ type Props = {
   bottom: number;
   onOpen: () => void;
   onUndo: () => void;
+  /** The «Va a diciembre» line tapped. */
+  onUnmark?: () => void;
   onDismiss: () => void;
 };
 
@@ -65,7 +70,15 @@ type Props = {
  * when it went over or is running fast. A tap opens the list to correct it; a
  * drag to either side (or a flick down) throws it away without waiting.
  */
-export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Props) {
+export function ResultCard({
+  id,
+  model,
+  bottom,
+  onOpen,
+  onUndo,
+  onUnmark,
+  onDismiss,
+}: Props) {
   const { theme, mode } = useTheme();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -165,12 +178,15 @@ export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Pro
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
 
   const alert = model.phase === 'saved' ? (model.alert ?? null) : null;
+  const nextMonth = model.phase === 'saved' ? (model.nextMonth ?? null) : null;
   const alertColor = alert ? toneColor(theme, alert.tone) : null;
   const border =
     model.phase === 'saved'
       ? alertColor
         ? withAlpha(alertColor, 0.34)
-        : withAlpha(theme.colors.accentMint, 0.28)
+        : nextMonth !== null
+          ? withAlpha(theme.palette.acc, 0.34)
+          : withAlpha(theme.colors.accentMint, 0.28)
       : model.phase === 'failed'
         ? withAlpha(theme.colors.accentCoral, 0.32)
         : model.phase === 'incomplete'
@@ -322,6 +338,39 @@ export function ResultCard({ id, model, bottom, onOpen, onUndo, onDismiss }: Pro
                           : ''}
                       </Text>
                     </View>
+                  ) : nextMonth !== null ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={onUnmark}
+                      hitSlop={{ top: 6, bottom: 6 }}
+                      style={({ pressed }) => ({
+                        alignSelf: 'flex-start',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        opacity: pressed ? 0.6 : 1,
+                      })}
+                    >
+                      <Icon
+                        name="calendar"
+                        size={12}
+                        stroke={2.2}
+                        color={theme.palette.acc2}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        color={theme.palette.acc2}
+                        style={{ flexShrink: 1, fontSize: 12.5 }}
+                      >
+                        {nextMonth}
+                      </Text>
+                      <Icon
+                        name="chevron-down"
+                        size={10}
+                        stroke={2.6}
+                        color={theme.palette.acc2}
+                      />
+                    </Pressable>
                   ) : null
                 ) : (
                   <Text

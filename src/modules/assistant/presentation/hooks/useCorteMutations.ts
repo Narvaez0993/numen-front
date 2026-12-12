@@ -8,7 +8,7 @@ import {
 import { invalidateMoneyViews } from '@/shared/presentation/query/moneyViews';
 
 import type { AgentFeed, AgentOutput } from '../../domain/types/AgentFeed';
-import { removeOutput, replaceInList, replaceOutput } from '../utils/feedCache';
+import { markDismissed, replaceInList, replaceOutput } from '../utils/feedCache';
 import { AGENT_FEED_KEY } from './useAgentFeed';
 import { SUMMARIES_KEY, corteKey } from './useCortes';
 
@@ -39,20 +39,32 @@ export function useMarkCorteRead() {
   });
 }
 
-/** Hides the card from the feed; «Resúmenes» keeps the history untouched. */
-export function useDismissCorte() {
+/**
+ * The notice's ×, for a Corte or a week alike: it never comes back on Home
+ * (`POST /outputs/:id/dismiss`), while «Resúmenes» keeps the history untouched
+ * and the ring stays lit until the output is opened. Optimistic — the notice
+ * leaves on tap — and put back if the server says no.
+ */
+export function useDismissOutput() {
   const queryClient = useQueryClient();
-  return useMutation<AgentOutput, Error, string>({
+  return useMutation<AgentOutput, Error, string, { previous: AgentFeed | undefined }>({
     mutationFn: async (outputId) => {
       const result = await dismissCorteUseCase.execute(outputId);
       if (!result.ok) throw result.error;
       return result.value;
     },
-    onMutate: (outputId) => {
+    onMutate: async (outputId) => {
+      await queryClient.cancelQueries({ queryKey: AGENT_FEED_KEY });
+      const previous = queryClient.getQueryData<AgentFeed>(AGENT_FEED_KEY);
       queryClient.setQueryData<AgentFeed>(AGENT_FEED_KEY, (old) =>
-        removeOutput(old, outputId),
+        markDismissed(old, outputId, new Date().toISOString()),
       );
+      return { previous };
     },
+    onError: (_error, _outputId, context) => {
+      if (context?.previous) queryClient.setQueryData(AGENT_FEED_KEY, context.previous);
+    },
+    onSuccess: (output) => patchEverywhere(queryClient, output),
   });
 }
 

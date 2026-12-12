@@ -1,14 +1,14 @@
 import type { AgentOutput } from '../../domain/types/AgentFeed';
 
 /**
- * The single announcement slot Home shows above the hero: the newest unread
- * output, Corte first. One slot on purpose — two banners at once would split
- * the same excitement, and the Corte is the month's event while the weekly is
- * its Monday follow-up (it gets the slot as soon as the Corte is watched).
+ * What Home's notice announces, in place of the hero's sentence: the newest
+ * output nobody opened or dismissed, Corte first. One slot on purpose — two
+ * notices at once would split the same excitement, and the Corte is the month's
+ * event while the week is its Monday follow-up (it gets the slot as soon as the
+ * Corte is watched).
  *
- * Read is the only exit: announcing is the slot's whole job, so it lives on
- * `readAt`, never on a dismissal the user would have to perform. Access after
- * that belongs to the shelf.
+ * Opening it is the usual exit; its × is the other, for good. Either way the
+ * Resúmenes ring in the header is the door that stays.
  */
 export function selectAnnouncement(outputs: AgentOutput[]): AgentOutput | null {
   const unread = outputs.filter((o) => o.readAt === null && o.dismissedAt === null);

@@ -161,6 +161,11 @@ export function weekdayName(iso: string, language = 'es'): string {
   return table(WEEKDAYS_LONG, language)[fromIsoDate(iso).getDay()]!;
 }
 
+/** `mar` / `Tue` — the weekday `iso` falls on, short, for a date tile. */
+export function weekdayShort(iso: string, language = 'es'): string {
+  return table(WEEKDAYS, language)[fromIsoDate(iso).getDay()]!;
+}
+
 /**
  * The label a day group carries: `hoy`, `ayer`, or `sáb 11 jul`. Derived, never
  * stored — a persisted "sáb 11 may" is a lie the day after it is written.
