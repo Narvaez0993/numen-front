@@ -213,6 +213,11 @@ export function AmountInput({
           color: 'transparent',
           fontSize: 16,
           padding: 0,
+          // Android draws a fully transparent colour as «no colour» and falls back
+          // to the theme's black, so the raw digits showed beside the formatted
+          // amount. Fading the whole field hides them whatever colour it picks; it
+          // still takes the tap and the typing.
+          ...(Platform.OS === 'android' ? { opacity: 0.02 } : null),
         }}
       />
     </Animated.View>
