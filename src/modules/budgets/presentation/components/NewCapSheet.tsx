@@ -231,7 +231,7 @@ export function NewCapSheet() {
       onClose={closeAndReset}
       top={step === 'amount' ? SHEET_TOP.amount : SHEET_TOP.create}
       fitContent={step === 'amount'}
-      paddingBottom={step === 'amount' ? lift.paddingBottom : undefined}
+      keyboardInset={step === 'amount' ? lift.inset : undefined}
       onLayout={step === 'amount' ? lift.onLayout : undefined}
       header={
         <>

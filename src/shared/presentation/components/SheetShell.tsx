@@ -37,6 +37,20 @@ const OUT = { scrim: 180, panel: 240 };
  *  that what IS shared between them lands in the same place every time. */
 export const SHEET_TOP = { create: 104, amount: 150, detail: 180 } as const;
 
+/**
+ * The safe area the panel keeps at its bottom edge — and drops while it rides above
+ * the keyboard.
+ *
+ * Inside a `Modal` the native `SafeAreaView` has no provider to ask, so it works its
+ * inset out from where it happens to be, and the two platforms disagree once the
+ * panel has moved: Android measures again and answers zero, iOS keeps the number it
+ * read when the sheet opened. Subtracting «the safe area» from the keyboard was
+ * therefore right on one and short on the other, and the save button ended up half
+ * behind the keys. Lifted, the panel pads the whole keyboard and this is switched off.
+ */
+const SAFE_BOTTOM = ['bottom'] as const;
+const SAFE_NONE = [] as const;
+
 type Props = {
   visible: boolean;
   onClose: () => void;
@@ -48,8 +62,12 @@ type Props = {
    * keyboard's is a different number on every device.
    */
   fitContent?: boolean;
-  /** Extra bottom padding while the keyboard is up. Only with `fitContent`. */
-  paddingBottom?: number;
+  /**
+   * How much of the screen the keyboard covers, from the bottom: `inset` from
+   * `useKeyboardInset`. Only with `fitContent`. While it is up the panel pays for
+   * all of it and for nothing else — see `SAFE_BOTTOM` below.
+   */
+  keyboardInset?: number;
   onLayout?: (
     event: Parameters<NonNullable<React.ComponentProps<typeof View>['onLayout']>>[0],
   ) => void;
@@ -92,7 +110,7 @@ export function SheetShell({
   onClose,
   top = SHEET_TOP.amount,
   fitContent = false,
-  paddingBottom,
+  keyboardInset = 0,
   onLayout,
   header,
   children,
@@ -101,6 +119,7 @@ export function SheetShell({
 }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const lifted = fitContent && keyboardInset > 0;
 
   // The Modal outlives `visible` by exactly one animation, so the sheet can be
   // seen leaving instead of blinking out.
@@ -196,6 +215,7 @@ export function SheetShell({
         </Animated.View>
 
         <Animated.View
+          testID="sheet-panel"
           onLayout={onLayout}
           style={[
             {
@@ -203,7 +223,9 @@ export function SheetShell({
               left: 0,
               right: 0,
               bottom: 0,
-              ...(fitContent ? { maxHeight: '94%', paddingBottom } : { top }),
+              ...(fitContent
+                ? { maxHeight: '94%', paddingBottom: lifted ? keyboardInset : 0 }
+                : { top }),
               borderTopLeftRadius: 34,
               borderTopRightRadius: 34,
               // Opaque, unlike the app's cards: a panel with its own content has to
@@ -215,7 +237,10 @@ export function SheetShell({
             panelStyle,
           ]}
         >
-          <SafeAreaView style={fitContent ? undefined : { flex: 1 }} edges={['bottom']}>
+          <SafeAreaView
+            style={fitContent ? undefined : { flex: 1 }}
+            edges={lifted ? SAFE_NONE : SAFE_BOTTOM}
+          >
             <View
               style={{
                 width: 38,

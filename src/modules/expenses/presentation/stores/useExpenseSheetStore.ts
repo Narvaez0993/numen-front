@@ -35,6 +35,10 @@ export type CaptureItem = {
   /** The pocket the expense came out of, when it did — only an account's expense has one. */
   pocketId: string | null;
   occurredOn: string;
+  /** `YYYY-MM` when the income was marked to count in the next month. */
+  countsIn: string | null;
+  /** The mark came from memory — the same words were marked last time. */
+  countsInRemembered: boolean;
   record: CapturedRecord | null;
   problem: string | null;
   /** «Cambiado de Café a Comida fuera» — the proof that a tap on a chip took. */

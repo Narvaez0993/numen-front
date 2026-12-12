@@ -59,6 +59,7 @@ const TABLER_PATHS: Record<string, string[]> = {
   // The sheet's own note field, and the arrow that sends what was typed.
   'note-lines': ['M4 5h16v14H4z', 'M8 9h8', 'M8 13h5'],
   'arrow-up': ['M12 19V5', 'M6 11l6 -6l6 6'],
+  'arrow-down': ['M12 5v14', 'M6 13l6 6l6 -6'],
 
   // Generic / nav
   plus: ['M12 5l0 14M5 12l14 0'],
@@ -67,6 +68,8 @@ const TABLER_PATHS: Record<string, string[]> = {
   'chevron-left': ['M15 6l-6 6 6 6'],
   'chevron-down': ['M6 9l6 6 6-6'],
   'arrow-left': ['M5 12l14 0M5 12l6 6M5 12l6-6'],
+  // An income marked for next month: the line under it says where it went.
+  'arrow-right': ['M5 12l14 0', 'M13 18l6 -6', 'M13 6l6 6'],
   search: ['M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6'],
   sparkles: [
     'M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2zm-7 12a6 6 0 0 1 6-6a6 6 0 0 1-6-6a6 6 0 0 1-6 6a6 6 0 0 1 6 6z',
@@ -258,6 +261,15 @@ const TABLER_PATHS: Record<string, string[]> = {
     'M7 11l5 5l5 -5',
     'M12 4l0 12',
   ],
+  // The Corte's share story: «Compartir» opens the phone's share sheet.
+  upload: ['M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2', 'M7 9l5 -5l5 5', 'M12 4l0 12'],
+  // The stories' first hint: tap to move on, hold to pause.
+  'hand-finger': [
+    'M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5',
+    'M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5',
+    'M14 10.5a1.5 1.5 0 0 1 3 0v1.5',
+    'M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47',
+  ],
 
   // Categories
   'tools-kitchen-2': [
@@ -366,6 +378,12 @@ const TABLER_PATHS: Record<string, string[]> = {
     'M4 11h16',
     'M11 15h1',
     'M12 15v3',
+  ],
+  // Resúmenes: two cards, one behind the other — the stories the agent leaves
+  // (the Corte and the week). From the Acceso boards.
+  stories: [
+    'M10.6 3h5.8a2.6 2.6 0 0 1 2.6 2.6v9.8a2.6 2.6 0 0 1 -2.6 2.6h-5.8a2.6 2.6 0 0 1 -2.6 -2.6v-9.8a2.6 2.6 0 0 1 2.6 -2.6z',
+    'M5 7v11.5a2.5 2.5 0 0 0 2.5 2.5h7.5',
   ],
   'calendar-event': [
     'M4 5m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z',

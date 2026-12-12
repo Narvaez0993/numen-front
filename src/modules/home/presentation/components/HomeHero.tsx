@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
@@ -19,11 +20,6 @@ export type HeroFace =
       /** Signed share against the same stretch of last month. `null` on a first
        *  month — a zero there would read as "you spent the same". */
       change: number | null;
-      /** The month of the last Corte that exists — the one that already closed,
-       *  never the month in progress, which has no Corte yet. `null` before the
-       *  first one, and then there is no link: it would open an empty list. */
-      corteMonth: string | null;
-      onCortePress: () => void;
     }
   | { kind: 'goal'; goal: HeroGoal; onPress: () => void }
   | {
@@ -60,7 +56,14 @@ export type HeroFace =
       onAddSource: () => void;
     };
 
-type Props = { face: HeroFace };
+type Props = {
+  face: HeroFace;
+  /**
+   * Takes the sentence's place while a Corte or a week is new — Home's notice.
+   * The figure under it stays: the notice is news, the month is still the month.
+   */
+  notice?: ReactNode;
+};
 
 /**
  * The sentence, then the figure.
@@ -84,9 +87,11 @@ type Props = { face: HeroFace };
  * card from the design before this one and the only thing on Home that still
  * looked like it.
  */
-export function HomeHero({ face }: Props) {
+export function HomeHero({ face, notice }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  // The notice, when there is one, stands where the face's sentence would.
+  const lead = (sentence: ReactNode) => notice ?? sentence;
 
   switch (face.kind) {
     case 'spend': {
@@ -94,7 +99,7 @@ export function HomeHero({ face }: Props) {
       const lighter = (face.change ?? 0) < 0;
       return (
         <Shape
-          sentence={
+          sentence={lead(
             <Sentence
               i18nKey={
                 pct === null
@@ -104,15 +109,9 @@ export function HomeHero({ face }: Props) {
                     : 'home.hero.heavier'
               }
               values={{ pct }}
-            />
-          }
+            />,
+          )}
           label={t('home.hero.spent')}
-          link={
-            face.corteMonth === null
-              ? undefined
-              : t('home.hero.corte', { month: face.corteMonth })
-          }
-          onLink={face.onCortePress}
           amount={face.spent}
         />
       );
@@ -122,13 +121,13 @@ export function HomeHero({ face }: Props) {
       const { goal } = face;
       return (
         <Shape
-          sentence={
+          sentence={lead(
             <Sentence
               i18nKey={goal.pct >= 1 ? 'home.hero.goalDone' : 'home.hero.goal'}
               // Floored: «100%» has to mean the goal is reached, not 99.6% of it.
               values={{ pct: Math.floor(goal.pct * 100), name: goal.name }}
-            />
-          }
+            />,
+          )}
           label={t('home.hero.saved')}
           link={t('home.hero.goals')}
           onLink={face.onPress}
@@ -141,12 +140,12 @@ export function HomeHero({ face }: Props) {
     case 'saved':
       return (
         <Shape
-          sentence={
+          sentence={lead(
             <Sentence
               i18nKey={face.saved < 0 ? 'home.hero.overspent' : 'home.hero.keeps'}
               values={{ pct: Math.round(face.savingsRate * 100) }}
-            />
-          }
+            />,
+          )}
           label={t('home.hero.savedMonth')}
           link={t('home.hero.newGoal')}
           onLink={face.onNewGoal}
@@ -173,7 +172,7 @@ export function HomeHero({ face }: Props) {
         );
       return (
         <Shape
-          sentence={sentence}
+          sentence={lead(sentence)}
           label={t('home.hero.owe')}
           // People's debts live in Deudas; a card's lives with the accounts.
           link={people ? t('home.hero.debts') : t('home.hero.cards')}
@@ -199,11 +198,11 @@ export function HomeHero({ face }: Props) {
     case 'start':
       return (
         <Shape
-          sentence={
+          sentence={lead(
             <Sentence
               i18nKey={face.hasSources ? 'home.hero.start' : 'home.hero.startSource'}
-            />
-          }
+            />,
+          )}
           label={t('home.hero.spent')}
           link={t(face.hasSources ? 'home.hero.startLink' : 'home.hero.startSourceLink')}
           onLink={face.hasSources ? face.onCapture : face.onAddSource}
@@ -215,7 +214,7 @@ export function HomeHero({ face }: Props) {
       const key = face.objective ?? 'gastos';
       return (
         <Shape
-          sentence={<Sentence i18nKey={`home.hero.invite.${key}`} />}
+          sentence={lead(<Sentence i18nKey={`home.hero.invite.${key}`} />)}
           label={t('home.hero.spent')}
           link={t(`home.invite.${key}.action`)}
           onLink={face.onPress}
@@ -238,7 +237,7 @@ function Shape({
   sentence: React.ReactNode;
   label: string;
   link?: string;
-  onLink: () => void;
+  onLink?: () => void;
   amount: number;
   suffix?: string;
   footnote?: React.ReactNode;

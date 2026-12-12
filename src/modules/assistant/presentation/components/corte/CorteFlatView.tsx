@@ -1,19 +1,26 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ProgressBar, SectionLabel, Text } from '@/shared/presentation/components';
+import { Aurora, Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
-import { monthName, shortDate, weekdayName } from '@/shared/presentation/utils/dates';
-import { formatMoney } from '@/shared/presentation/utils/formatMoney';
+import { capitalized, monthName } from '@/shared/presentation/utils/dates';
 
-import type { AgentOutput, Slide } from '../../../domain/types/AgentFeed';
-import { PlayRow } from './PlayRow';
+import type { AgentOutput, AgentPlay } from '../../../domain/types/AgentFeed';
+import { weekLabel } from '../../utils/weekStory';
+import type { ShareCardKind } from '../stories/corte/ShareCards';
+import type { ShareAction } from '../stories/corte/ShareStory';
+import { Story } from '../stories/Story';
+import { StoryProvider, useListStoryContext } from '../stories/StoryContext';
 
 type Props = {
+  /** A Corte or a weekly review. */
   corte: AgentOutput;
-  /** Rendered under the play row (the apply button, when that slice lands). */
-  playAction?: (playId: string) => ReactNode;
+  /** Back to the stories, at the story the list was opened from. */
+  onBack: () => void;
+  playAction?: (play: AgentPlay) => ReactNode;
+  onShare?: (card: ShareCardKind, action: ShareAction) => void;
 };
 
 export function corteTitle(period: string, language: string): string {
@@ -21,152 +28,110 @@ export function corteTitle(period: string, language: string): string {
 }
 
 /**
- * The analytical view: every slide as a well-organized flat list. This is the
- * archive's reading mode — same frozen data as the stories, none of the show.
+ * The reading mode: the same stories, one under the other, still — the Corte's
+ * ten or the week's six. Every
+ * story here IS the story component of the player with its motion off — no
+ * second renderer to drift from the first. Nothing is added around them either:
+ * the first month says it is the first month once, in its own sentence.
  */
-export function CorteFlatView({ corte, playAction }: Props) {
+export function CorteFlatView({ corte, onBack, playAction, onShare }: Props) {
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
-  const language = i18n.language;
-
-  const renderSlide = (slide: Slide): ReactNode => {
-    switch (slide.type) {
-      case 'cover':
-        return (
-          <Text
-            variant="caption"
-            color={theme.colors.textSecondary}
-            style={{ lineHeight: 18 }}
-          >
-            {slide.text}
-          </Text>
-        );
-      case 'big_number':
-        return (
-          <View style={{ gap: 4 }}>
-            <SectionLabel>{t('assistant.corte.flat.spent')}</SectionLabel>
-            <Text variant="label" style={{ fontSize: 34, letterSpacing: -1 }}>
-              {formatMoney(slide.amount)}
-            </Text>
-            <Text variant="caption" color={theme.colors.textSecondary}>
-              {t('assistant.corte.flat.movements', { count: slide.count })}
-            </Text>
-          </View>
-        );
-      case 'category_bars':
-        return (
-          <View style={{ gap: 10 }}>
-            <SectionLabel>{t('assistant.corte.flat.topCategories')}</SectionLabel>
-            {slide.bars.map((bar) => (
-              <View key={bar.categoryId} style={{ gap: 4 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text variant="caption">{bar.name}</Text>
-                  <Text variant="caption" color={theme.colors.textSecondary}>
-                    {formatMoney(bar.amount)} · {Math.round(bar.pct * 100)}%
-                  </Text>
-                </View>
-                <ProgressBar pct={bar.pct} color={theme.colors.accentMint} />
-              </View>
-            ))}
-          </View>
-        );
-      case 'fun_fact':
-        return (
-          <View style={{ gap: 4 }}>
-            <SectionLabel>{t('assistant.corte.flat.heaviestDay')}</SectionLabel>
-            <Text variant="label" style={{ fontSize: 16 }}>
-              {weekdayName(slide.day, language)} {shortDate(slide.day, language)}
-            </Text>
-            <Text variant="caption" color={theme.colors.textSecondary}>
-              {formatMoney(slide.amount)} ·{' '}
-              {t('assistant.corte.flat.movements', { count: slide.count })}
-            </Text>
-          </View>
-        );
-      case 'pulse': {
-        const pct = Math.round(Math.abs(slide.deltaPct) * 100);
-        const less = slide.deltaPct <= 0;
-        return (
-          <View style={{ gap: 4 }}>
-            <SectionLabel>{t('assistant.corte.flat.pulse')}</SectionLabel>
-            <Text
-              variant="label"
-              color={less ? theme.colors.accentMint : theme.colors.accentCoral}
-              style={{ fontSize: 16 }}
-            >
-              {less
-                ? t('assistant.corte.flat.spentLess', { pct })
-                : t('assistant.corte.flat.spentMore', { pct })}
-            </Text>
-            <Text variant="caption" color={theme.colors.textSecondary}>
-              {formatMoney(slide.current)} · {formatMoney(slide.previous)}{' '}
-              {t('assistant.corte.flat.previousMonth')}
-            </Text>
-          </View>
-        );
-      }
-      case 'goal':
-        return (
-          <View style={{ gap: 6 }}>
-            <SectionLabel>{t('assistant.corte.flat.goal')}</SectionLabel>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text variant="caption">{slide.name}</Text>
-              <Text variant="caption" color={theme.colors.textSecondary}>
-                {formatMoney(slide.saved)} / {formatMoney(slide.target)}
-              </Text>
-            </View>
-            <ProgressBar pct={slide.pct} color={theme.colors.accentPurple} />
-            {slide.neededPerMonth !== null ? (
-              <Text variant="caption" color={theme.colors.textSecondary}>
-                {t('assistant.corte.flat.neededPerMonth', {
-                  amount: formatMoney(slide.neededPerMonth),
-                })}
-              </Text>
-            ) : null}
-          </View>
-        );
-      case 'first_month':
-        return (
-          <View style={{ gap: 4 }}>
-            <SectionLabel>{t('assistant.corte.flat.firstMonth')}</SectionLabel>
-            <Text
-              variant="caption"
-              color={theme.colors.textSecondary}
-              style={{ lineHeight: 18 }}
-            >
-              {slide.text}
-            </Text>
-          </View>
-        );
-      case 'play': {
-        const play = corte.plays.find((p) => p.id === slide.playId);
-        if (!play) return null;
-        return (
-          <View style={{ gap: 8 }}>
-            <SectionLabel>{t('assistant.corte.flat.play')}</SectionLabel>
-            <PlayRow play={play} action={playAction?.(play.id)} />
-          </View>
-        );
-      }
-    }
-  };
+  const insets = useSafeAreaInsets();
+  const context = useListStoryContext(corte);
+  const weekly = corte.kind === 'weekly_review';
+  const title = weekly
+    ? t('assistant.weekly.list.title', { range: weekLabel(corte.period, i18n.language) })
+    : t('assistant.corte.list.title', {
+        month: capitalized(corteTitle(corte.period, i18n.language)),
+      });
 
   return (
-    <View style={{ gap: 18 }}>
-      {corte.slides.map((slide) => (
-        <View key={slide.id} style={{ gap: 8 }}>
-          {renderSlide(slide)}
-          {slide.type !== 'cover' && slide.type !== 'play' ? (
-            <Text
-              variant="caption"
-              color={theme.colors.textTertiary}
-              style={{ fontSize: 12, lineHeight: 17 }}
-            >
-              {slide.text}
-            </Text>
-          ) : null}
-        </View>
-      ))}
-    </View>
+    <Aurora>
+      <View
+        style={{
+          paddingTop: insets.top + 4,
+          paddingHorizontal: 8,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('assistant.corte.list.back')}
+          onPress={onBack}
+          hitSlop={4}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <View
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.colors.bgSurface,
+              borderWidth: 1,
+              borderColor: theme.colors.borderSubtle,
+            }}
+          >
+            <Icon name="chevron-left" size={18} color={theme.colors.textPrimary} />
+          </View>
+        </Pressable>
+        <Text
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            textAlign: 'center',
+            fontSize: 15,
+            fontWeight: '500',
+            letterSpacing: -0.3,
+          }}
+        >
+          {title}
+        </Text>
+        <View style={{ width: 44 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: insets.bottom + 40,
+        }}
+      >
+        {corte.slides.length === 0 ? (
+          <Text
+            color={theme.colors.textSecondary}
+            style={{ textAlign: 'center', marginTop: 40 }}
+          >
+            {weekly ? t('assistant.weekly.list.empty') : t('assistant.corte.list.empty')}
+          </Text>
+        ) : (
+          <StoryProvider value={context}>
+            {corte.slides.map((slide, k) => (
+              <View
+                key={slide.id}
+                testID={`corte-list-${slide.type}`}
+                style={{
+                  paddingVertical: 24,
+                  borderTopWidth: k === 0 ? 0 : 1,
+                  borderTopColor: theme.colors.borderSubtle,
+                }}
+              >
+                <Story slide={slide} playAction={playAction} onShare={onShare} />
+              </View>
+            ))}
+          </StoryProvider>
+        )}
+      </ScrollView>
+    </Aurora>
   );
 }

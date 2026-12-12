@@ -1,4 +1,9 @@
-import type { Movement, MovementType, SourceRef } from '@/modules/movements/domain';
+import {
+  isMonthEnd,
+  type Movement,
+  type MovementType,
+  type SourceRef,
+} from '@/modules/movements/domain';
 
 /** What was used the last time something was written down with the same words. */
 export type Recollection = {
@@ -24,6 +29,13 @@ export type CaptureMemory = {
   /** Where money of this type usually goes out of (or into): the most recent
    *  one in this category when it has history, else the most recent of the type. */
   usualSource: (type: MovementType, categoryId?: string | null) => SourceRef | null;
+  /**
+   * Whether an income written with these words goes to the next month: it does
+   * when the last one with the same words, at the end of a month, was marked
+   * that way. Unmarking that one forgets it; a payday mid-month (nothing to
+   * mark) neither remembers nor forgets.
+   */
+  marksNextMonth: (description: string) => boolean;
 };
 
 /** «  Almuerzo  con Juan » and «almuerzo con juan» are the same words. */
@@ -89,6 +101,18 @@ export function buildCaptureMemory(movements: readonly Movement[]): CaptureMemor
           ? sameType.find((movement) => movement.categoryId === categoryId)
           : undefined;
       return (inCategory ?? sameType[0])?.source ?? null;
+    },
+
+    marksNextMonth: (description) => {
+      const words = normalizeDescription(description);
+      if (words.length === 0) return false;
+      const last = recent.find(
+        (movement) =>
+          movement.type === 'income' &&
+          (movement.countsIn !== null || isMonthEnd(movement.occurredOn)) &&
+          normalizeDescription(movement.description) === words,
+      );
+      return last !== undefined && last.countsIn !== null;
     },
   };
 }

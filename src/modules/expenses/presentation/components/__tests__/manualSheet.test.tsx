@@ -268,6 +268,7 @@ const spent = (
   occurredOn,
   capturedVia: 'manual',
   pocketId: null,
+  countsIn: null,
   subscriptionId: null,
 });
 
@@ -357,5 +358,182 @@ describe('Finding the category', () => {
 
     expect(screen.getByRole('button', { name: 'Comida' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Salario' })).toBeNull();
+  });
+});
+
+const paid = (
+  description: string,
+  occurredOn: string,
+  countsIn: string | null,
+): Movement => ({
+  ...spent(description, 'salario', occurredOn),
+  type: 'income',
+  countsIn,
+});
+
+/** The month-end pill, found by what it says. */
+const markPill = (label: string) => screen.getByRole('button', { name: label });
+const savedWith = (onSave: jest.Mock) =>
+  onSave.mock.calls[0]?.[0] as Record<string, unknown>;
+
+describe('Cuenta en el mes siguiente', () => {
+  const payday = { description: 'Nómina', amount: 3_200_000, occurredOn: '2026-11-28' };
+
+  it('offers the next month for an income in the last days of its month', () => {
+    const { onSave } = mount({ type: 'income', values: payday });
+
+    expect(markPill('Cuenta en noviembre').props.accessibilityState).toEqual({
+      selected: false,
+    });
+    expect(
+      screen.getByText(
+        'Es fin de mes. Si es tu pago, toca «Cuenta en noviembre» para pasarlo a diciembre.',
+      ),
+    ).toBeTruthy();
+
+    fireEvent.press(markPill('Cuenta en noviembre'));
+
+    expect(markPill('Cuenta en diciembre').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(
+      screen.getByText(
+        'Se suma a diciembre aunque la fecha diga 28 de noviembre. La próxima «Nómina» llegará marcada.',
+      ),
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+    // The date stays; only the month it counts in changes.
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ occurredOn: '2026-11-28', countsIn: '2026-12' }),
+    );
+  });
+
+  it('says only where it goes when there are no words to remember', () => {
+    mount({ type: 'income', values: { amount: 3_200_000, occurredOn: '2026-11-28' } });
+
+    fireEvent.press(markPill('Cuenta en noviembre'));
+
+    expect(
+      screen.getByText('Se suma a diciembre aunque la fecha diga 28 de noviembre.'),
+    ).toBeTruthy();
+  });
+
+  it('goes back to its own month with a second tap', () => {
+    const { onSave } = mount({ type: 'income', values: payday });
+
+    fireEvent.press(markPill('Cuenta en noviembre'));
+    fireEvent.press(markPill('Cuenta en diciembre'));
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+
+    expect(savedWith(onSave).countsIn).toBeUndefined();
+  });
+
+  it('rolls December into January', () => {
+    const { onSave } = mount({
+      type: 'income',
+      values: { ...payday, occurredOn: '2026-12-28' },
+    });
+    expect(
+      screen.getByText(
+        'Es fin de mes. Si es tu pago, toca «Cuenta en diciembre» para pasarlo a enero.',
+      ),
+    ).toBeTruthy();
+
+    fireEvent.press(markPill('Cuenta en diciembre'));
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ countsIn: '2027-01' }));
+  });
+
+  it('is not offered mid-month', () => {
+    const mid = mount({
+      type: 'income',
+      values: { ...payday, occurredOn: '2026-11-15' },
+    });
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
+    expect(screen.queryByText(/Es fin de mes/)).toBeNull();
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+    expect(savedWith(mid.onSave).countsIn).toBeUndefined();
+  });
+
+  it('is not offered for an expense at the end of the month', () => {
+    mount({ values: { ...payday, description: 'Arriendo' } });
+
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
+  });
+
+  it('drops the mark when it stops being an income', () => {
+    const { onSave } = mount({ type: 'income', values: payday });
+    fireEvent.press(markPill('Cuenta en noviembre'));
+
+    fireEvent.press(screen.getByText('Gasto'));
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
+
+    fireEvent.press(screen.getByText('Ingreso'));
+    expect(markPill('Cuenta en noviembre').props.accessibilityState).toEqual({
+      selected: false,
+    });
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+    expect(savedWith(onSave).countsIn).toBeUndefined();
+  });
+
+  it('comes marked when the same words were marked last time', () => {
+    mockHistory = [paid('Nómina', '2026-10-30', '2026-11')];
+    const { onSave } = mount({
+      type: 'income',
+      values: { amount: 3_200_000, occurredOn: '2026-11-28' },
+    });
+    expect(markPill('Cuenta en noviembre')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('En qué fue'), 'nomina');
+
+    expect(markPill('Cuenta en diciembre').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ countsIn: '2026-12' }));
+  });
+
+  it('comes unmarked once the last one was left in its own month', () => {
+    mockHistory = [
+      paid('Nómina', '2026-10-30', '2026-11'),
+      paid('Nómina', '2026-11-28', null),
+    ];
+    mount({ type: 'income', values: { amount: 3_200_000, occurredOn: '2026-12-29' } });
+
+    fireEvent.changeText(screen.getByLabelText('En qué fue'), 'Nómina');
+
+    expect(markPill('Cuenta en diciembre').props.accessibilityState).toEqual({
+      selected: false,
+    });
+  });
+
+  it('never re-marks what the user just unmarked', () => {
+    mockHistory = [paid('Nómina', '2026-10-30', '2026-11')];
+    const { onSave } = mount({ type: 'income', values: payday });
+    expect(markPill('Cuenta en diciembre')).toBeTruthy();
+
+    fireEvent.press(markPill('Cuenta en diciembre'));
+    fireEvent.changeText(screen.getByLabelText('En qué fue'), 'Nómina ');
+
+    expect(markPill('Cuenta en noviembre')).toBeTruthy();
+    fireEvent.press(screen.getByText('Guardar ingreso'));
+    expect(savedWith(onSave).countsIn).toBeUndefined();
+  });
+
+  it('says it in English too', async () => {
+    await i18n.changeLanguage('en');
+    mount({ type: 'income', values: { ...payday, description: 'Payroll' } });
+
+    fireEvent.press(markPill('Counts in November'));
+
+    expect(markPill('Counts in December')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'It counts toward December even though the date says November 28. The next «Payroll» will come marked.',
+      ),
+    ).toBeTruthy();
+    await i18n.changeLanguage('es');
   });
 });

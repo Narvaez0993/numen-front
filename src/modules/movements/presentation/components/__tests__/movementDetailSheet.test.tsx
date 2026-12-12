@@ -49,6 +49,7 @@ const INCOME: Movement = {
   occurredOn: '2026-11-10',
   capturedVia: 'manual',
   pocketId: null,
+  countsIn: null,
   subscriptionId: null,
 };
 
@@ -122,5 +123,81 @@ describe('HU-24 · Confirmación antes de borrar', () => {
     expect(onDelete).not.toHaveBeenCalled();
     expect(screen.queryByText('¿Borro «Almuerzo»?')).toBeNull();
     expect(screen.getByText('Borrar movimiento')).toBeTruthy();
+  });
+});
+
+describe('Cuenta en el mes siguiente · al editar un ingreso', () => {
+  const PAYDAY: Movement = {
+    ...INCOME,
+    description: 'Nómina',
+    occurredOn: '2026-11-28',
+  };
+  const pill = (label: string) => screen.getByRole('button', { name: label });
+
+  it('offers to move an income at the end of the month to the next one', () => {
+    const onSave = jest.fn();
+    mountDetail(PAYDAY, { onSave });
+
+    expect(
+      screen.getByText(
+        'Es fin de mes. Si es tu pago, toca «Cuenta en noviembre» para pasarlo a diciembre.',
+      ),
+    ).toBeTruthy();
+    fireEvent.press(pill('Cuenta en noviembre'));
+    expect(pill('Cuenta en diciembre').props.accessibilityState).toEqual({
+      selected: true,
+    });
+
+    fireEvent.press(screen.getByText('Guardar cambios'));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ occurredOn: '2026-11-28', countsIn: '2026-12' }),
+    );
+  });
+
+  it('takes the mark off a marked income', () => {
+    const onSave = jest.fn();
+    mountDetail({ ...PAYDAY, countsIn: '2026-12' }, { onSave });
+
+    expect(
+      screen.getByText(
+        'Se suma a diciembre aunque la fecha diga 28 de noviembre. La próxima «Nómina» llegará marcada.',
+      ),
+    ).toBeTruthy();
+    fireEvent.press(pill('Cuenta en diciembre'));
+    fireEvent.press(screen.getByText('Guardar cambios'));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ countsIn: null }));
+  });
+
+  it('leaves the mark alone when nothing about it changed', () => {
+    const onSave = jest.fn();
+    mountDetail({ ...PAYDAY, countsIn: '2026-12' }, { onSave });
+
+    fireEvent.press(screen.getByText('Guardar cambios'));
+
+    expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty('countsIn');
+  });
+
+  it('still shows the mark outside the last days, so it can be taken off', () => {
+    const onSave = jest.fn();
+    mountDetail({ ...PAYDAY, occurredOn: '2026-11-10', countsIn: '2026-12' }, { onSave });
+
+    fireEvent.press(pill('Cuenta en diciembre'));
+
+    // The switch stays where the thumb is; «es fin de mes» would not be true here.
+    expect(pill('Cuenta en noviembre')).toBeTruthy();
+    expect(screen.queryByText(/Es fin de mes/)).toBeNull();
+    fireEvent.press(screen.getByText('Guardar cambios'));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ countsIn: null }));
+  });
+
+  it('offers nothing mid-month', () => {
+    mountDetail({ ...PAYDAY, occurredOn: '2026-11-10' });
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
+  });
+
+  it('offers nothing on an expense at the end of the month', () => {
+    mountDetail({ ...PAYDAY, type: 'expense', description: 'Arriendo' });
+    expect(screen.queryByText(/Cuenta en/)).toBeNull();
   });
 });

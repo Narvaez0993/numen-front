@@ -23,6 +23,8 @@ export type MovementResponse = {
   /** Absent until the API sends it everywhere: reads as `null`. */
   pocket_id?: string | null;
   occurred_on: string;
+  /** `YYYY-MM` on an income marked for the next month. Absent reads as `null`. */
+  counts_in?: string | null;
   captured_via: string;
   subscription_id: string | null;
 };
@@ -44,6 +46,7 @@ export function toMovement(dto: MovementResponse): Movement {
     categoryId: dto.category_id,
     pocketId: dto.pocket_id ?? null,
     occurredOn: dto.occurred_on,
+    countsIn: dto.counts_in ?? null,
     capturedVia: dto.captured_via as CapturedVia,
     subscriptionId: dto.subscription_id,
   };

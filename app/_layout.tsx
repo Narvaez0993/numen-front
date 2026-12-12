@@ -6,6 +6,7 @@ import {
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setOnSessionExpired } from '@/core/di/container';
@@ -14,6 +15,7 @@ import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/use
 import { ThemedStatusBar } from '@/shared/presentation/components';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { AppProviders } from '@/shared/presentation/providers';
+import { AnimatedSplash, useBootStore } from '@/shared/presentation/splash';
 import { useTheme } from '@/shared/presentation/theme';
 
 /**
@@ -35,6 +37,13 @@ function RootGate() {
   const profileDone = useOnboardingStore((s) => s.profileDone);
 
   const ready = authHydrated && onbHydrated;
+  const markAppReady = useBootStore((s) => s.markAppReady);
+
+  // Tells the launch animation it may leave: this gate only mounts once the fonts
+  // are in, so "ready" here means the first screen can be drawn.
+  useEffect(() => {
+    if (ready) markAppReady();
+  }, [ready, markAppReady]);
 
   useEffect(() => {
     setOnSessionExpired(() => clearSession());
@@ -123,6 +132,10 @@ function RootNavigator() {
           name="corte/[id]"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
+        <Stack.Screen
+          name="weekly/[id]"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
       </Stack>
       <RootGate />
     </NavigationThemeProvider>
@@ -132,11 +145,15 @@ function RootNavigator() {
 export default function RootLayout() {
   // The cache is per user: signing out or switching accounts empties it.
   const userId = useAuthStore((s) => s.session?.userId ?? null);
+  // Gesture Handler's root: the Corte's swipe-down-to-close needs it.
   return (
-    <SafeAreaProvider>
-      <AppProviders sessionKey={userId}>
-        <RootNavigator />
-      </AppProviders>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AppProviders sessionKey={userId}>
+          <RootNavigator />
+        </AppProviders>
+        <AnimatedSplash />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

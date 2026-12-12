@@ -16,10 +16,12 @@ const config: ExpoConfig = {
   experiments: {
     typedRoutes: true,
   },
+  // Only the colour: the launch animation (src/shared/presentation/splash) draws the
+  // rest. The image is a clear square so Android 12+ does not put the app icon there.
   splash: {
-    image: './assets/splash-icon.png',
+    image: './assets/splash-blank.png',
     resizeMode: 'contain',
-    backgroundColor: '#F4F2F7',
+    backgroundColor: '#0B0919',
   },
   ios: {
     supportsTablet: true,
@@ -32,7 +34,8 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundImage: './assets/adaptive-icon-background.png',
-      backgroundColor: '#F4F2F7',
+      monochromeImage: './assets/adaptive-icon-monochrome.png',
+      backgroundColor: '#0B0919',
     },
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,

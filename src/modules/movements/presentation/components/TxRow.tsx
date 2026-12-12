@@ -8,6 +8,7 @@ import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import type { Movement } from '../../domain';
 import type { ResolvedCategory, ResolvedSource } from '../hooks/useMovementCatalogs';
+import { countsInLabel } from '../utils/countsIn';
 
 type Props = {
   movement: Movement;
@@ -17,6 +18,11 @@ type Props = {
   pocketName?: string;
   /** Where a transfer left from; `source` is where it landed. */
   from?: ResolvedSource;
+  /** Says something else under the title than «category · account». */
+  subtitle?: string;
+  /** The month (`YYYY-MM`) the list belongs to: an income counted in it needs no
+   *  tag saying so. Without it, every marked income wears its tag. */
+  listMonth?: string;
   last: boolean;
   onPress?: () => void;
 };
@@ -48,11 +54,14 @@ export function TxRow({
   source,
   pocketName,
   from,
+  subtitle: subtitleOverride,
+  listMonth,
   last,
   onPress,
 }: Props) {
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language.startsWith('en') ? 'en' : 'es';
 
   const isTransfer = movement.type === 'transfer';
   const isIncome = movement.type === 'income';
@@ -68,9 +77,17 @@ export function TxRow({
     isIncome && movement.categoryId === null
       ? t('movements.uncategorizedIncome')
       : category?.name;
-  const subtitle = isTransfer
-    ? t('movements.transferNote')
-    : [categoryName, pocketName ?? source?.name].filter(Boolean).join(' · ');
+  const subtitle =
+    subtitleOverride ??
+    (isTransfer
+      ? t('movements.transferNote')
+      : [categoryName, pocketName ?? source?.name].filter(Boolean).join(' · '));
+  // An income paid at the end of a month for the next one: its date stays, and a
+  // small tag says which month it counts in.
+  const countsIn =
+    isIncome && movement.countsIn !== null && movement.countsIn !== listMonth
+      ? movement.countsIn
+      : null;
   // A transfer moved no money in or out, so it sits back — in the secondary ink,
   // the way the design draws it, instead of fading the whole row.
   const ink = isTransfer ? theme.colors.textSecondary : theme.colors.textPrimary;
@@ -147,6 +164,27 @@ export function TxRow({
           >
             {subtitle}
           </Text>
+        ) : null}
+        {countsIn !== null ? (
+          <View
+            style={{
+              alignSelf: 'flex-start',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              marginTop: 5,
+              paddingVertical: 3,
+              paddingLeft: 7,
+              paddingRight: 8,
+              borderRadius: 999,
+              backgroundColor: withAlpha(theme.palette.acc, 0.14),
+            }}
+          >
+            <Icon name="calendar" size={11} stroke={2.2} color={theme.palette.acc2} />
+            <Text color={theme.palette.acc2} style={{ fontSize: 11 }}>
+              {countsInLabel(t, countsIn, language)}
+            </Text>
+          </View>
         ) : null}
       </View>
 

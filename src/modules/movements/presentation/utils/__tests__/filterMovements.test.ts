@@ -47,6 +47,7 @@ const mov = (id: string, overrides: Partial<Movement>): Movement => ({
   occurredOn: '2026-11-10',
   capturedVia: 'manual',
   pocketId: null,
+  countsIn: null,
   subscriptionId: null,
   ...overrides,
 });

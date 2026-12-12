@@ -18,6 +18,7 @@ const mov = (id: string, categoryId: string | null): Movement => ({
   occurredOn: '2026-12-08',
   capturedVia: 'manual',
   pocketId: null,
+  countsIn: null,
   subscriptionId: null,
 });
 

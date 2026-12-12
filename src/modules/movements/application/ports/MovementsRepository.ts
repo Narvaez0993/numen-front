@@ -14,6 +14,11 @@ export type MovementsQuery = {
   sourceId?: string;
   categoryId?: string;
   pocketId?: string;
+  /**
+   * `YYYY-MM`: only the incomes that arrived early for that month — dated in the
+   * month before, marked to count in this one.
+   */
+  countedIn?: string;
   limit?: number;
 };
 

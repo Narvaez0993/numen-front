@@ -8,6 +8,7 @@
  */
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
 
 import { i18n } from '@/shared/infrastructure/i18n';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
@@ -99,31 +100,30 @@ describe('HomeHero', () => {
     expect(screen.getByText('1.400.000')).toBeTruthy();
   });
 
-  it('keeps the design face for spending, with the Corte link', () => {
-    renderFace({
-      kind: 'spend',
-      spent: 2_184_300,
-      change: -0.12,
-      corteMonth: 'septiembre',
-      onCortePress: jest.fn(),
-    });
+  it('keeps the design face for spending — the Corte has its own door now', () => {
+    renderFace({ kind: 'spend', spent: 2_184_300, change: -0.12 });
 
     expect(screen.getByText('12% más liviana')).toBeTruthy();
     expect(screen.getByText('Gastado')).toBeTruthy();
-    expect(screen.getByText('El Corte de septiembre')).toBeTruthy();
     expect(screen.getByText('2.184.300')).toBeTruthy();
+    // The «El Corte de …» link moved to the header's ring and Home's notice.
+    expect(screen.queryByText(/El Corte de/)).toBeNull();
   });
 
-  it('draws no Corte link before the first Corte exists', () => {
-    renderFace({
-      kind: 'spend',
-      spent: 50_000,
-      change: null,
-      corteMonth: null,
-      onCortePress: jest.fn(),
-    });
+  it('lets the notice stand where the sentence was, and keeps the figure', () => {
+    render(
+      <ThemeProvider>
+        <HomeHero
+          face={{ kind: 'spend', spent: 1_008_600, change: null }}
+          notice={<Text>Tu noviembre, contado.</Text>}
+        />
+      </ThemeProvider>,
+    );
 
-    expect(screen.queryByText(/El Corte de/)).toBeNull();
+    expect(screen.getByText('Tu noviembre, contado.')).toBeTruthy();
+    expect(screen.queryByText(/primer mes/)).toBeNull();
+    expect(screen.getByText('Gastado')).toBeTruthy();
+    expect(screen.getByText('1.008.600')).toBeTruthy();
   });
 
   it('asks for the missing piece and still shows the month', () => {

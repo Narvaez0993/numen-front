@@ -13,13 +13,19 @@ import {
 import { CategoryPicker } from '@/modules/categories/presentation/components/CategoryPicker';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import {
+  canCountInNextMonth,
   InvalidMovementError,
+  nextMonthKey,
   type MovementField,
   type NewMovement,
   type SourceRef,
 } from '@/modules/movements/domain';
 import { useCreateMovement } from '@/modules/movements/presentation/hooks/useCreateMovement';
 import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useMovementCatalogs';
+import {
+  countsInLabel,
+  countsInSavedLine,
+} from '@/modules/movements/presentation/utils/countsIn';
 import { DatePickerSheet } from '@/shared/presentation/components';
 import { ChooseSheet } from '@/shared/presentation/components/ChooseSheet';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
@@ -263,6 +269,11 @@ export function ExpenseSheet({ showFab = false }: Props) {
         title: only.description,
         amount: signed(only),
         income: only.incoming,
+        // A marked income says where it went, and a tap there takes it back.
+        nextMonth:
+          only.type === 'income' && only.countsIn !== null
+            ? countsInSavedLine(t, language, only.countsIn, only.countsInRemembered)
+            : null,
       };
     }
     const { expenses, incomes, total } = sameKind(own);
@@ -304,6 +315,15 @@ export function ExpenseSheet({ showFab = false }: Props) {
       items.filter((item) => item.captureId === result.id).map((item) => item.id),
     );
     setResult(null);
+  };
+
+  /** «Va a diciembre» tapped: the income goes back to its own month. */
+  const handleResultUnmark = () => {
+    if (result === null) return;
+    const marked = items.find(
+      (item) => item.captureId === result.id && item.countsIn !== null,
+    );
+    if (marked) capture.updateItem(marked.id, { countsIn: null }, null);
   };
 
   const dismissResult = (id: number) => {
@@ -429,6 +449,12 @@ export function ExpenseSheet({ showFab = false }: Props) {
     }
 
     const marked = changed[item.id];
+    // A saved income at the end of its month (or already marked) can be moved to
+    // the next one from here too — the same switch as the form's.
+    const markable =
+      item.type === 'income' &&
+      item.record !== null &&
+      (item.countsIn !== null || canCountInNextMonth(item.type, item.occurredOn));
     return {
       ...base,
       chips: [
@@ -461,6 +487,28 @@ export function ExpenseSheet({ showFab = false }: Props) {
           changed: marked === 'date',
           onPress: () => setPicker({ item: item.id, field: 'date' }),
         },
+        ...(markable
+          ? [
+              {
+                key: 'countsIn',
+                label: countsInLabel(
+                  t,
+                  item.countsIn ?? item.occurredOn.slice(0, 7),
+                  language,
+                ),
+                changed: item.countsIn !== null,
+                onPress: () =>
+                  capture.updateItem(
+                    item.id,
+                    {
+                      countsIn:
+                        item.countsIn !== null ? null : nextMonthKey(item.occurredOn),
+                    },
+                    null,
+                  ),
+              },
+            ]
+          : []),
       ],
     };
   });
@@ -478,6 +526,10 @@ export function ExpenseSheet({ showFab = false }: Props) {
   const handleSaveManual = (movement: NewMovement) => {
     setManualError(null);
     setRejectedField(null);
+    // Read before the save lands in the history: a mark the same words had last
+    // time is memory's, and the pill says so.
+    const countsIn = movement.countsIn ?? null;
+    const remembered = countsIn !== null && memory.marksNextMonth(movement.description);
     const landed = (movementId: string) => {
       const id = nextResultId();
       const store = useExpenseSheetStore.getState();
@@ -498,6 +550,8 @@ export function ExpenseSheet({ showFab = false }: Props) {
           source: movement.source,
           pocketId: movement.pocketId ?? null,
           occurredOn: movement.occurredOn,
+          countsIn,
+          countsInRemembered: remembered,
           record: { kind: 'movement', movementId },
           problem: null,
           note: null,
@@ -516,12 +570,16 @@ export function ExpenseSheet({ showFab = false }: Props) {
         {
           onSuccess: (done) => {
             landed(done.movementId);
-            // A draft's confirmation has no pocket in it: the pocket the user chose in
-            // the form goes on right after, as an edit of the movement just created.
-            if (movement.pocketId) {
+            // A draft's confirmation has no pocket and no month-end mark in it: what
+            // the user chose in the form goes on right after, as an edit of the
+            // movement just created.
+            if (movement.pocketId || countsIn !== null) {
               updateMovement.mutate({
                 id: done.movementId,
-                patch: { pocketId: movement.pocketId },
+                patch: {
+                  ...(movement.pocketId ? { pocketId: movement.pocketId } : {}),
+                  ...(countsIn !== null ? { countsIn } : {}),
+                },
               });
             }
           },
@@ -557,6 +615,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
           bottom={showFab ? fabBottom + 72 : clearance + 8}
           onOpen={handleResultOpen}
           onUndo={handleResultUndo}
+          onUnmark={handleResultUnmark}
           onDismiss={() => dismissResult(result.id)}
         />
       ) : null}
@@ -755,7 +814,18 @@ export function ExpenseSheet({ showFab = false }: Props) {
                   change(
                     pickedItem,
                     'date',
-                    { occurredOn: value },
+                    {
+                      occurredOn: value,
+                      // A marked income keeps its mark only while the new date is
+                      // still the end of a month; it then counts in the month after.
+                      ...(pickedItem.countsIn !== null
+                        ? {
+                            countsIn: canCountInNextMonth(pickedItem.type, value)
+                              ? nextMonthKey(value)
+                              : null,
+                          }
+                        : {}),
+                    },
                     day(pickedItem.occurredOn),
                     day(value),
                   );
