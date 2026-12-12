@@ -530,7 +530,7 @@ export function ManualSheet({
       onClose={onClose}
       onClosed={onClosed}
       fitContent
-      paddingBottom={lift.paddingBottom}
+      keyboardInset={lift.inset}
       onLayout={lift.onLayout}
       header={
         <>

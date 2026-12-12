@@ -87,7 +87,7 @@ export function CorrectSheet({
       visible={visible}
       onClose={onClose}
       fitContent
-      paddingBottom={lift.paddingBottom}
+      keyboardInset={lift.inset}
       onLayout={lift.onLayout}
       header={
         <>

@@ -1,10 +1,53 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
+import { Dimensions, Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** A window that lost this much height did so because of the keyboard, not
  *  because of a rotation or a font-scale reflow. */
 const RESIZE_EPSILON = 40;
+
+/** No system bar is taller than this. A keyboard edge that disagrees with the
+ *  reported height by more is a bad reading (split screen, a floating keyboard). */
+const MAX_SYSTEM_BAR = 120;
+
+export type KeyboardReading = {
+  platform: string;
+  /** `endCoordinates.height` of the keyboard event. */
+  height: number;
+  /** `endCoordinates.screenY`: where the keyboard's top edge is on the screen. */
+  top: number;
+  screenHeight: number;
+  /** The bottom safe-area inset (home indicator, navigation or gesture bar). */
+  safeBottom: number;
+};
+
+/**
+ * How much of the screen the keyboard covers, counted from the bottom edge — which
+ * is also the bottom edge of every `Modal` here, since they all run edge to edge.
+ *
+ * iOS reports exactly that. Android does not: React Native takes the system bar out
+ * of the height it sends (`ime − systemBars`), while the window runs under that bar.
+ * Content lifted by the reported height alone stays behind the keyboard by one bar.
+ *
+ * So on Android the keyboard's top edge is used instead. It is a measurement, and
+ * everything below it is covered whatever the bars are doing. When that edge is not
+ * believable, the bar is added back from the safe area.
+ */
+export function keyboardInset({
+  platform,
+  height,
+  top,
+  screenHeight,
+  safeBottom,
+}: KeyboardReading): number {
+  if (height <= 0) return 0;
+  if (platform !== 'android') return height;
+  const measured = screenHeight - top;
+  if (top > 0 && measured > 0 && Math.abs(measured - height) <= MAX_SYSTEM_BAR) {
+    return measured;
+  }
+  return height + safeBottom;
+}
 
 /**
  * How far to lift content so the keyboard does not cover it — inside a `Modal`,
@@ -34,7 +77,7 @@ const RESIZE_EPSILON = 40;
  */
 export function useKeyboardInset() {
   const insets = useSafeAreaInsets();
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [keyboard, setKeyboard] = useState<{ height: number; top: number } | null>(null);
   const [resized, setResized] = useState(false);
 
   const keyboardRef = useRef(0);
@@ -49,11 +92,14 @@ export function useKeyboardInset() {
 
     const show = Keyboard.addListener(showEvent, (event) => {
       keyboardRef.current = event.endCoordinates.height;
-      setKeyboardHeight(event.endCoordinates.height);
+      setKeyboard({
+        height: event.endCoordinates.height,
+        top: event.endCoordinates.screenY,
+      });
     });
     const hide = Keyboard.addListener(hideEvent, () => {
       keyboardRef.current = 0;
-      setKeyboardHeight(0);
+      setKeyboard(null);
       setResized(false);
     });
     return () => {
@@ -72,19 +118,29 @@ export function useKeyboardInset() {
     setResized(restHeight.current > 0 && height < restHeight.current - RESIZE_EPSILON);
   }, []);
 
-  const raised = keyboardHeight > 0 && !resized;
+  const inset =
+    keyboard === null || resized
+      ? 0
+      : keyboardInset({
+          platform: Platform.OS,
+          height: keyboard.height,
+          top: keyboard.top,
+          screenHeight: Dimensions.get('screen').height,
+          safeBottom: insets.bottom,
+        });
 
   return {
     onLayout,
     /** A keyboard is up AND this window did not resize itself for it — so the
      *  caller is the one holding the content clear of it. */
-    raised,
-    /** Spread onto the container's style. */
-    paddingBottom:
-      keyboardHeight === 0 || resized
-        ? 0
-        : // The gesture bar is under the keyboard while it is open; paying for
-          // both would leave a visible gap above it.
-          Math.max(keyboardHeight - insets.bottom, 0),
+    raised: inset > 0,
+    /** Everything the keyboard covers, from the bottom of the screen. For a
+     *  container that reaches that edge and pads it by hand, and for `SheetShell`,
+     *  which takes it as `keyboardInset`. */
+    inset,
+    /** The same, for content that sits INSIDE a bottom safe area which stays where
+     *  it is (the lists of a full-height sheet): that area is under the keyboard
+     *  while it is open, and paying for both would leave a gap above it. */
+    paddingBottom: Math.max(inset - insets.bottom, 0),
   };
 }
