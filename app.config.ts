@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   splash: {
     image: './assets/splash-icon.png',
     resizeMode: 'contain',
-    backgroundColor: '#F4F2F7',
+    backgroundColor: '#0B0919',
   },
   ios: {
     supportsTablet: true,
@@ -32,7 +32,8 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundImage: './assets/adaptive-icon-background.png',
-      backgroundColor: '#F4F2F7',
+      monochromeImage: './assets/adaptive-icon-monochrome.png',
+      backgroundColor: '#0B0919',
     },
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
