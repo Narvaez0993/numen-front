@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/modules/auth/presentation';
 import { useExpenseSheetStore } from '@/modules/expenses/presentation/stores/useExpenseSheetStore';
 import { Aurora, Icon, RetryState, Text, Toast } from '@/shared/presentation/components';
+import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
@@ -213,11 +214,18 @@ export function AssistantScreen() {
     messagesUsage.used >= messagesUsage.limit + messagesUsage.grace;
   const gateVisible = limitHit || overLimit;
 
+  const keyboard = useKeyboardInset();
+
   return (
     <Aurora>
       <KeyboardAvoidingView
-        style={{ flex: 1, paddingTop: insets.top }}
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          paddingBottom: Platform.OS === 'android' ? keyboard.inset : 0,
+        }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={keyboard.onLayout}
       >
         <View
           style={{

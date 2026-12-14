@@ -71,7 +71,8 @@
     "actions": {
       "undo": "Deshacer"
     },
-    "net": "Neto",
+    "in": "Entró",
+    "out": "Salió",
     "uncategorizedIncome": "Ingreso sin categoría",
     "accountFilter": {
       "subtitle": "Movimientos de {{month}}",
@@ -1419,6 +1420,16 @@
   "profile": {
     "title": "Tu cuenta",
     "signOut": "Cerrar sesión",
+    "deleteAccount": {
+      "row": "Eliminar cuenta",
+      "title": "Eliminar tu cuenta",
+      "body": "Se borran para siempre tus movimientos, cuentas, bolsillos, topes, metas, deudas y resúmenes. No se puede deshacer.",
+      "passwordLabel": "Escribe tu contraseña para confirmar",
+      "submit": "Eliminar mi cuenta",
+      "errors": {
+        "wrongPassword": "Esa no es tu contraseña."
+      }
+    },
     "identity": {
       "noName": "Ponte un nombre",
       "since": "Contigo desde {{month}}",
@@ -1677,7 +1688,13 @@
       "categoryPill": "Categoría: {{name}}. Toca para buscar otra"
     },
     "quick": {
-      "fab": "Registrar un gasto",
+      "fab": "Anotar",
+      "fabLabel": "Anotar",
+      "tip": {
+        "title": "Aquí anotas todo",
+        "body": "Toca para escribirlo o decirlo. Mantén presionado y habla: al soltar queda anotado.",
+        "dismiss": "Entendido"
+      },
       "fabHint": "Toca para decirlo o escribirlo. Mantén presionado para dictarlo y suelta para guardar.",
       "warming": "Un momento…",
       "listening": "Te escucho",
@@ -1697,7 +1714,7 @@
         "cancelTitle": "No se guardará"
       },
       "hint": {
-        "keepHolding": "Mantén presionado el + mientras hablas, y suelta para guardar.",
+        "keepHolding": "Mantén presionado el micrófono mientras hablas, y suelta para guardar.",
         "micDenied": "Deshka no tiene permiso del micrófono. Actívalo en Ajustes."
       },
       "result": {
@@ -1736,6 +1753,38 @@
       }
     }
   },
+  "outbox": {
+    "queued": {
+      "title": "Sin conexión",
+      "body": "Lo anoto apenas vuelva la señal.",
+      "inline": "Sin conexión. Lo anoto apenas vuelva la señal."
+    },
+    "voiceOffline": "Sin conexión no puedo escucharte. Escríbelo y lo anoto cuando vuelva la señal.",
+    "chip": {
+      "offline": "Sin conexión",
+      "offlineWaiting": "Sin conexión · {{count}} por anotar",
+      "sending_one": "Anotando {{count}} pendiente…",
+      "blocked": "{{count}} sin anotar · Revisar",
+      "hint": "Abre la lista de pendientes",
+      "sending_other": "Anotando {{count}} pendientes…"
+    },
+    "sheet": {
+      "title": "Por anotar",
+      "footer": "Se anotan solos cuando vuelva la señal.",
+      "delete": "Borrar",
+      "deleteLabel": "Borrar {{name}}"
+    },
+    "blocked": {
+      "quota": "Llegaste al límite del mes. Anótalo a mano.",
+      "unclear": "No lo entendí. Anótalo a mano.",
+      "rejected": "No se pudo anotar. Anótalo de nuevo.",
+      "incomplete": "Faltó anotar: {{items}}. Anótalo a mano."
+    },
+    "result": {
+      "saved_one": "Anoté {{count}} pendiente",
+      "saved_other": "Anoté {{count}} pendientes"
+    }
+  },
   "notFound": {
     "title": "Pantalla no encontrada",
     "backHome": "Volver al inicio"
@@ -1755,7 +1804,8 @@
         "generic": "Algo salió mal. Intenta de nuevo."
       },
       "noAccount": "¿No tienes cuenta?",
-      "createAccount": "Crear una"
+      "createAccount": "Crear una",
+      "forgot": "¿Olvidaste tu contraseña?"
     },
     "register": {
       "title": "Primero, <b>tu cuenta</b>.",
@@ -1787,6 +1837,20 @@
         "cooldown": "Espera un momento antes de reenviar.",
         "generic": "Algo salió mal. Intenta de nuevo."
       }
+    },
+    "errors": {
+      "emailDelivery": "No pudimos enviarte el correo. Intenta de nuevo en un momento."
+    },
+    "forgot": {
+      "title": "Recupera tu <b>contraseña</b>",
+      "subtitle": "Te mando un código a tu correo.",
+      "send": "Enviar código",
+      "codeTitle": "Te mandé <b>seis números</b>.",
+      "codeBody": "A {{email}}. Si no llega, mira en spam.",
+      "codeLabel": "Código de seis números",
+      "passwordPlaceholder": "Nueva contraseña (mínimo 8)",
+      "submit": "Cambiar contraseña",
+      "changeEmail": "Cambiar el correo"
     },
     "social": {
       "comingSoon": "Disponible muy pronto",

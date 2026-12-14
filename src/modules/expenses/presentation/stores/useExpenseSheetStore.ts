@@ -45,6 +45,12 @@ export type CaptureItem = {
   note: string | null;
   /** Landed in a list the user was already reading. */
   fresh: boolean;
+  /**
+   * Only on what the outbox sends: how a confirm that gave no record ended.
+   * `already-saved` — an earlier attempt's answer was lost and the server says the
+   * draft is settled; `error` — the request itself failed.
+   */
+  confirmFailure?: 'already-saved' | 'error';
 };
 
 /**
@@ -56,8 +62,11 @@ export type CaptureItem = {
  */
 export type CaptureResult =
   | { id: number; phase: 'thinking'; phrase: string }
-  | { id: number; phase: 'saved' }
+  /** `fromOutbox`: these are captures that waited for signal, and the card says so. */
+  | { id: number; phase: 'saved'; fromOutbox?: boolean }
   | { id: number; phase: 'incomplete' }
+  /** Made without signal: kept on the phone, saved by itself when it returns. */
+  | { id: number; phase: 'queued'; detail: string; entryId: string }
   | {
       id: number;
       phase: 'failed';

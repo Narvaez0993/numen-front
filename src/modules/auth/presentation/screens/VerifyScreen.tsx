@@ -14,9 +14,9 @@ import { useTheme } from '@/shared/presentation/theme';
 import type { AuthSessionDTO } from '../../application';
 import { useResendCode } from '../hooks/useResendCode';
 import { useVerifyEmail } from '../hooks/useVerifyEmail';
+import { RESEND_COOLDOWN_SECONDS } from '../resendCooldown';
 
 const CODE_LENGTH = 6;
-const RESEND_SECONDS = 30;
 /** How long a wrong code stays on screen before the boxes empty. */
 const CLEAR_AFTER_MS = 550;
 
@@ -25,6 +25,7 @@ const ERROR_KEY: Record<string, string> = {
   'auth.verification_code_expired': 'auth.verify.errors.expired',
   'auth.verification_attempts_exceeded': 'auth.verify.errors.tooManyAttempts',
   'auth.resend_cooldown': 'auth.verify.errors.cooldown',
+  'auth.email_delivery_failed': 'auth.errors.emailDelivery',
 };
 
 type Props = {
@@ -46,12 +47,12 @@ export function VerifyScreen({ email, onBack, onVerified }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [code, setCode] = useState('');
-  const [remaining, setRemaining] = useState(RESEND_SECONDS);
+  const [remaining, setRemaining] = useState(RESEND_COOLDOWN_SECONDS);
 
   const verify = useVerifyEmail({ onSuccess: onVerified });
   const resend = useResendCode({
     onSuccess: () => {
-      setRemaining(RESEND_SECONDS);
+      setRemaining(RESEND_COOLDOWN_SECONDS);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     },
   });

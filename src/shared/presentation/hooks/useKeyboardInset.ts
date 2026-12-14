@@ -69,11 +69,22 @@ export function keyboardInset({
  * either way is wrong somewhere: assume it resized and the keyboard covers the
  * input; assume it did not and the content leaps a keyboard's height too far.
  *
- * So this measures instead of assuming. It remembers how tall the container is
+ * So this measures instead of assuming. It remembers how tall the window is
  * with no keyboard, and compares. If the window shrank, the platform already
  * moved everything and the padding is zero; if it did not, the padding is the
  * keyboard. Right in both worlds, and it stays right on a device that behaves
  * like neither.
+ *
+ * `onLayout` therefore belongs on a view that fills the WINDOW — the root of a
+ * `Modal`, or of a screen — and never on a panel sized by its content. A panel
+ * gets shorter for reasons of its own (a pad swapped for the keyboard, a row that
+ * went away), that used to read as «the window resized», and the sheet dropped
+ * behind the keys. `SheetShell` and `BottomSheet` do this for every sheet.
+ *
+ * The two reports — «the keyboard is up» and «the view was laid out» — arrive in
+ * either order, so the rest height is the tallest seen with no keyboard rather
+ * than the latest: a window that shrank a moment before the keyboard was announced
+ * must not be taken for the new normal.
  */
 export function useKeyboardInset() {
   const insets = useSafeAreaInsets();
@@ -81,8 +92,13 @@ export function useKeyboardInset() {
   const [resized, setResized] = useState(false);
 
   const keyboardRef = useRef(0);
-  /** How tall the container is with no keyboard up. */
+  /** How tall the window is with no keyboard up: the tallest it has been. */
   const restHeight = useRef(0);
+  /** How tall it was the last time it was laid out. */
+  const lastHeight = useRef(0);
+
+  const shrank = () =>
+    restHeight.current > 0 && lastHeight.current < restHeight.current - RESIZE_EPSILON;
 
   useEffect(() => {
     // iOS announces the keyboard before it animates, which lets the lift ride
@@ -96,26 +112,33 @@ export function useKeyboardInset() {
         height: event.endCoordinates.height,
         top: event.endCoordinates.screenY,
       });
+      setResized(shrank());
     });
     const hide = Keyboard.addListener(hideEvent, () => {
       keyboardRef.current = 0;
       setKeyboard(null);
       setResized(false);
     });
+    // A rotation or a split screen is a new window: what «rest» was no longer holds.
+    const turned = Dimensions.addEventListener('change', () => {
+      restHeight.current = 0;
+    });
     return () => {
       show.remove();
       hide.remove();
+      turned.remove();
     };
   }, []);
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     const { height } = event.nativeEvent.layout;
+    lastHeight.current = height;
     if (keyboardRef.current === 0) {
-      restHeight.current = height;
+      restHeight.current = Math.max(restHeight.current, height);
       setResized(false);
       return;
     }
-    setResized(restHeight.current > 0 && height < restHeight.current - RESIZE_EPSILON);
+    setResized(shrank());
   }, []);
 
   const inset =

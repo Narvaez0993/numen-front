@@ -7,7 +7,11 @@ import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 
+import { FAB_HELD_SIZE, FAB_SIZE } from './CaptureFab';
 import { VoiceWave } from './VoiceWave';
+
+/** How far the held button grows past its resting edge, on every side. */
+const HELD_GROW = (FAB_HELD_SIZE - FAB_SIZE) / 2;
 
 type Props = {
   /** Dragged far enough left that letting go cancels. */
@@ -110,6 +114,10 @@ export function HoldOverlay({
                 ? t('expenses.quick.warming')
                 : t('expenses.quick.listening')}
           </Text>
+          <View style={{ flex: 1 }} />
+          <Text tabular color={theme.colors.textSecondary} style={{ fontSize: 13 }}>
+            {formatElapsed(elapsed)}
+          </Text>
         </View>
 
         <Text
@@ -127,44 +135,49 @@ export function HoldOverlay({
         >
           {transcript.length > 0 ? transcript : t('expenses.quick.hold.example')}
         </Text>
-
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 }}
-        >
-          <VoiceWave level={level} tone={cancel ? 'cancel' : 'accent'} />
-          <Text tabular color={theme.colors.textSecondary} style={{ fontSize: 13 }}>
-            {formatElapsed(elapsed)}
-          </Text>
-        </View>
       </Animated.View>
 
+      {/* The button stretched into a capsule: what letting go does, the voice,
+          and — at its right end, drawn by the button itself — the microphone. */}
       <View
         style={{
           position: 'absolute',
-          left: 22,
-          right: 110,
-          bottom: fabBottom + 8,
-          gap: 8,
+          left: 16,
+          right: 14 - HELD_GROW,
+          bottom: fabBottom - HELD_GROW,
+          height: FAB_HELD_SIZE,
+          paddingLeft: 22,
+          paddingRight: FAB_HELD_SIZE + 10,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          borderRadius: FAB_HELD_SIZE / 2,
+          borderWidth: 1,
+          borderColor: withAlpha(tone, 0.34),
+          backgroundColor: theme.colors.bgSheet,
         }}
       >
-        <Hint
-          icon="arrow-up"
-          label={
-            cancel
-              ? t('expenses.quick.hold.releaseCancel')
-              : t('expenses.quick.hold.release')
-          }
-          color={cancel ? theme.colors.accentCoral : theme.colors.textPrimary}
-          iconColor={cancel ? theme.colors.accentCoral : theme.palette.acc}
-        />
-        {!cancel ? (
+        <View style={{ flex: 1, gap: 6 }}>
           <Hint
-            icon="arrow-left"
-            label={t('expenses.quick.hold.slide')}
-            color={theme.colors.textSecondary}
-            iconColor={theme.colors.textSecondary}
+            icon="arrow-up"
+            label={
+              cancel
+                ? t('expenses.quick.hold.releaseCancel')
+                : t('expenses.quick.hold.release')
+            }
+            color={cancel ? theme.colors.accentCoral : theme.colors.textPrimary}
+            iconColor={cancel ? theme.colors.accentCoral : theme.palette.acc}
           />
-        ) : null}
+          {!cancel ? (
+            <Hint
+              icon="arrow-left"
+              label={t('expenses.quick.hold.slide')}
+              color={theme.colors.textSecondary}
+              iconColor={theme.colors.textSecondary}
+            />
+          ) : null}
+        </View>
+        <VoiceWave level={level} tone={cancel ? 'cancel' : 'accent'} />
       </View>
     </Animated.View>
   );

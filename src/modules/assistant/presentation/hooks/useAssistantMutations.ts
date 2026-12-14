@@ -87,9 +87,14 @@ export function useSendMessage(today: string) {
  */
 export function useParseCapture(today: string) {
   const queryClient = useQueryClient();
-  return useMutation<ParseOutcome, Error, { text: string; source: CaptureSource }>({
-    mutationFn: async ({ text, source }) => {
-      const result = await parseCaptureUseCase.execute(text, source, today);
+  return useMutation<
+    ParseOutcome,
+    Error,
+    // `today` per call: a capture made offline is read on the day it was said.
+    { text: string; source: CaptureSource; today?: string }
+  >({
+    mutationFn: async ({ text, source, today: capturedOn }) => {
+      const result = await parseCaptureUseCase.execute(text, source, capturedOn ?? today);
       if (!result.ok) {
         throw result.error;
       }

@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { useTheme } from '../theme';
 
 import { Icon } from './Icon';
@@ -40,6 +41,7 @@ export function BottomSheet({
   contentStyle,
 }: Props) {
   const { theme, mode } = useTheme();
+  const keyboard = useKeyboardInset();
 
   // Mount/unmount the Modal off the animation, so the closing animation can
   // play before the Modal is removed.
@@ -96,11 +98,17 @@ export function BottomSheet({
     >
       {/* Every sheet, not just the ones with a field today: a sheet is where
           this app asks for typing, and each one solving the keyboard its own way
-          is how one of them ends up not solving it at all. On Android the window
-          already resizes, so adding padding on top of that double-counts. */}
+          is how one of them ends up not solving it at all. Android is measured:
+          a Modal's window may or may not resize for the keyboard, and the padding
+          is only paid when it did not. */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end' }}
+        onLayout={keyboard.onLayout}
+        style={{
+          flex: 1,
+          justifyContent: 'flex-end',
+          paddingBottom: Platform.OS === 'android' ? keyboard.inset : 0,
+        }}
       >
         <Animated.View
           style={{
