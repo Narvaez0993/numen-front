@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PanResponder } from 'react-native';
+import { PanResponder, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,8 +8,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+
 import { Icon, Text } from '@/shared/presentation/components';
-import { Orb } from '@/shared/presentation/components/Orb';
 import {
   selectFabCompact,
   useCaptureFabCompact,
@@ -185,9 +186,29 @@ export function CaptureFab({
         orbStyle,
       ]}
     >
-      <Orb size={ORB} glass={false}>
+      <View
+        style={{
+          width: ORB,
+          height: ORB,
+          borderRadius: ORB / 2,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {/* A whole disc, lit from above. The glass orb fades to nothing at its
+            top, which on this dark pill read as a circle with a bite out of it. */}
+        <Svg width={ORB} height={ORB} style={{ position: 'absolute' }}>
+          <Defs>
+            <LinearGradient id="fab-disc" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={theme.palette.orb2} />
+              <Stop offset="1" stopColor={theme.palette.orb3} />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={ORB / 2} cy={ORB / 2} r={ORB / 2} fill="url(#fab-disc)" />
+        </Svg>
         <Icon name={cancel ? 'x' : 'microphone'} size={20} stroke={2} color="#FFFFFF" />
-      </Orb>
+      </View>
       <Animated.View style={[{ overflow: 'hidden' }, labelStyle]}>
         <Text
           numberOfLines={1}
