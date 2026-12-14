@@ -4,8 +4,8 @@
  * else: the two platforms disagree about that safe area once the panel has moved,
  * and counting on it left the save button half behind the keys on Android.
  */
-import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Keyboard, Platform, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { i18n } from '@/shared/infrastructure/i18n';
@@ -53,11 +53,40 @@ describe('a sheet and the keyboard', () => {
     expect(safeArea.props.edges).toEqual([]);
   });
 
-  it('stays where the design pins it when it does not size to its content', () => {
+  it('clears the keyboard when it is pinned to a top, too', () => {
     const { panel, safeArea } = mount({ keyboardInset: 291 });
 
-    expect(panel).toHaveStyle({ top: SHEET_TOP.amount });
-    expect(panel).not.toHaveStyle({ paddingBottom: 291 });
-    expect(safeArea.props.edges).toEqual(['bottom']);
+    expect(panel).toHaveStyle({ top: SHEET_TOP.amount, paddingBottom: 291 });
+    expect(safeArea.props.edges).toEqual([]);
+  });
+
+  it('clears the keyboard for a sheet that never asked', () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const listeners: Record<string, (event: unknown) => void> = {};
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      event: string,
+      listener: (event: unknown) => void,
+    ) => {
+      listeners[event] = listener;
+      return { remove: jest.fn() };
+    }) as unknown as typeof Keyboard.addListener);
+
+    const { panel } = mount({});
+    act(() =>
+      listeners.keyboardWillShow?.({ endCoordinates: { height: 336, screenY: 464 } }),
+    );
+
+    expect(panel).toHaveStyle({ paddingBottom: 336 });
+    jest.restoreAllMocks();
+  });
+
+  it('hands the window to whoever measures it, never the panel', () => {
+    const onLayout = jest.fn();
+    const { panel } = mount({ fitContent: true, onLayout });
+
+    // A panel sized to its content gets shorter for its own reasons. Measured
+    // there, that read as «the window resized» and the sheet sank under the keys.
+    expect(panel.props.onLayout).toBeUndefined();
+    expect(screen.getByTestId('sheet-window').props.onLayout).toBeDefined();
   });
 });

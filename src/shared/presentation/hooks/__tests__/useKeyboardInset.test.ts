@@ -166,4 +166,25 @@ describe('useKeyboardInset', () => {
 
     expect(result.current.inset).toBe(291);
   });
+
+  it('still sees the resize when the window shrank before the keyboard was announced', () => {
+    const { result } = mount('android', 16.5, SCREEN);
+    layout(result, 700);
+    layout(result, 426);
+    show('android', 274.5, 509);
+
+    expect(result.current).toMatchObject({ raised: false, inset: 0, paddingBottom: 0 });
+  });
+
+  it('lifts again on the next keyboard after a window that resized went back', () => {
+    const { result } = mount('android', 16.5, SCREEN);
+    layout(result, 700);
+    show('android', 274.5, 509);
+    layout(result, 426);
+    hide('android');
+    layout(result, 700);
+    show('android', 274.5, 509);
+
+    expect(result.current.inset).toBe(291);
+  });
 });
