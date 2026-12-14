@@ -191,6 +191,17 @@ export class HttpAuthRepository implements AuthRepository {
     }
   }
 
+  async deleteAccount(password: string): Promise<void> {
+    try {
+      await this.http.post('/auth/delete-account', { password });
+    } catch (error) {
+      throw mapApiError(error);
+    }
+    // The server revoked every token with the account; keeping ours would only
+    // earn a failed refresh on the next launch.
+    await this.clearTokens();
+  }
+
   async currentSession(): Promise<AuthSession | null> {
     const [accessToken, refreshToken] = await Promise.all([
       SecureStorage.get(SecureStorageKeys.accessToken),

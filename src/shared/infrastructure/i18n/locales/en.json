@@ -1419,6 +1419,16 @@
   "profile": {
     "title": "Your account",
     "signOut": "Sign out",
+    "deleteAccount": {
+      "row": "Delete account",
+      "title": "Delete your account",
+      "body": "Your movements, accounts, pockets, caps, goals, debts and summaries are erased for good. This can't be undone.",
+      "passwordLabel": "Enter your password to confirm",
+      "submit": "Delete my account",
+      "errors": {
+        "wrongPassword": "That isn't your password."
+      }
+    },
     "identity": {
       "noName": "Add your name",
       "since": "With you since {{month}}",

@@ -41,5 +41,7 @@ export interface AuthRepository {
   logout(): Promise<void>;
   updateDisplayName(displayName: string): Promise<User>;
   updatePreferences(patch: PreferencesPatch): Promise<User>;
+  /** Permanently deletes the signed-in account; the password confirms it is them. */
+  deleteAccount(password: string): Promise<void>;
   currentSession(): Promise<AuthSession | null>;
 }

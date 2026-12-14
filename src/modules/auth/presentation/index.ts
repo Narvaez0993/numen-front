@@ -6,6 +6,7 @@ export * from './hooks/useVerifyEmail';
 export * from './hooks/useResendCode';
 export * from './hooks/useForgotPassword';
 export * from './hooks/useResetPassword';
+export * from './hooks/useDeleteAccount';
 export * from './hooks/useLogout';
 export * from './hooks/useUpdateName';
 export * from './hooks/useUpdatePreferences';

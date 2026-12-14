@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 
-import { EmailDeliveryError } from '../../../domain';
+import { EmailDeliveryError, WrongPasswordError } from '../../../domain';
 import { mapApiError } from '../mapApiError';
 
 function apiError(code: string) {
@@ -17,6 +17,12 @@ describe('mapApiError', () => {
   it('turns a failed email delivery into its domain error', () => {
     expect(mapApiError(apiError('auth.email_delivery_failed'))).toBeInstanceOf(
       EmailDeliveryError,
+    );
+  });
+
+  it('turns a wrong password into its domain error', () => {
+    expect(mapApiError(apiError('auth.wrong_password'))).toBeInstanceOf(
+      WrongPasswordError,
     );
   });
 });

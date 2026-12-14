@@ -1419,6 +1419,16 @@
   "profile": {
     "title": "Tu cuenta",
     "signOut": "Cerrar sesión",
+    "deleteAccount": {
+      "row": "Eliminar cuenta",
+      "title": "Eliminar tu cuenta",
+      "body": "Se borran para siempre tus movimientos, cuentas, bolsillos, topes, metas, deudas y resúmenes. No se puede deshacer.",
+      "passwordLabel": "Escribe tu contraseña para confirmar",
+      "submit": "Eliminar mi cuenta",
+      "errors": {
+        "wrongPassword": "Esa no es tu contraseña."
+      }
+    },
     "identity": {
       "noName": "Ponte un nombre",
       "since": "Contigo desde {{month}}",

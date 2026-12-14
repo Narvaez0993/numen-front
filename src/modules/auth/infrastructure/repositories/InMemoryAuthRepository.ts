@@ -10,6 +10,7 @@ import {
   RegisterCredentials,
   SessionExpiredError,
   User,
+  WrongPasswordError,
 } from '../../domain';
 
 type SeedUser = {
@@ -142,6 +143,20 @@ export class InMemoryAuthRepository implements AuthRepository {
     });
     this.session = { ...this.session, user: updated };
     return updated;
+  }
+
+  async deleteAccount(password: string): Promise<void> {
+    const account = this.accounts.find(
+      (entry) => entry.user.id === this.session?.user.id,
+    );
+    if (!account) {
+      throw new SessionExpiredError();
+    }
+    if (account.password !== password) {
+      throw new WrongPasswordError();
+    }
+    this.accounts = this.accounts.filter((entry) => entry !== account);
+    this.session = null;
   }
 
   async currentSession(): Promise<AuthSession | null> {

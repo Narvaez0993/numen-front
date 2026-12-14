@@ -34,6 +34,7 @@ import { GetCategoriesUseCase } from '@/modules/categories/application/use-cases
 import { UpdateCategoryUseCase } from '@/modules/categories/application/use-cases/UpdateCategoryUseCase';
 import { HttpCategoriesRepository } from '@/modules/categories/infrastructure';
 import {
+  DeleteUserAccountUseCase,
   ForgotPasswordUseCase,
   GetCurrentUserUseCase,
   LoginUseCase,
@@ -129,6 +130,7 @@ export const verifyEmailUseCase = new VerifyEmailUseCase(authRepository);
 export const resendCodeUseCase = new ResendCodeUseCase(authRepository);
 export const forgotPasswordUseCase = new ForgotPasswordUseCase(authRepository);
 export const resetPasswordUseCase = new ResetPasswordUseCase(authRepository);
+export const deleteUserAccountUseCase = new DeleteUserAccountUseCase(authRepository);
 export const logoutUseCase = new LogoutUseCase(authRepository);
 export const getCurrentUserUseCase = new GetCurrentUserUseCase(authRepository);
 export const updateDisplayNameUseCase = new UpdateDisplayNameUseCase(authRepository);
@@ -226,6 +228,7 @@ export const container = {
   resendCodeUseCase,
   forgotPasswordUseCase,
   resetPasswordUseCase,
+  deleteUserAccountUseCase,
   logoutUseCase,
   updateDisplayNameUseCase,
   updatePreferencesUseCase,

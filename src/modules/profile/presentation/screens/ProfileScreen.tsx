@@ -33,6 +33,7 @@ import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
 
 import { AppearanceModes } from '../components/AppearanceSection';
+import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { EditNameSheet } from '../components/EditNameSheet';
 import { GroupLabel } from '../components/GroupLabel';
 import { IdentityBlock } from '../components/IdentityBlock';
@@ -102,6 +103,7 @@ export function ProfileScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [objectiveOpen, setObjectiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const name = onboardingName?.trim() || session?.displayName?.trim() || '';
@@ -322,9 +324,17 @@ export function ProfileScreen() {
             icon="logout"
             title={t('profile.signOut')}
             danger
-            last
             chevron={false}
             onPress={() => logout.mutate()}
+          />
+          {/* After sign out and quiet on purpose: it is the opposite of a shortcut. */}
+          <ProfileRow
+            icon="trash"
+            title={t('profile.deleteAccount.row')}
+            danger
+            last
+            chevron={false}
+            onPress={() => setDeleteOpen(true)}
           />
 
           <View style={{ alignItems: 'center', marginTop: 14 }}>
@@ -384,6 +394,17 @@ export function ProfileScreen() {
             });
           }
           setEditOpen(false);
+        }}
+      />
+
+      <DeleteAccountSheet
+        visible={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={() => {
+          setDeleteOpen(false);
+          // The name typed at setup is kept on the device past a sign out. It is
+          // the deleted person's, so it goes with the account.
+          useOnboardingStore.getState().reset();
         }}
       />
 

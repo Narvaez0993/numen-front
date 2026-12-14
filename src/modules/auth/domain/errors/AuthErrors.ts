@@ -49,6 +49,13 @@ export class EmailDeliveryError extends DomainError {
   }
 }
 
+export class WrongPasswordError extends DomainError {
+  readonly code = 'auth.wrong_password';
+  constructor() {
+    super('The password is not correct');
+  }
+}
+
 export class SessionExpiredError extends DomainError {
   readonly code = 'auth.session_expired';
   constructor() {
