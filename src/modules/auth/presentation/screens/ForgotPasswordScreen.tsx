@@ -134,10 +134,11 @@ export function ForgotPasswordScreen({
       {step === 'email' ? (
         <OnbHeadline i18nKey="auth.forgot.title" body={t('auth.forgot.subtitle')} />
       ) : (
+        // The address goes in the small line: at headline size a long one breaks
+        // mid-word across three lines.
         <OnbHeadline
           i18nKey="auth.forgot.codeTitle"
-          values={{ email: address }}
-          body={t('auth.forgot.codeBody')}
+          body={t('auth.forgot.codeBody', { email: address })}
         />
       )}
 
@@ -168,6 +169,7 @@ export function ForgotPasswordScreen({
                 onChange={editCode}
                 length={CODE_LENGTH}
                 error={reset.isError}
+                autoFocus
                 accessibilityLabel={t('auth.forgot.codeLabel')}
               />
               <OnbField

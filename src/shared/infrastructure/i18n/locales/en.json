@@ -1835,10 +1835,10 @@
     },
     "forgot": {
       "title": "Recover your <b>password</b>",
-      "subtitle": "We'll email you a code.",
+      "subtitle": "I'll email you a code.",
       "send": "Send code",
-      "codeTitle": "Enter the code that arrived at <b>{{email}}</b>",
-      "codeBody": "If it doesn't arrive, check your spam.",
+      "codeTitle": "I sent you <b>six numbers</b>.",
+      "codeBody": "To {{email}}. If it doesn't arrive, check your spam.",
       "codeLabel": "Six-digit code",
       "passwordPlaceholder": "New password (at least 8)",
       "submit": "Change password",

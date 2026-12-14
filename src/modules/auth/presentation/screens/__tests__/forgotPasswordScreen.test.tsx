@@ -66,7 +66,8 @@ describe('ForgotPasswordScreen', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
     await screen.findByText('Cambiar el correo');
-    expect(screen.getByText('demo@deshka.app')).toBeTruthy();
+    // The address sits inside the small line under the headline.
+    expect(screen.getByText(/demo@deshka\.app/)).toBeTruthy();
     expect(disabled('Cambiar contraseña')).toBe(true);
 
     fireEvent.changeText(screen.getByLabelText('Código de seis números'), '123456');

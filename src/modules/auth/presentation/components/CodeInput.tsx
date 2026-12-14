@@ -8,6 +8,8 @@ type Props = {
   length?: number;
   /** The code was wrong: every box says so until it is edited. */
   error?: boolean;
+  /** Raise the keyboard on arrival: the first box already draws as the active one. */
+  autoFocus?: boolean;
   accessibilityLabel: string;
 };
 
@@ -24,6 +26,7 @@ export function CodeInput({
   onChange,
   length = 6,
   error = false,
+  autoFocus = false,
   accessibilityLabel,
 }: Props) {
   return (
@@ -38,14 +41,19 @@ export function CodeInput({
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         maxLength={length + 2}
+        autoFocus={autoFocus}
         caretHidden
+        selectionColor="transparent"
         style={{
           position: 'absolute',
           top: 0,
           left: 0,
           right: 0,
           bottom: 0,
+          // Not zero: iOS stops sending touches to a view it considers hidden. The
+          // text itself is what must not show, or the digits ghost beside the boxes.
           opacity: 0.02,
+          color: 'transparent',
         }}
       />
     </View>

@@ -1836,10 +1836,10 @@
     },
     "forgot": {
       "title": "Recupera tu <b>contraseña</b>",
-      "subtitle": "Te enviamos un código a tu correo.",
+      "subtitle": "Te mando un código a tu correo.",
       "send": "Enviar código",
-      "codeTitle": "Escribe el código que llegó a <b>{{email}}</b>",
-      "codeBody": "Si no llega, mira en spam.",
+      "codeTitle": "Te mandé <b>seis números</b>.",
+      "codeBody": "A {{email}}. Si no llega, mira en spam.",
       "codeLabel": "Código de seis números",
       "passwordPlaceholder": "Nueva contraseña (mínimo 8)",
       "submit": "Cambiar contraseña",
