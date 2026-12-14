@@ -5,6 +5,7 @@ import {
   Email,
   InvalidCodeError,
   InvalidCredentialsError,
+  Password,
   PreferencesPatch,
   RegisterCredentials,
   SessionExpiredError,
@@ -32,6 +33,8 @@ const seedUsers: SeedUser[] = [
 ];
 
 export class InMemoryAuthRepository implements AuthRepository {
+  // A copy per instance: resetting or deleting must not leak between tests.
+  private accounts: SeedUser[] = seedUsers.map((entry) => ({ ...entry }));
   private session: AuthSession | null = null;
   private pending = new Map<string, { password: string }>();
 
@@ -47,15 +50,15 @@ export class InMemoryAuthRepository implements AuthRepository {
       throw new InvalidCodeError();
     }
     // The name is set later via `updateDisplayName`, after verification.
-    this.session = this.issue(
-      new User({
-        id: `usr-${this.pending.size + 1}`,
-        email,
-        displayName: '',
-        tier: 'free',
-        emailVerified: true,
-      }),
-    );
+    const user = new User({
+      id: `usr-${this.pending.size + 1}`,
+      email,
+      displayName: '',
+      tier: 'free',
+      emailVerified: true,
+    });
+    this.accounts.push({ user, password: registered.password });
+    this.session = this.issue(user);
     return this.session;
   }
 
@@ -63,8 +66,27 @@ export class InMemoryAuthRepository implements AuthRepository {
     // No-op in memory; the dev code never changes.
   }
 
+  async forgotPassword(): Promise<void> {
+    // Silent whether or not the address exists, as the server is.
+  }
+
+  async resetPassword(
+    email: Email,
+    code: string,
+    newPassword: Password,
+  ): Promise<AuthSession> {
+    const account = this.accounts.find((entry) => entry.user.email.equals(email));
+    // An unknown address answers like a wrong code, so it cannot be probed.
+    if (!account || code !== DEV_CODE) {
+      throw new InvalidCodeError();
+    }
+    account.password = newPassword.value;
+    this.session = this.issue(account.user);
+    return this.session;
+  }
+
   async login(credentials: AuthCredentials): Promise<AuthSession> {
-    const match = seedUsers.find(
+    const match = this.accounts.find(
       (entry) =>
         entry.user.email.equals(credentials.email) &&
         entry.password === credentials.password.value,

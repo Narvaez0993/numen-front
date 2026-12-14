@@ -25,6 +25,7 @@ const ERROR_KEY: Record<string, string> = {
   'auth.verification_code_expired': 'auth.verify.errors.expired',
   'auth.verification_attempts_exceeded': 'auth.verify.errors.tooManyAttempts',
   'auth.resend_cooldown': 'auth.verify.errors.cooldown',
+  'auth.email_delivery_failed': 'auth.errors.emailDelivery',
 };
 
 type Props = {

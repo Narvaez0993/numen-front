@@ -10,6 +10,7 @@ import {
   AuthRepository,
   AuthSession,
   Email,
+  Password,
   PreferencesPatch,
   RegisterCredentials,
   SessionExpiredError,
@@ -92,6 +93,31 @@ export class HttpAuthRepository implements AuthRepository {
   async resendCode(email: Email): Promise<void> {
     try {
       await this.http.post('/auth/resend-code', { email: email.value });
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
+  async forgotPassword(email: Email): Promise<void> {
+    try {
+      await this.http.post('/auth/forgot-password', { email: email.value });
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
+  async resetPassword(
+    email: Email,
+    code: string,
+    newPassword: Password,
+  ): Promise<AuthSession> {
+    try {
+      const { data } = await this.http.post<AuthResponse>('/auth/reset-password', {
+        email: email.value,
+        code,
+        new_password: newPassword.value,
+      });
+      return this.persistSession(data);
     } catch (error) {
       throw mapApiError(error);
     }

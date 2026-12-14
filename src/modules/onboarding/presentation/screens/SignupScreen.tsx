@@ -41,7 +41,11 @@ export function SignupScreen({ onBack, onRegistered }: Props) {
       ? t('auth.register.errors.emailExists')
       : undefined;
   const formError =
-    register.isError && !emailError ? t('auth.register.errors.generic') : null;
+    !register.isError || emailError
+      ? null
+      : errorCode === 'auth.email_delivery_failed'
+        ? t('auth.errors.emailDelivery')
+        : t('auth.register.errors.generic');
 
   return (
     <OnbFrame scroll>

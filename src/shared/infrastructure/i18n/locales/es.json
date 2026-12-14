@@ -1755,7 +1755,8 @@
         "generic": "Algo salió mal. Intenta de nuevo."
       },
       "noAccount": "¿No tienes cuenta?",
-      "createAccount": "Crear una"
+      "createAccount": "Crear una",
+      "forgot": "¿Olvidaste tu contraseña?"
     },
     "register": {
       "title": "Primero, <b>tu cuenta</b>.",
@@ -1787,6 +1788,20 @@
         "cooldown": "Espera un momento antes de reenviar.",
         "generic": "Algo salió mal. Intenta de nuevo."
       }
+    },
+    "errors": {
+      "emailDelivery": "No pudimos enviarte el correo. Intenta de nuevo en un momento."
+    },
+    "forgot": {
+      "title": "Recupera tu <b>contraseña</b>",
+      "subtitle": "Te enviamos un código a tu correo.",
+      "send": "Enviar código",
+      "codeTitle": "Escribe el código que llegó a <b>{{email}}</b>",
+      "codeBody": "Si no llega, mira en spam.",
+      "codeLabel": "Código de seis números",
+      "passwordPlaceholder": "Nueva contraseña (mínimo 8)",
+      "submit": "Cambiar contraseña",
+      "changeEmail": "Cambiar el correo"
     },
     "social": {
       "comingSoon": "Disponible muy pronto",
