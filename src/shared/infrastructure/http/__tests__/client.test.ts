@@ -8,6 +8,7 @@
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 
 import { SecureStorage } from '../../storage/SecureStorage';
+import { isOnline, reportReachable } from '../../network/connectivity';
 import { createHttpClient, setOnSessionExpired } from '../client';
 
 jest.mock('../../config/env', () => ({
@@ -63,6 +64,7 @@ beforeEach(() => {
   mockStore['deshka.refreshToken'] = 'refresh-1';
   refresh.mockReset();
   expired.mockReset();
+  reportReachable();
   setOnSessionExpired(expired);
 });
 
@@ -130,5 +132,35 @@ describe('HU-02 · Petición sin token vigente', () => {
 
     expect(refresh).not.toHaveBeenCalled();
     expect(expired).not.toHaveBeenCalled();
+  });
+});
+
+describe('Conectividad · lo que ven las peticiones', () => {
+  const failWith = (code: string) => {
+    const client = createHttpClient('http://api.test');
+    client.defaults.adapter = jest.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError('no answer', code, config);
+    });
+    return client;
+  };
+
+  it('a request that ends without an answer says the server is unreachable', async () => {
+    await expect(failWith('ERR_NETWORK').get('/home')).rejects.toBeTruthy();
+    expect(isOnline()).toBe(false);
+  });
+
+  it('a cancelled request says nothing about the connection', async () => {
+    await expect(failWith('ERR_CANCELED').get('/home')).rejects.toBeTruthy();
+    expect(isOnline()).toBe(true);
+  });
+
+  it('any answer, even a refusal, says it was reached — and the refusal still throws', async () => {
+    await expect(failWith('ERR_NETWORK').get('/home')).rejects.toBeTruthy();
+    const { client } = clientWith([{ status: 404 }]);
+
+    await expect(client.get('/missing')).rejects.toMatchObject({
+      response: { status: 404 },
+    });
+    expect(isOnline()).toBe(true);
   });
 });

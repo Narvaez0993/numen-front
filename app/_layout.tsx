@@ -145,11 +145,12 @@ function RootNavigator() {
 export default function RootLayout() {
   // The cache is per user: signing out or switching accounts empties it.
   const userId = useAuthStore((s) => s.session?.userId ?? null);
+  const sessionReady = useAuthStore((s) => s.hydrated);
   // Gesture Handler's root: the Corte's swipe-down-to-close needs it.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AppProviders sessionKey={userId}>
+        <AppProviders sessionKey={userId} sessionReady={sessionReady}>
           <RootNavigator />
         </AppProviders>
         <AnimatedSplash />

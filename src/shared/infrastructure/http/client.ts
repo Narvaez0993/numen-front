@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 import { env } from '../config/env';
+import { reportReachable, reportUnreachable } from '../network/connectivity';
 import { SecureStorage, SecureStorageKeys } from '../storage/SecureStorage';
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
@@ -67,8 +68,18 @@ export function createHttpClient(baseURL: string = env.apiUrl): AxiosInstance {
   };
 
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      reportReachable();
+      return response;
+    },
     async (error: unknown) => {
+      // The app has no connectivity module: what its own requests saw is the signal.
+      // Any answer, even an error status, means the server was reached; a request
+      // that ended with none (network error, timeout) means it was not.
+      if (axios.isAxiosError(error)) {
+        if (error.response) reportReachable();
+        else if (error.code !== 'ERR_CANCELED') reportUnreachable();
+      }
       if (!axios.isAxiosError(error) || !error.config) {
         return Promise.reject(error);
       }
