@@ -1746,6 +1746,39 @@
       }
     }
   },
+  "outbox": {
+    "queued": {
+      "title": "Sin conexión",
+      "body": "Lo anoto apenas vuelva la señal.",
+      "inline": "Sin conexión. Lo anoto apenas vuelva la señal."
+    },
+    "voiceOffline": "Sin conexión no puedo escucharte. Escríbelo y lo anoto cuando vuelva la señal.",
+    "chip": {
+      "offline": "Sin conexión",
+      "offlineWaiting": "Sin conexión · {{count}} por anotar",
+      "sending_one": "Anotando {{count}} pendiente…",
+      "blocked": "{{count}} sin anotar · Revisar",
+      "hint": "Abre la lista de pendientes",
+      "sending_other": "Anotando {{count}} pendientes…"
+    },
+    "sheet": {
+      "title": "Por anotar",
+      "footer": "Se anotan solos cuando vuelva la señal.",
+      "delete": "Borrar",
+      "deleteLabel": "Borrar {{name}}"
+    },
+    "blocked": {
+      "quota": "Llegaste al límite del mes. Anótalo a mano.",
+      "unclear": "No lo entendí. Anótalo a mano.",
+      "rejected": "No se pudo anotar. Anótalo de nuevo."
+    },
+    "result": {
+      "saved_one": "Anoté {{count}} pendiente",
+      "saved_other": "Anoté {{count}} pendientes",
+      "missing_one": "De lo pendiente, falta un dato",
+      "missing_other": "De lo pendiente, faltan {{count}} datos"
+    }
+  },
   "notFound": {
     "title": "Pantalla no encontrada",
     "backHome": "Volver al inicio"

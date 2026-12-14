@@ -35,6 +35,8 @@ export type ResultCardModel =
     }
   | { phase: 'incomplete'; title: string; meta: string }
   | { phase: 'failed'; title: string; meta: string; action: string }
+  /** Made without signal: kept on the phone. `detail` is what was said or typed. */
+  | { phase: 'queued'; title: string; detail: string; meta: string }
   | { phase: 'hint'; title: string };
 
 /** Long enough to reach «Deshacer»; short enough to stay out of the way. */
@@ -43,6 +45,7 @@ const LINGER_MS: Record<ResultCardModel['phase'], number | null> = {
   saved: 4000,
   incomplete: 9000,
   failed: 8000,
+  queued: 5000,
   hint: 2800,
 };
 
@@ -85,7 +88,8 @@ export function ResultCard({
   const dragX = useSharedValue(0);
   const dragY = useSharedValue(0);
   const press = useSharedValue(1);
-  const tappable = model.phase !== 'thinking' && model.phase !== 'hint';
+  const tappable =
+    model.phase !== 'thinking' && model.phase !== 'hint' && model.phase !== 'queued';
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
   const openRef = useRef(onOpen);
@@ -300,10 +304,23 @@ export function ResultCard({
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}>
                   <Text
                     numberOfLines={model.phase === 'failed' ? 2 : 1}
-                    style={{ flexShrink: 1, fontSize: 14.5, fontWeight: '500' }}
+                    style={{
+                      flexShrink: model.phase === 'queued' ? 0 : 1,
+                      fontSize: 14.5,
+                      fontWeight: '500',
+                    }}
                   >
                     {model.title}
                   </Text>
+                  {model.phase === 'queued' ? (
+                    <Text
+                      numberOfLines={1}
+                      color={theme.colors.textSecondary}
+                      style={{ flexShrink: 1, fontSize: 13 }}
+                    >
+                      {model.detail}
+                    </Text>
+                  ) : null}
                   {model.phase === 'saved' && model.amount ? (
                     <Text
                       tabular
@@ -391,7 +408,7 @@ export function ResultCard({
                 }}
               />
 
-              {model.phase === 'saved' ? (
+              {model.phase === 'saved' || model.phase === 'queued' ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={onUndo}

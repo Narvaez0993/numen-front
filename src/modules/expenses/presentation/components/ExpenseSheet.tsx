@@ -36,6 +36,7 @@ import { useCapRows } from '@/modules/budgets/presentation/hooks/useCapRows';
 import { touchedByAll } from '@/modules/budgets/presentation/utils/caps';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
+import { isOnline } from '@/shared/presentation/network/connectivity';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import { useCaptureMemory } from '../hooks/useCaptureMemory';
@@ -45,6 +46,8 @@ import {
   useExpenseSheetStore,
   type CaptureItem,
 } from '../stores/useExpenseSheetStore';
+import { useOutboxStore } from '../stores/useOutboxStore';
+import { queueMovement } from '../utils/outboxCapture';
 import { pickResultAlert, type ResultAlert } from '../utils/resultAlert';
 
 import { CaptureFab } from './CaptureFab';
@@ -238,6 +241,14 @@ export function ExpenseSheet({ showFab = false }: Props) {
     if (result === null) return null;
     if (result.phase === 'thinking') return { phase: 'thinking', phrase: result.phrase };
     if (result.phase === 'hint') return { phase: 'hint', title: result.message };
+    if (result.phase === 'queued') {
+      return {
+        phase: 'queued',
+        title: t('outbox.queued.title'),
+        detail: result.detail,
+        meta: t('outbox.queued.body'),
+      };
+    }
     if (result.phase === 'failed') {
       return {
         phase: 'failed',
@@ -256,7 +267,10 @@ export function ExpenseSheet({ showFab = false }: Props) {
       const missing = own.filter((item) => item.record === null).length;
       return {
         phase: 'incomplete',
-        title: t('expenses.quick.result.missing', { count: missing }),
+        title: t(
+          result.fromOutbox ? 'outbox.result.missing' : 'expenses.quick.result.missing',
+          { count: missing },
+        ),
         meta: descriptions,
       };
     }
@@ -266,7 +280,9 @@ export function ExpenseSheet({ showFab = false }: Props) {
       return {
         phase: 'saved',
         alert,
-        title: only.description,
+        title: result.fromOutbox
+          ? t('outbox.result.saved', { count: 1 })
+          : only.description,
         amount: signed(only),
         income: only.incoming,
         // A marked income says where it went, and a tap there takes it back.
@@ -281,11 +297,13 @@ export function ExpenseSheet({ showFab = false }: Props) {
       phase: 'saved',
       alert,
       title: t(
-        expenses
-          ? 'expenses.quick.result.savedExpenses'
-          : incomes
-            ? 'expenses.quick.result.savedIncomes'
-            : 'expenses.quick.result.savedMixed',
+        result.fromOutbox
+          ? 'outbox.result.saved'
+          : expenses
+            ? 'expenses.quick.result.savedExpenses'
+            : incomes
+              ? 'expenses.quick.result.savedIncomes'
+              : 'expenses.quick.result.savedMixed',
         { count: own.length },
       ),
       amount: expenses
@@ -311,6 +329,12 @@ export function ExpenseSheet({ showFab = false }: Props) {
 
   const handleResultUndo = () => {
     if (result === null) return;
+    // Still only on the phone: undoing is taking it out of the outbox.
+    if (result.phase === 'queued') {
+      useOutboxStore.getState().remove(result.entryId);
+      setResult(null);
+      return;
+    }
     capture.undo(
       items.filter((item) => item.captureId === result.id).map((item) => item.id),
     );
@@ -523,6 +547,20 @@ export function ExpenseSheet({ showFab = false }: Props) {
 
   // ── By hand ───────────────────────────────────────────────────────────
 
+  /** No signal: the form's movement is kept on the phone, and the sheet closes on it. */
+  const queueOffline = (movement: NewMovement, idempotencyKey: string) => {
+    const entryId = queueMovement(movement, idempotencyKey);
+    if (entryId === null) return false;
+    closeSheet();
+    useExpenseSheetStore.getState().setResult({
+      id: nextResultId(),
+      phase: 'queued',
+      detail: `${movement.description} · ${formatMoney(movement.amount, currency)}`,
+      entryId,
+    });
+    return true;
+  };
+
   const handleSaveManual = (movement: NewMovement) => {
     setManualError(null);
     setRejectedField(null);
@@ -588,10 +626,12 @@ export function ExpenseSheet({ showFab = false }: Props) {
       );
       return;
     }
+    // A key per attempt: a retried request returns the original movement
+    // instead of charging the user twice. The outbox keeps this very key.
+    const idempotencyKey = `${movement.occurredOn}-${Date.now()}`;
+    if (!isOnline() && queueOffline(movement, idempotencyKey)) return;
     createMovement.mutate(
-      // A key per attempt: a retried request returns the original movement
-      // instead of charging the user twice.
-      { movement, idempotencyKey: `${movement.occurredOn}-${Date.now()}` },
+      { movement, idempotencyKey },
       {
         onSuccess: (created) => landed(created.id),
         onError: (failure) => {
@@ -599,6 +639,8 @@ export function ExpenseSheet({ showFab = false }: Props) {
             setRejectedField(failure.field);
             return;
           }
+          // The failed request is what told the app it is offline.
+          if (!isOnline() && queueOffline(movement, idempotencyKey)) return;
           setManualError(t('expenses.toast.saveFailed'));
         },
       },

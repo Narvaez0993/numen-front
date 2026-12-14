@@ -25,7 +25,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
-import { RegistrationLimitReachedError } from '@/modules/assistant/domain';
+import {
+  DraftNotPendingError,
+  RegistrationLimitReachedError,
+} from '@/modules/assistant/domain';
 import type {
   CaptureSource,
   DebtDraft,
@@ -56,6 +59,7 @@ import {
   useDeleteMovement,
   useUpdateMovement,
 } from '@/modules/movements/presentation/hooks/useMovementMutations';
+import { isOnline } from '@/shared/presentation/network/connectivity';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
 import { useSpeechRecognition } from '@/shared/presentation/voice/useSpeechRecognition';
 
@@ -65,7 +69,10 @@ import {
   type CaptureItem,
 } from '../stores/useExpenseSheetStore';
 
+import { queuePhrase } from '../utils/outboxCapture';
+
 import { useCaptureMemory } from './useCaptureMemory';
+import { useOutboxFlush } from './useOutboxFlush';
 
 /** Where the words go once the mic closes. */
 type Destination = 'background' | 'review';
@@ -162,6 +169,22 @@ export function useQuickCapture() {
     [],
   );
 
+  /**
+   * A confirm that failed. Which way matters to the outbox: «not pending» means an
+   * earlier attempt already saved it, so it is not a failure at all there.
+   */
+  const failedConfirm = useCallback(
+    (item: CaptureItem, error: unknown): CaptureItem =>
+      error instanceof DraftNotPendingError
+        ? { ...item, confirmFailure: 'already-saved' }
+        : {
+            ...item,
+            problem: t('expenses.quick.problem.saveFailed'),
+            confirmFailure: 'error',
+          },
+    [t],
+  );
+
   /** One movement draft, saved — with what it did not say filled from memory. */
   const saveMovement = useCallback(
     async (draft: MovementDraft, captureId: number, fresh: boolean) => {
@@ -238,11 +261,11 @@ export function useQuickCapture() {
           // Saved all the same, in its own month: the pill says nothing about a mark.
           return saved;
         }
-      } catch {
-        return { ...item, problem: t('expenses.quick.problem.saveFailed') };
+      } catch (error) {
+        return failedConfirm(item, error);
       }
     },
-    [confirmDraft, fallbackSource, t, updateMovement],
+    [confirmDraft, failedConfirm, fallbackSource, t, updateMovement],
   );
 
   /**
@@ -293,11 +316,11 @@ export function useQuickCapture() {
                 }
               : { kind: 'debt' as const, debtId: done.debtId },
         };
-      } catch {
-        return { ...item, problem: t('expenses.quick.problem.saveFailed') };
+      } catch (error) {
+        return failedConfirm(item, error);
       }
     },
-    [confirmDebtDraft, t, today],
+    [confirmDebtDraft, failedConfirm, t, today],
   );
 
   const saveOutcome = useCallback(
@@ -309,6 +332,33 @@ export function useQuickCapture() {
     [saveDebt, saveMovement],
   );
 
+  // Captures made without signal go out from here: the conductor already knows how
+  // to read, save and fill from memory, and the outbox reuses all of it.
+  useOutboxFlush({
+    parse: (input) => parse.mutateAsync(input),
+    save: (outcome, captureId) => saveOutcome(outcome, captureId, false),
+    ready: accounts.data !== undefined,
+  });
+
+  /**
+   * Keeps a phrase for when the signal returns. `show` is false when a newer capture
+   * owns the card: the words are kept all the same.
+   */
+  const queueOffline = useCallback(
+    (said: string, source: CaptureSource, id: number, show: boolean) => {
+      const entryId = queuePhrase(said, source);
+      if (entryId === null) return false;
+      if (show) {
+        useExpenseSheetStore
+          .getState()
+          .setResult({ id, phase: 'queued', detail: `«${said}»`, entryId });
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      return true;
+    },
+    [],
+  );
+
   /**
    * The capture that leaves the screen. The card that floats over the tabs is
    * its only voice: first «anotando», then what was saved or what is missing.
@@ -317,6 +367,8 @@ export function useQuickCapture() {
     async (said: string, source: CaptureSource) => {
       const store = useExpenseSheetStore.getState();
       const id = nextResultId();
+      // No signal: no request to wait for, the words are kept for later.
+      if (!isOnline() && queueOffline(said, source, id, true)) return;
       store.setResult({ id, phase: 'thinking', phrase: said });
       // Only the newest capture may write over the card and the review list.
       const current = () => useExpenseSheetStore.getState().result?.id === id;
@@ -349,6 +401,8 @@ export function useQuickCapture() {
             : Haptics.NotificationFeedbackType.Warning,
         );
       } catch (error) {
+        // The request that just failed is what told the app it is offline.
+        if (!isOnline() && queueOffline(said, source, id, current())) return;
         if (!current()) return;
         const quota = error instanceof RegistrationLimitReachedError;
         store.setResult({
@@ -364,7 +418,7 @@ export function useQuickCapture() {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       }
     },
-    [parse, saveOutcome, t],
+    [parse, queueOffline, saveOutcome, t],
   );
 
   /** «¿Algo más?» — the one capture that lands in the list on screen. */
@@ -372,6 +426,11 @@ export function useQuickCapture() {
     async (said: string, source: CaptureSource) => {
       const store = useExpenseSheetStore.getState();
       setInlineError(null);
+      // No card here, so the screen itself says the words were kept.
+      if (!isOnline() && queuePhrase(said, source) !== null) {
+        setInlineError(t('outbox.queued.inline'));
+        return;
+      }
       setReviewBusy(true);
       try {
         const outcome = await parse.mutateAsync({ text: said, source });
@@ -388,6 +447,10 @@ export function useQuickCapture() {
         if (outcome.notice !== null) store.setNotice(outcome.notice);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } catch (error) {
+        if (!isOnline() && queuePhrase(said, source) !== null) {
+          setInlineError(t('outbox.queued.inline'));
+          return;
+        }
         if (source === 'text') setText(said);
         setInlineError(
           error instanceof RegistrationLimitReachedError
@@ -411,8 +474,10 @@ export function useQuickCapture() {
       const store = useExpenseSheetStore.getState();
       if (!transcript) {
         // A hard recognizer error is not «you were quiet» — say the truth.
-        const message =
-          errorCode !== null && errorCode !== 'no-speech'
+        // Without signal the recognizer may hear nothing for that reason alone.
+        const message = !isOnline()
+          ? t('outbox.voiceOffline')
+          : errorCode !== null && errorCode !== 'no-speech'
             ? t('expenses.sheet.voiceUnavailable')
             : t('expenses.sheet.nothingHeard');
         if (destination === 'review' || store.open) {

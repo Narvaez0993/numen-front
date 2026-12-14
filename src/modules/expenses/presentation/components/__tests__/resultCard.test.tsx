@@ -14,7 +14,7 @@ beforeAll(async () => {
   await i18n.changeLanguage('es');
 });
 
-function mount(model: ResultCardModel, onUnmark = jest.fn()) {
+function mount(model: ResultCardModel, onUnmark = jest.fn(), onUndo = jest.fn()) {
   render(
     <ThemeProvider>
       <ResultCard
@@ -22,13 +22,13 @@ function mount(model: ResultCardModel, onUnmark = jest.fn()) {
         model={model}
         bottom={100}
         onOpen={jest.fn()}
-        onUndo={jest.fn()}
+        onUndo={onUndo}
         onUnmark={onUnmark}
         onDismiss={jest.fn()}
       />
     </ThemeProvider>,
   );
-  return { onUnmark };
+  return { onUnmark, onUndo };
 }
 
 const saved = (nextMonth: string | null): ResultCardModel => ({
@@ -54,5 +54,23 @@ describe('Cuenta en el mes siguiente · el ingreso guardado por voz', () => {
     mount(saved(null));
 
     expect(screen.queryByText(/Va a /)).toBeNull();
+  });
+});
+
+describe('Sin conexión · la captura que espera la señal', () => {
+  it('says it was kept, with what was said, and Deshacer takes it back', () => {
+    const { onUndo } = mount({
+      phase: 'queued',
+      title: 'Sin conexión',
+      detail: '«almuerzo 15 mil»',
+      meta: 'Lo anoto apenas vuelva la señal.',
+    });
+
+    expect(screen.getByText('Sin conexión')).toBeTruthy();
+    expect(screen.getByText('«almuerzo 15 mil»')).toBeTruthy();
+    expect(screen.getByText('Lo anoto apenas vuelva la señal.')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Deshacer'));
+    expect(onUndo).toHaveBeenCalledTimes(1);
   });
 });

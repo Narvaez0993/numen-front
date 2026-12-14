@@ -1746,6 +1746,38 @@
       }
     }
   },
+  "outbox": {
+    "queued": {
+      "title": "No connection",
+      "body": "I'll save it as soon as you're back online.",
+      "inline": "No connection. I'll save it as soon as you're back online."
+    },
+    "voiceOffline": "I can't hear you without a connection. Type it and I'll save it when you're back online.",
+    "chip": {
+      "offline": "No connection",
+      "offlineWaiting": "No connection · {{count}} to save",
+      "sending": "Saving {{count}} pending…",
+      "blocked": "{{count}} not saved · Review",
+      "hint": "Opens the list of pending captures"
+    },
+    "sheet": {
+      "title": "To save",
+      "footer": "They save on their own when you're back online.",
+      "delete": "Delete",
+      "deleteLabel": "Delete {{name}}"
+    },
+    "blocked": {
+      "quota": "You've reached this month's limit. Add it by hand.",
+      "unclear": "I didn't get that. Add it by hand.",
+      "rejected": "It couldn't be saved. Add it again."
+    },
+    "result": {
+      "saved_one": "Saved {{count}} pending capture",
+      "saved_other": "Saved {{count}} pending captures",
+      "missing_one": "One detail missing from a pending capture",
+      "missing_other": "{{count}} details missing from pending captures"
+    }
+  },
   "notFound": {
     "title": "Screen not found",
     "backHome": "Back to home"

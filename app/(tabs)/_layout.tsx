@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { useAgentFeed } from '@/modules/assistant/presentation/hooks/useAgentFeed';
 import { NewCapSheet } from '@/modules/budgets/presentation/components/NewCapSheet';
 import { ExpenseSheet } from '@/modules/expenses/presentation/components/ExpenseSheet';
+import { OfflineChip } from '@/modules/expenses/presentation/components/OfflineChip';
 import { Icon } from '@/shared/presentation/components';
 import { GlassTabBar } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
@@ -92,6 +93,8 @@ export default function TabsLayout() {
       </Tabs>
       {/* The + is the capture's microphone, so it lives with the capture. */}
       <ExpenseSheet showFab={!hideFab} />
+      {/* Offline, or captures waiting: hidden wherever the tab bar is. */}
+      <OfflineChip hidden={hideFab} />
       <NewCapSheet />
     </>
   );
