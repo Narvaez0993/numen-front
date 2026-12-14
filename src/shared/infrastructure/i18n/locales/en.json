@@ -71,7 +71,8 @@
     "actions": {
       "undo": "Undo"
     },
-    "net": "Net",
+    "in": "In",
+    "out": "Out",
     "uncategorizedIncome": "Uncategorized income",
     "accountFilter": {
       "subtitle": "{{month}} movements",
@@ -1687,7 +1688,13 @@
       "categoryPill": "Category: {{name}}. Tap to search for another"
     },
     "quick": {
-      "fab": "Record an expense",
+      "fab": "Log it",
+      "fabLabel": "Log it",
+      "tip": {
+        "title": "Everything goes in here",
+        "body": "Tap to type it or say it. Press and hold and talk: it is saved when you let go.",
+        "dismiss": "Got it"
+      },
       "fabHint": "Tap to say it or type it. Press and hold to dictate, then let go to save.",
       "warming": "One moment…",
       "listening": "Listening",
@@ -1707,7 +1714,7 @@
         "cancelTitle": "Won't be saved"
       },
       "hint": {
-        "keepHolding": "Keep holding the + while you talk, then let go to save.",
+        "keepHolding": "Keep holding the microphone while you talk, then let go to save.",
         "micDenied": "Deshka can't use the microphone. Turn it on in Settings."
       },
       "result": {

@@ -71,7 +71,8 @@
     "actions": {
       "undo": "Deshacer"
     },
-    "net": "Neto",
+    "in": "Entró",
+    "out": "Salió",
     "uncategorizedIncome": "Ingreso sin categoría",
     "accountFilter": {
       "subtitle": "Movimientos de {{month}}",
@@ -1687,7 +1688,13 @@
       "categoryPill": "Categoría: {{name}}. Toca para buscar otra"
     },
     "quick": {
-      "fab": "Registrar un gasto",
+      "fab": "Anotar",
+      "fabLabel": "Anotar",
+      "tip": {
+        "title": "Aquí anotas todo",
+        "body": "Toca para escribirlo o decirlo. Mantén presionado y habla: al soltar queda anotado.",
+        "dismiss": "Entendido"
+      },
       "fabHint": "Toca para decirlo o escribirlo. Mantén presionado para dictarlo y suelta para guardar.",
       "warming": "Un momento…",
       "listening": "Te escucho",
@@ -1707,7 +1714,7 @@
         "cancelTitle": "No se guardará"
       },
       "hint": {
-        "keepHolding": "Mantén presionado el + mientras hablas, y suelta para guardar.",
+        "keepHolding": "Mantén presionado el micrófono mientras hablas, y suelta para guardar.",
         "micDenied": "Deshka no tiene permiso del micrófono. Actívalo en Ajustes."
       },
       "result": {

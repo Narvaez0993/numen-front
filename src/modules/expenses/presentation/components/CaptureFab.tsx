@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PanResponder, View } from 'react-native';
+import { PanResponder } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,8 +8,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Icon } from '@/shared/presentation/components';
+import { Icon, Text } from '@/shared/presentation/components';
 import { Orb } from '@/shared/presentation/components/Orb';
+import {
+  selectFabCompact,
+  useCaptureFabCompact,
+} from '@/shared/presentation/hooks/useCaptureFab';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 
@@ -19,16 +23,20 @@ import type { HoldState } from '../hooks/useQuickCapture';
 const HOLD_MS = 220;
 /** How far left the thumb travels before letting go means «cancel». */
 const CANCEL_DX = 72;
-const SIZE = 60;
+/** The pill's height, and its width once the word is folded away. */
+export const FAB_SIZE = 58;
+const ORB = 44;
+/** Room the word «Anotar» takes; folded to zero over a list or while held. */
+const LABEL_WIDTH = 82;
 /** 76px while held, as in the design — scaled so it grows from its centre. */
-const HELD_SCALE = 76 / SIZE;
+export const FAB_HELD_SIZE = 76;
+const HELD_SCALE = FAB_HELD_SIZE / FAB_SIZE;
+const FOLD = { duration: 180 };
 const SPRING = { damping: 16, stiffness: 260, mass: 0.6 };
 
 type Props = {
   bottom: number;
   hold: HoldState;
-  /** 0..1 input volume — the rings breathe with the voice. */
-  level: number;
   onTap: () => void;
   onHoldStart: () => void;
   onCancelArmed: (armed: boolean) => void;
@@ -36,7 +44,11 @@ type Props = {
 };
 
 /**
- * The +, which is also the microphone.
+ * «Anotar»: a microphone with its name on it.
+ *
+ * It says what it is for — a + did not say it listens. Over a list the word
+ * folds away so the amounts on the right stay readable, and while held it folds
+ * too: the capsule behind it (the hold overlay) carries the instructions.
  *
  * Tap it and the capture screen opens already listening. Hold it and you are
  * talking: let go to save, slide left to cancel — the gesture of a voice note,
@@ -48,18 +60,19 @@ type Props = {
 export function CaptureFab({
   bottom,
   hold,
-  level,
   onTap,
   onHoldStart,
   onCancelArmed,
   onHoldEnd,
 }: Props) {
-  const { theme } = useTheme();
+  const { theme, mode } = useTheme();
   const { t } = useTranslation();
 
   const scale = useSharedValue(1);
   const shiftX = useSharedValue(0);
-  const ring = useSharedValue(0);
+  const compact = useCaptureFabCompact(selectFabCompact);
+  const folded = compact || hold !== 'idle';
+  const label = useSharedValue(folded ? 0 : 1);
 
   const handlers = useRef({ onTap, onHoldStart, onCancelArmed, onHoldEnd });
   handlers.current = { onTap, onHoldStart, onCancelArmed, onHoldEnd };
@@ -120,9 +133,8 @@ export function CaptureFab({
   }, [hold, scale, shiftX]);
 
   useEffect(() => {
-    ring.value = withTiming(hold === 'idle' ? 0 : 1 + level * 0.35, { duration: 120 });
-  }, [hold, level, ring]);
-
+    label.value = withTiming(folded ? 0 : 1, FOLD);
+  }, [folded, label]);
   useEffect(
     () => () => {
       if (timer.current !== null) clearTimeout(timer.current);
@@ -133,17 +145,14 @@ export function CaptureFab({
   const orbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shiftX.value }, { scale: scale.value }],
   }));
-  const innerRing = useAnimatedStyle(() => ({
-    opacity: Math.min(ring.value, 1),
-    transform: [{ scale: 0.9 + ring.value * 0.1 }],
-  }));
-  const outerRing = useAnimatedStyle(() => ({
-    opacity: Math.min(ring.value, 1),
-    transform: [{ scale: 0.84 + ring.value * 0.16 }],
+  const labelStyle = useAnimatedStyle(() => ({
+    width: label.value * LABEL_WIDTH,
+    opacity: label.value,
   }));
 
   const cancel = hold === 'cancel';
-  const ringColor = cancel ? theme.colors.accentCoral : theme.palette.acc;
+  const held = hold !== 'idle';
+  const edge = cancel ? theme.colors.accentCoral : theme.palette.acc;
 
   return (
     <Animated.View
@@ -154,61 +163,39 @@ export function CaptureFab({
       style={[
         {
           position: 'absolute',
-          right: 12,
+          right: 14,
           bottom,
-          width: SIZE,
-          height: SIZE,
+          height: FAB_SIZE,
+          minWidth: FAB_SIZE,
+          paddingHorizontal: (FAB_SIZE - ORB) / 2 - 1,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          borderRadius: FAB_SIZE / 2,
+          borderWidth: 1,
+          borderColor: withAlpha(edge, held ? 0.5 : 0.34),
+          backgroundColor: theme.colors.bgSheet,
+          // A plain dark shadow: the button sits on the page, it does not glow.
+          shadowColor: '#000',
+          shadowOpacity: mode === 'dark' ? 0.5 : 0.16,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 8,
           zIndex: 6,
         },
         orbStyle,
       ]}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: 'absolute',
-            width: SIZE + 52 / HELD_SCALE,
-            height: SIZE + 52 / HELD_SCALE,
-            borderRadius: SIZE,
-            backgroundColor: withAlpha(ringColor, 0.07),
-          },
-          outerRing,
-        ]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: 'absolute',
-            width: SIZE + 24 / HELD_SCALE,
-            height: SIZE + 24 / HELD_SCALE,
-            borderRadius: SIZE,
-            backgroundColor: withAlpha(ringColor, 0.16),
-          },
-          innerRing,
-        ]}
-      />
-      <View
-        style={{
-          borderRadius: SIZE / 2,
-          shadowColor: theme.palette.acc,
-          shadowOpacity: hold === 'idle' ? 0 : 0.55,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
-        }}
-      >
-        <Orb size={SIZE}>
-          <Icon
-            name={cancel ? 'x' : hold === 'idle' ? 'plus' : 'microphone'}
-            size={hold === 'idle' ? 24 : 22}
-            stroke={2}
-            color="#FFFFFF"
-          />
-        </Orb>
-      </View>
+      <Orb size={ORB} glass={false}>
+        <Icon name={cancel ? 'x' : 'microphone'} size={20} stroke={2} color="#FFFFFF" />
+      </Orb>
+      <Animated.View style={[{ overflow: 'hidden' }, labelStyle]}>
+        <Text
+          numberOfLines={1}
+          style={{ width: LABEL_WIDTH, paddingLeft: 10, fontSize: 15, fontWeight: '500' }}
+        >
+          {t('expenses.quick.fabLabel')}
+        </Text>
+      </Animated.View>
     </Animated.View>
   );
 }

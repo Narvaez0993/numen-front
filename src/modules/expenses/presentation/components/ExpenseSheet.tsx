@@ -1,3 +1,4 @@
+import { useCaptureFabTip } from '@/shared/presentation/hooks/useCaptureFab';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
@@ -51,6 +52,7 @@ import { queueMovement } from '../utils/outboxCapture';
 import { pickResultAlert, type ResultAlert } from '../utils/resultAlert';
 
 import { CaptureFab } from './CaptureFab';
+import { CaptureTip } from './CaptureTip';
 import {
   CaptureScreen,
   type CaptureMode,
@@ -90,6 +92,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
   const budgetsSnapshot = useBudgets(today);
   const capRows = useCapRows(budgetsSnapshot.data);
   const clearance = useFloatingTabBarClearance();
+  const markTipSeen = useCaptureFabTip((state) => state.markSeen);
   const fabBottom = clearance + 4;
 
   const open = useExpenseSheetStore((s) => s.open);
@@ -670,13 +673,22 @@ export function ExpenseSheet({ showFab = false }: Props) {
         />
       ) : null}
 
+      {showFab && capture.hold === 'idle' && !open && result === null ? (
+        <CaptureTip fabBottom={fabBottom} />
+      ) : null}
+
       {showFab ? (
         <CaptureFab
           bottom={fabBottom}
           hold={capture.hold}
-          level={capture.level}
-          onTap={() => openSheet()}
-          onHoldStart={capture.startHold}
+          onTap={() => {
+            markTipSeen();
+            openSheet();
+          }}
+          onHoldStart={() => {
+            markTipSeen();
+            capture.startHold();
+          }}
           onCancelArmed={capture.armCancel}
           onHoldEnd={capture.endHold}
         />

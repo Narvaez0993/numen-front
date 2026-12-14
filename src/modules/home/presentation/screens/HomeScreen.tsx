@@ -33,11 +33,13 @@ import { HomeHero, type HeroFace } from '../components/HomeHero';
 import { AccountsRow } from '../components/AccountsRow';
 import { AutoCharges } from '../components/AutoCharges';
 import { RhythmStrip } from '../components/RhythmStrip';
+import { useCaptureFabScroll } from '@/shared/presentation/hooks/useCaptureFab';
 import { TopesRow } from '../components/TopesRow';
 import { TopCategoriesCard } from '../components/TopCategoriesCard';
 import { useHomeOverview } from '../hooks/useHomeOverview';
 
 export function HomeScreen() {
+  const onFabScroll = useCaptureFabScroll('/');
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
   const privacyHidden = usePrivacy((state) => state.hidden);
@@ -171,6 +173,8 @@ export function HomeScreen() {
             paddingHorizontal: 16,
           }}
           showsVerticalScrollIndicator={false}
+          onScroll={onFabScroll}
+          scrollEventThrottle={32}
         >
           <View style={{ gap: 18 }}>
             <HomeHero
