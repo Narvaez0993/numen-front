@@ -140,7 +140,7 @@ export async function clearCache(): Promise<void> {
 }
 
 /**
- * Saves after the cache changes (at most once a second) and once more when the app
+ * Saves after new data arrives (at most once a second) and once more when the app
  * leaves the foreground, which is the last chance before it can be killed. The user
  * is read when the write happens, not when it was scheduled: a sign-out in between
  * must not leave the old account's data behind under nobody's name.
@@ -155,7 +155,10 @@ export function startCachePersistence(
     if (userId !== null) void saveCache(queryClient, userId);
   };
 
-  const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    // Only new data is worth a write. Screens coming and going fire this too, and
+    // on a slow phone a write per tap is felt.
+    if (event.type !== 'updated' || event.action.type !== 'success') return;
     if (pendingSave !== null) return;
     pendingSave = setTimeout(saveNow, SAVE_EVERY_MS);
   });

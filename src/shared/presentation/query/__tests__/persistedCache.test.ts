@@ -177,4 +177,18 @@ describe('clearCache', () => {
     expect(await stored()).toBeNull();
     stop();
   });
+
+  it('does not write when nothing new arrived', async () => {
+    jest.useFakeTimers();
+    const client = newClient();
+    client.setQueryData(['home'], { net: 1 });
+    const stop = startCachePersistence(client, () => 'ana');
+
+    // A screen asking again, or leaving: the data on the phone is still the same.
+    await client.invalidateQueries({ queryKey: ['home'] });
+    await jest.advanceTimersByTimeAsync(1_000);
+
+    expect(await stored()).toBeNull();
+    stop();
+  });
 });
