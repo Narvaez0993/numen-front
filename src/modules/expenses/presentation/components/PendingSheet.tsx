@@ -130,7 +130,8 @@ export function PendingSheet({ visible, entries, onClose }: Props) {
       <Text
         variant="caption"
         muted
-        style={{ paddingHorizontal: 20, paddingVertical: 16 }}
+        // Clear of the home indicator, like the app's other fitted sheets.
+        style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 30 }}
       >
         {t('outbox.sheet.footer')}
       </Text>
