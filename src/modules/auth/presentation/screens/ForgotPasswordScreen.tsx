@@ -16,9 +16,9 @@ import { Email, Password } from '../../domain';
 import { CodeInput } from '../components/CodeInput';
 import { useForgotPassword } from '../hooks/useForgotPassword';
 import { useResetPassword } from '../hooks/useResetPassword';
+import { RESEND_COOLDOWN_SECONDS } from '../resendCooldown';
 
 const CODE_LENGTH = 6;
-const RESEND_SECONDS = 30;
 
 const ERROR_KEY: Record<string, string> = {
   'auth.verification_code_invalid': 'auth.verify.errors.invalid',
@@ -70,7 +70,7 @@ export function ForgotPasswordScreen({
   const forgot = useForgotPassword({
     onSuccess: () => {
       setStep('code');
-      setRemaining(RESEND_SECONDS);
+      setRemaining(RESEND_COOLDOWN_SECONDS);
     },
   });
   const reset = useResetPassword({ onSuccess: onReset });
