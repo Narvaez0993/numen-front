@@ -5,7 +5,10 @@ import type { NewMovement } from '@/modules/movements/domain';
 import type { CaptureItem } from '../stores/useExpenseSheetStore';
 import { sendable, useOutboxStore, type OutboxEntry } from '../stores/useOutboxStore';
 
-/** Parse failures that are not «the quota» or «not understood» are retried this many times. */
+/**
+ * How many times an entry is tried while online before it stops and waits for the
+ * person. A refusal and a server hiccup look the same from here, so both get them.
+ */
 const MAX_ATTEMPTS = 3;
 
 export type FlushDeps = {
@@ -27,7 +30,7 @@ export type FlushDeps = {
 };
 
 export type FlushResult = {
-  /** What was saved, or needs the person, from every entry this flush finished. */
+  /** What this flush saved. What it could not save stays in the outbox, blocked. */
   items: CaptureItem[];
   notice: string | null;
 };
@@ -86,7 +89,13 @@ export async function flushOutbox(deps: FlushDeps): Promise<FlushResult> {
       return 'next';
     } catch {
       if (!deps.isOnline()) return 'stop';
-      store().block(entry.id, { reason: 'rejected', message: null });
+      // Safe to repeat: the key it was captured with makes the server answer with
+      // the same movement if an earlier try did get through.
+      const attempts = entry.attempts + 1;
+      store().update(entry.id, { attempts });
+      if (attempts >= MAX_ATTEMPTS) {
+        store().block(entry.id, { reason: 'rejected', message: null });
+      }
       return 'next';
     }
   };
@@ -127,19 +136,32 @@ export async function flushOutbox(deps: FlushDeps): Promise<FlushResult> {
     }
 
     const items = await deps.save(outcome, deps.captureId);
+    const saved = items.filter((item) => item.record !== null);
     // A draft the server calls settled was saved by an earlier attempt: it counts
     // as saved, and there is nothing to show for it (its record id was lost).
-    const shown = items.filter((item) => item.confirmFailure !== 'already-saved');
-    const unsent = items.some((item) => item.confirmFailure === 'error');
-    if (unsent && !deps.isOnline()) {
-      // The connection dropped mid-way. Keep the entry with its drafts and show
-      // only what did get saved; the rest goes on the next trigger.
-      result.items.push(...shown.filter((item) => item.record !== null));
-      return 'stop';
+    const unsaved = items.filter(
+      (item) => item.record === null && item.confirmFailure !== 'already-saved',
+    );
+    // Told once: on a later try the server answers «already saved» for these.
+    result.items.push(...saved);
+    if (unsaved.length === 0) {
+      store().remove(entry.id);
+      if (outcome.notice !== null) result.notice = outcome.notice;
+      return 'next';
     }
-    store().remove(entry.id);
-    result.items.push(...shown);
-    if (outcome.notice !== null) result.notice = outcome.notice;
+    if (unsaved.some((item) => item.confirmFailure === 'error')) {
+      // The connection dropped mid-way: the entry keeps its drafts for next time.
+      if (!deps.isOnline()) return 'stop';
+      const attempts = entry.attempts + 1;
+      store().update(entry.id, { attempts });
+      if (attempts < MAX_ATTEMPTS) return 'next';
+    }
+    // It needs the person, who may not be looking. A card goes away by itself, so
+    // it stays in the list instead, naming what was left out, until they delete it.
+    store().block(entry.id, {
+      reason: 'incomplete',
+      message: unsaved.map((item) => item.description).join(', '),
+    });
     return 'next';
   };
 

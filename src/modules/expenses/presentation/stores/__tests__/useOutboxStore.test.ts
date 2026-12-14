@@ -47,6 +47,19 @@ describe('outbox store', () => {
     expect(useOutboxStore.getState().entries.map((entry) => entry.id)).toEqual(['b']);
   });
 
+  it('drops everything of a deleted account, and nothing of anyone else', () => {
+    const store = useOutboxStore.getState();
+    store.enqueue(phrase('mine'));
+    store.enqueue(phrase('blocked', { blocked: { reason: 'quota', message: null } }));
+    store.enqueue(phrase('theirs', { userId: 'laura' }));
+
+    store.removeForUser('ana');
+
+    expect(useOutboxStore.getState().entries.map((entry) => entry.id)).toEqual([
+      'theirs',
+    ]);
+  });
+
   it('offers a user only their own unblocked entries, oldest first', () => {
     const entries = [
       phrase('late', { capturedAt: '2026-12-13T10:00:00.000Z' }),

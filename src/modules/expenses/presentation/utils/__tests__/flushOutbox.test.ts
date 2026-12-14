@@ -227,23 +227,78 @@ describe('flushOutbox', () => {
     expect(entry('a')).toMatchObject({ blocked: { reason: 'rejected' } });
   });
 
-  it('retries a movement with the key it was captured with, and blocks it if refused', async () => {
+  it('retries a movement with the key it was captured with, and blocks it after three refusals', async () => {
     useOutboxStore.setState({ entries: [manual('m', '2026-12-12T09:00:00.000Z')] });
     create.mockImplementationOnce(async () => {
       online = false;
       throw new Error('network');
     });
 
+    // Offline does not count: nobody refused anything.
     await flushOutbox(deps());
-    expect(entry('m')).toBeDefined();
+    expect(entry('m')).toMatchObject({ attempts: 0, blocked: null });
 
     online = true;
-    create.mockRejectedValueOnce(new Error('422'));
+    create.mockRejectedValue(new Error('500'));
+    await flushOutbox(deps());
+    await flushOutbox(deps());
+    expect(entry('m')).toMatchObject({ attempts: 2, blocked: null });
     await flushOutbox(deps());
 
-    expect(create).toHaveBeenNthCalledWith(1, MOVEMENT, 'key-m');
-    expect(create).toHaveBeenNthCalledWith(2, MOVEMENT, 'key-m');
+    expect(create).toHaveBeenCalledTimes(4);
+    for (const call of create.mock.calls) expect(call).toEqual([MOVEMENT, 'key-m']);
     expect(entry('m')).toMatchObject({ blocked: { reason: 'rejected' } });
+  });
+
+  it('tells what it saved and keeps what it could not in the list, by name', async () => {
+    useOutboxStore.setState({
+      entries: [
+        phrase('a', '2026-12-12T09:00:00.000Z', {
+          parsed: outcome({ drafts: [draft('d-1'), draft('d-2')] }),
+        }),
+      ],
+    });
+    save.mockResolvedValue([
+      savedItem('d-1'),
+      {
+        ...savedItem('d-2'),
+        description: 'taxi',
+        record: null,
+        problem: 'Falta la cuenta',
+      },
+    ]);
+
+    const { items } = await flushOutbox(deps());
+
+    // Nothing that needs the person rides on a card that goes away by itself.
+    expect(items.map((item) => item.id)).toEqual(['d-1']);
+    expect(entry('a')).toMatchObject({
+      blocked: { reason: 'incomplete', message: 'taxi' },
+    });
+  });
+
+  it('tries a confirm the server failed three times before asking the person', async () => {
+    useOutboxStore.setState({
+      entries: [phrase('a', '2026-12-12T09:00:00.000Z', { parsed: outcome() })],
+    });
+    save.mockResolvedValue([
+      {
+        ...savedItem('d-1'),
+        description: 'almuerzo',
+        record: null,
+        confirmFailure: 'error',
+      },
+    ]);
+
+    await flushOutbox(deps());
+    await flushOutbox(deps());
+    expect(entry('a')).toMatchObject({ attempts: 2, blocked: null });
+    await flushOutbox(deps());
+
+    expect(parse).not.toHaveBeenCalled();
+    expect(entry('a')).toMatchObject({
+      blocked: { reason: 'incomplete', message: 'almuerzo' },
+    });
   });
 
   it('leaves another user’s entries untouched', async () => {

@@ -1770,13 +1770,12 @@
     "blocked": {
       "quota": "Llegaste al límite del mes. Anótalo a mano.",
       "unclear": "No lo entendí. Anótalo a mano.",
-      "rejected": "No se pudo anotar. Anótalo de nuevo."
+      "rejected": "No se pudo anotar. Anótalo de nuevo.",
+      "incomplete": "Faltó anotar: {{items}}. Anótalo a mano."
     },
     "result": {
       "saved_one": "Anoté {{count}} pendiente",
-      "saved_other": "Anoté {{count}} pendientes",
-      "missing_one": "De lo pendiente, falta un dato",
-      "missing_other": "De lo pendiente, faltan {{count}} datos"
+      "saved_other": "Anoté {{count}} pendientes"
     }
   },
   "notFound": {

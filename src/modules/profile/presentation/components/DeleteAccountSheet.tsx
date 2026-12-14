@@ -17,7 +17,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   /** The account is gone and the session cleared: the caller drops what else it kept. */
-  onDeleted: () => void;
+  /** `userId`: the account that was deleted. */
+  onDeleted: (userId: string | null) => void;
 };
 
 /**

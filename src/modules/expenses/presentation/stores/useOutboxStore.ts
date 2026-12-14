@@ -10,7 +10,8 @@ import type { NewMovement } from '@/modules/movements/domain';
 
 /** Why an entry stopped being retried and now waits for the person. */
 export type OutboxBlock = {
-  reason: 'quota' | 'unclear' | 'rejected';
+  /** `incomplete`: part of it could not be saved; `message` names that part. */
+  reason: 'quota' | 'unclear' | 'rejected' | 'incomplete';
   message: string | null;
 };
 
@@ -59,6 +60,8 @@ type OutboxState = {
   enqueue: (entry: OutboxEntry) => void;
   update: (id: string, patch: EntryPatch) => void;
   remove: (id: string) => void;
+  /** The account is gone: so is everything it left waiting on this phone. */
+  removeForUser: (userId: string) => void;
   block: (id: string, blocked: OutboxBlock) => void;
   setSending: (sending: boolean) => void;
 };
@@ -94,6 +97,10 @@ export const useOutboxStore = create<OutboxState>()(
         })),
       remove: (id) =>
         set((state) => ({ entries: state.entries.filter((entry) => entry.id !== id) })),
+      removeForUser: (userId) =>
+        set((state) => ({
+          entries: state.entries.filter((entry) => entry.userId !== userId),
+        })),
       block: (id, blocked) =>
         set((state) => ({
           entries: state.entries.map((entry) =>

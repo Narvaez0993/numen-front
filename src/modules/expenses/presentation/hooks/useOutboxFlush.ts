@@ -16,7 +16,7 @@ import {
   type CaptureItem,
 } from '../stores/useExpenseSheetStore';
 import { sendable, useOutboxStore } from '../stores/useOutboxStore';
-import { flushOutbox } from '../utils/flushOutbox';
+import { flushOutbox, type FlushResult } from '../utils/flushOutbox';
 
 /** How often a pending capture is tried again while online, with no other trigger. */
 const RETRY_EVERY_MS = 15_000;
@@ -62,32 +62,33 @@ export function useOutboxFlush({ parse, save, ready }: Deps): void {
     if (sendable(useOutboxStore.getState().entries, user).length === 0) return;
 
     const captureId = nextResultId();
-    const { items, notice } = await flushOutbox({
-      userId: user,
-      captureId,
-      isOnline,
-      parse: (input) => live.current.parse(input),
-      save: (outcome, id) => live.current.save(outcome, id),
-      create: (movement, idempotencyKey) =>
-        live.current.createMovement.mutateAsync({ movement, idempotencyKey }),
-    });
+    let flushed: FlushResult;
+    try {
+      flushed = await flushOutbox({
+        userId: user,
+        captureId,
+        isOnline,
+        parse: (input) => live.current.parse(input),
+        save: (outcome, id) => live.current.save(outcome, id),
+        create: (movement, idempotencyKey) =>
+          live.current.createMovement.mutateAsync({ movement, idempotencyKey }),
+      });
+    } catch {
+      // Whatever it was, the entries are still in the outbox: the next trigger
+      // picks them up.
+      return;
+    }
+    // Only what got saved comes back, so a card nobody sees loses nothing: what
+    // needs the person stays in the outbox, where the chip points at it.
+    const { items, notice } = flushed;
     if (items.length === 0 || busy()) return;
 
     const sheet = useExpenseSheetStore.getState();
     sheet.setPhrase(null);
     sheet.setNotice(notice);
     sheet.setItems(items);
-    const complete = items.every((item) => item.record !== null);
-    sheet.setResult({
-      id: captureId,
-      phase: complete ? 'saved' : 'incomplete',
-      fromOutbox: true,
-    });
-    void Haptics.notificationAsync(
-      complete
-        ? Haptics.NotificationFeedbackType.Success
-        : Haptics.NotificationFeedbackType.Warning,
-    );
+    sheet.setResult({ id: captureId, phase: 'saved', fromOutbox: true });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, []);
 
   // The connection came back, or the outbox finished reading the phone at launch.

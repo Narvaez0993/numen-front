@@ -267,10 +267,7 @@ export function ExpenseSheet({ showFab = false }: Props) {
       const missing = own.filter((item) => item.record === null).length;
       return {
         phase: 'incomplete',
-        title: t(
-          result.fromOutbox ? 'outbox.result.missing' : 'expenses.quick.result.missing',
-          { count: missing },
-        ),
+        title: t('expenses.quick.result.missing', { count: missing }),
         meta: descriptions,
       };
     }

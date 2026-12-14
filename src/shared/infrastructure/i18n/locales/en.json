@@ -1769,13 +1769,12 @@
     "blocked": {
       "quota": "You've reached this month's limit. Add it by hand.",
       "unclear": "I didn't get that. Add it by hand.",
-      "rejected": "It couldn't be saved. Add it again."
+      "rejected": "It couldn't be saved. Add it again.",
+      "incomplete": "Left out: {{items}}. Add it by hand."
     },
     "result": {
       "saved_one": "Saved {{count}} pending capture",
-      "saved_other": "Saved {{count}} pending captures",
-      "missing_one": "One detail missing from a pending capture",
-      "missing_other": "{{count}} details missing from pending captures"
+      "saved_other": "Saved {{count}} pending captures"
     }
   },
   "notFound": {

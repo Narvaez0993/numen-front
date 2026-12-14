@@ -64,7 +64,7 @@ export type CaptureResult =
   | { id: number; phase: 'thinking'; phrase: string }
   /** `fromOutbox`: these are captures that waited for signal, and the card says so. */
   | { id: number; phase: 'saved'; fromOutbox?: boolean }
-  | { id: number; phase: 'incomplete'; fromOutbox?: boolean }
+  | { id: number; phase: 'incomplete' }
   /** Made without signal: kept on the phone, saved by itself when it returns. */
   | { id: number; phase: 'queued'; detail: string; entryId: string }
   | {

@@ -16,6 +16,7 @@ import {
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import { useDeudas } from '@/modules/deudas/presentation/hooks/useDeudas';
 import { useGoals } from '@/modules/goals/presentation/hooks/useGoals';
+import { useOutboxStore } from '@/modules/expenses/presentation/stores/useOutboxStore';
 import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/useOnboardingStore';
 import { useTier } from '@/modules/plan/presentation/hooks/useTier';
 import { useSubscriptions } from '@/modules/subscriptions/presentation/hooks/useSubscriptions';
@@ -400,11 +401,14 @@ export function ProfileScreen() {
       <DeleteAccountSheet
         visible={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        onDeleted={() => {
+        onDeleted={(userId) => {
           setDeleteOpen(false);
           // The name typed at setup is kept on the device past a sign out. It is
           // the deleted person's, so it goes with the account.
           useOnboardingStore.getState().reset();
+          // So do the captures still waiting for signal: there is no account left
+          // to save them in.
+          if (userId !== null) useOutboxStore.getState().removeForUser(userId);
         }}
       />
 

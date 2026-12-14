@@ -51,6 +51,9 @@ export function PendingSheet({ visible, entries, onClose }: Props) {
     if (entry.blocked.reason === 'unclear') {
       return entry.blocked.message ?? t('outbox.blocked.unclear');
     }
+    if (entry.blocked.reason === 'incomplete') {
+      return t('outbox.blocked.incomplete', { items: entry.blocked.message ?? '' });
+    }
     return t(`outbox.blocked.${entry.blocked.reason}`);
   };
 

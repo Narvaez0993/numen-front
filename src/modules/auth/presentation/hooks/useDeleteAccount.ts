@@ -6,7 +6,8 @@ import type { DeleteAccountInputDTO } from '../../application';
 import { useAuthStore } from '../stores/useAuthStore';
 
 type Options = {
-  onSuccess?: () => void;
+  /** `userId`: who was just deleted, read before the session is cleared. */
+  onSuccess?: (userId: string | null) => void;
 };
 
 /**
@@ -24,8 +25,9 @@ export function useDeleteAccount(options?: Options) {
       }
     },
     onSuccess: () => {
+      const userId = useAuthStore.getState().session?.userId ?? null;
       clear();
-      options?.onSuccess?.();
+      options?.onSuccess?.(userId);
     },
   });
 }
