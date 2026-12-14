@@ -17,17 +17,19 @@ type Options = {
 export function useDeleteAccount(options?: Options) {
   const clear = useAuthStore((state) => state.clear);
 
-  return useMutation<void, Error, DeleteAccountInputDTO>({
+  return useMutation<void, Error, DeleteAccountInputDTO, { userId: string | null }>({
+    // Read before the call: when its answer gets lost, the session may already be
+    // closed by the time it ends.
+    onMutate: () => ({ userId: useAuthStore.getState().session?.userId ?? null }),
     mutationFn: async (input) => {
       const result = await deleteUserAccountUseCase.execute(input);
       if (!result.ok) {
         throw result.error;
       }
     },
-    onSuccess: () => {
-      const userId = useAuthStore.getState().session?.userId ?? null;
+    onSuccess: (_data, _input, started) => {
       clear();
-      options?.onSuccess?.(userId);
+      options?.onSuccess?.(started.userId);
     },
   });
 }

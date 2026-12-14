@@ -1,4 +1,4 @@
-import { AxiosInstance } from 'axios';
+import axios, { AxiosInstance } from 'axios';
 import { getLocales } from 'expo-localization';
 
 import type { Objective } from '@/shared/domain';
@@ -195,11 +195,26 @@ export class HttpAuthRepository implements AuthRepository {
     try {
       await this.http.post('/auth/delete-account', { password });
     } catch (error) {
-      throw mapApiError(error);
+      // The answer can get lost on the way back with the account already erased,
+      // and erasing cannot be undone: ask before telling the person it failed.
+      const unanswered = axios.isAxiosError(error) && !error.response;
+      if (!unanswered || !(await this.accountIsGone())) {
+        throw mapApiError(error);
+      }
     }
     // The server revoked every token with the account; keeping ours would only
     // earn a failed refresh on the next launch.
     await this.clearTokens();
+  }
+
+  /** True only when the server itself says nobody is behind this session any more. */
+  private async accountIsGone(): Promise<boolean> {
+    try {
+      await this.http.get('/auth/me');
+      return false;
+    } catch (error) {
+      return axios.isAxiosError(error) && error.response?.status === 401;
+    }
   }
 
   async currentSession(): Promise<AuthSession | null> {
