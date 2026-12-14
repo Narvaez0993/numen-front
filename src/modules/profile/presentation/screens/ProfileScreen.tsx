@@ -16,6 +16,7 @@ import {
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import { useDeudas } from '@/modules/deudas/presentation/hooks/useDeudas';
 import { useGoals } from '@/modules/goals/presentation/hooks/useGoals';
+import { useOutboxStore } from '@/modules/expenses/presentation/stores/useOutboxStore';
 import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/useOnboardingStore';
 import { useTier } from '@/modules/plan/presentation/hooks/useTier';
 import { useSubscriptions } from '@/modules/subscriptions/presentation/hooks/useSubscriptions';
@@ -33,6 +34,7 @@ import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
 
 import { AppearanceModes } from '../components/AppearanceSection';
+import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { EditNameSheet } from '../components/EditNameSheet';
 import { GroupLabel } from '../components/GroupLabel';
 import { IdentityBlock } from '../components/IdentityBlock';
@@ -102,6 +104,7 @@ export function ProfileScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [objectiveOpen, setObjectiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const name = onboardingName?.trim() || session?.displayName?.trim() || '';
@@ -322,9 +325,17 @@ export function ProfileScreen() {
             icon="logout"
             title={t('profile.signOut')}
             danger
-            last
             chevron={false}
             onPress={() => logout.mutate()}
+          />
+          {/* After sign out and quiet on purpose: it is the opposite of a shortcut. */}
+          <ProfileRow
+            icon="trash"
+            title={t('profile.deleteAccount.row')}
+            danger
+            last
+            chevron={false}
+            onPress={() => setDeleteOpen(true)}
           />
 
           <View style={{ alignItems: 'center', marginTop: 14 }}>
@@ -384,6 +395,20 @@ export function ProfileScreen() {
             });
           }
           setEditOpen(false);
+        }}
+      />
+
+      <DeleteAccountSheet
+        visible={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={(userId) => {
+          setDeleteOpen(false);
+          // The name typed at setup is kept on the device past a sign out. It is
+          // the deleted person's, so it goes with the account.
+          useOnboardingStore.getState().reset();
+          // So do the captures still waiting for signal: there is no account left
+          // to save them in.
+          if (userId !== null) useOutboxStore.getState().removeForUser(userId);
         }}
       />
 

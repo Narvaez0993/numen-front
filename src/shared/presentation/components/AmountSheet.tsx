@@ -195,7 +195,8 @@ export function AmountSheet({
               onPrimary={onPrimary}
               primaryDisabled={primaryDisabled}
               onMic={onMic}
-              extraBottom={lift.raised ? 18 : 0}
+              // With a second action under the button, that action is the air.
+              extraBottom={lift.raised ? (footerExtra !== undefined ? -18 : 18) : 0}
               extra={footerExtra}
             />
           </>

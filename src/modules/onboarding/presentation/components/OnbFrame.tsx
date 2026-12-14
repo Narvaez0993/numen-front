@@ -2,6 +2,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Aurora } from '@/shared/presentation/components';
+import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 
 type Props = {
   children: React.ReactNode;
@@ -22,12 +23,19 @@ type Props = {
  * read as a different app from the one they led into.
  */
 export function OnbFrame({ children, scroll = false }: Props) {
+  // Android: the window is supposed to resize for the keyboard. Where it does
+  // not, the same measurement the sheets use pays for it instead.
+  const keyboard = useKeyboardInset();
   return (
     <Aurora>
       <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
+          onLayout={keyboard.onLayout}
+          style={{
+            flex: 1,
+            paddingBottom: Platform.OS === 'android' ? keyboard.paddingBottom : 0,
+          }}
         >
           {scroll ? (
             <ScrollView

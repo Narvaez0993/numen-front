@@ -18,7 +18,6 @@ import {
   SheetShell,
   Text,
 } from '@/shared/presentation/components';
-import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 
@@ -91,7 +90,6 @@ export function CategoryPicker({
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const lift = useKeyboardInset();
   const inputRef = useRef<TextInput>(null);
   const [query, setQuery] = useState('');
 
@@ -224,10 +222,9 @@ export function CategoryPicker({
       }
     >
       <View
-        onLayout={lift.onLayout}
         // Leaving, it is no longer a list: a tap on its way out picked a row.
         pointerEvents={visible ? 'auto' : 'none'}
-        style={{ flex: 1, paddingBottom: lift.paddingBottom }}
+        style={{ flex: 1 }}
       >
         <View
           style={{

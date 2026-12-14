@@ -36,6 +36,7 @@ import { MovementDetailSheet } from '../components/MovementDetailSheet';
 import { RhythmStrip } from '@/modules/home/presentation/components/RhythmStrip';
 import { useHomeOverview } from '@/modules/home/presentation/hooks/useHomeOverview';
 
+import { useCaptureFabScroll } from '@/shared/presentation/hooks/useCaptureFab';
 import { MovementsHeader } from '../components/MovementsHeader';
 import { SearchBar } from '../components/SearchBar';
 import { useEarlyIncomes } from '../hooks/useEarlyIncomes';
@@ -64,6 +65,7 @@ type Props = {
 };
 
 export function MovementsScreen({ scopedSourceId }: Props = {}) {
+  const onFabScroll = useCaptureFabScroll(scopedSourceId ? null : '/movements');
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
   const tabBarClearance = useFloatingTabBarClearance();
@@ -106,48 +108,48 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     [early.data, filters, catalogs],
   );
 
-  const { groups, count, monthTotal, placeCounts, categoryCounts } = useMemo(() => {
-    const movements = data ?? [];
-    const filtered = filterMovements(movements, filters, catalogs);
-    // An income marked for next month is listed on its date but counts there; the
-    // one that arrived early for this month counts here.
-    const own = monthKey(month);
-    const counted = [
-      ...filtered.filter(
-        (movement) => movement.countsIn === null || movement.countsIn === own,
-      ),
-      ...arrivedEarly,
-    ];
-    return {
-      // What the account filter counts: everything the other filters leave, so
-      // «Todas las cuentas» says the same number as the results line.
-      placeCounts: countByPlace(
-        filterMovements(
-          movements,
-          { ...filters, sourceId: null, pocketId: null },
-          catalogs,
+  const { groups, count, monthIn, monthOut, placeCounts, categoryCounts } =
+    useMemo(() => {
+      const movements = data ?? [];
+      const filtered = filterMovements(movements, filters, catalogs);
+      // An income marked for next month is listed on its date but counts there; the
+      // one that arrived early for this month counts here.
+      const own = monthKey(month);
+      const counted = [
+        ...filtered.filter(
+          (movement) => movement.countsIn === null || movement.countsIn === own,
         ),
-      ),
-      // And the category filter, the same way.
-      categoryCounts: countByCategory(
-        filterMovements(movements, { ...filters, categoryId: null }, catalogs),
-      ),
-      groups: groupByDay(filtered, today, language, {
-        today: t('movements.days.today'),
-        yesterday: t('movements.days.yesterday'),
-      }),
-      count: filtered.length,
-      monthTotal: counted.reduce(
-        (sum, movement) =>
-          movement.type === 'expense'
-            ? sum - movement.amount
-            : movement.type === 'income'
-              ? sum + movement.amount
-              : sum,
-        0,
-      ),
-    };
-  }, [data, arrivedEarly, month, filters, catalogs, today, language, t]);
+        ...arrivedEarly,
+      ];
+      return {
+        // What the account filter counts: everything the other filters leave, so
+        // «Todas las cuentas» says the same number as the results line.
+        placeCounts: countByPlace(
+          filterMovements(
+            movements,
+            { ...filters, sourceId: null, pocketId: null },
+            catalogs,
+          ),
+        ),
+        // And the category filter, the same way.
+        categoryCounts: countByCategory(
+          filterMovements(movements, { ...filters, categoryId: null }, catalogs),
+        ),
+        groups: groupByDay(filtered, today, language, {
+          today: t('movements.days.today'),
+          yesterday: t('movements.days.yesterday'),
+        }),
+        count: filtered.length,
+        monthIn: counted.reduce(
+          (sum, movement) => (movement.type === 'income' ? sum + movement.amount : sum),
+          0,
+        ),
+        monthOut: counted.reduce(
+          (sum, movement) => (movement.type === 'expense' ? sum + movement.amount : sum),
+          0,
+        ),
+      };
+    }, [data, arrivedEarly, month, filters, catalogs, today, language, t]);
 
   if (isError) {
     return (
@@ -222,6 +224,8 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
           }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          onScroll={onFabScroll}
+          scrollEventThrottle={32}
         >
           <View style={{ gap: 16 }}>
             {scopedSourceId ? (
@@ -232,7 +236,8 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
             ) : (
               <MovementsHeader
                 monthLabel={capitalized(monthName(month, language))}
-                monthTotal={monthTotal}
+                monthIn={monthIn}
+                monthOut={monthOut}
                 currency={currency}
               />
             )}

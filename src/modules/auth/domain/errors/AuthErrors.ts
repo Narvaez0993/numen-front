@@ -42,6 +42,20 @@ export class ResendCooldownError extends DomainError {
   }
 }
 
+export class EmailDeliveryError extends DomainError {
+  readonly code = 'auth.email_delivery_failed';
+  constructor() {
+    super('The email could not be delivered');
+  }
+}
+
+export class WrongPasswordError extends DomainError {
+  readonly code = 'auth.wrong_password';
+  constructor() {
+    super('The password is not correct');
+  }
+}
+
 export class SessionExpiredError extends DomainError {
   readonly code = 'auth.session_expired';
   constructor() {

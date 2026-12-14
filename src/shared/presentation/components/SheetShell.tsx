@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { useTheme } from '../theme';
 
 import { Scrim } from './Scrim';
@@ -63,11 +64,14 @@ type Props = {
    */
   fitContent?: boolean;
   /**
-   * How much of the screen the keyboard covers, from the bottom: `inset` from
-   * `useKeyboardInset`. Only with `fitContent`. While it is up the panel pays for
-   * all of it and for nothing else — see `SAFE_BOTTOM` below.
+   * How much of the screen the keyboard covers, from the bottom. Optional: the
+   * shell measures it for itself, for every sheet, and this only lets a caller
+   * that already holds the number hand it over. While the keyboard is up the
+   * panel pays for all of it and for nothing else — see `SAFE_BOTTOM` below.
    */
   keyboardInset?: number;
+  /** Laid on the view that fills the Modal's window, not on the panel: it is what
+   *  `useKeyboardInset` needs to tell a window that resized from one that did not. */
   onLayout?: (
     event: Parameters<NonNullable<React.ComponentProps<typeof View>['onLayout']>>[0],
   ) => void;
@@ -110,7 +114,7 @@ export function SheetShell({
   onClose,
   top = SHEET_TOP.amount,
   fitContent = false,
-  keyboardInset = 0,
+  keyboardInset,
   onLayout,
   header,
   children,
@@ -119,7 +123,16 @@ export function SheetShell({
 }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const lifted = fitContent && keyboardInset > 0;
+  // No sheet is trusted to remember the keyboard: the shell clears it for all of
+  // them, sized to content or pinned to a top. One that forgot used to open with
+  // its field, or its save button, behind the keys.
+  const keyboard = useKeyboardInset();
+  const inset = keyboardInset ?? keyboard.inset;
+  const lifted = inset > 0;
+  const onWindowLayout: NonNullable<Props['onLayout']> = (event) => {
+    keyboard.onLayout(event);
+    onLayout?.(event);
+  };
 
   // The Modal outlives `visible` by exactly one animation, so the sheet can be
   // seen leaving instead of blinking out.
@@ -202,7 +215,7 @@ export function SheetShell({
       onRequestClose={onClose}
       onDismiss={handleDismiss}
     >
-      <View style={{ flex: 1 }}>
+      <View testID="sheet-window" style={{ flex: 1 }} onLayout={onWindowLayout}>
         <Animated.View style={[{ flex: 1 }, scrimStyle]}>
           <Scrim>
             <Pressable
@@ -216,16 +229,14 @@ export function SheetShell({
 
         <Animated.View
           testID="sheet-panel"
-          onLayout={onLayout}
           style={[
             {
               position: 'absolute',
               left: 0,
               right: 0,
               bottom: 0,
-              ...(fitContent
-                ? { maxHeight: '94%', paddingBottom: lifted ? keyboardInset : 0 }
-                : { top }),
+              ...(fitContent ? { maxHeight: '94%' } : { top }),
+              paddingBottom: inset,
               borderTopLeftRadius: 34,
               borderTopRightRadius: 34,
               // Opaque, unlike the app's cards: a panel with its own content has to
@@ -238,7 +249,11 @@ export function SheetShell({
           ]}
         >
           <SafeAreaView
-            style={fitContent ? undefined : { flex: 1 }}
+            // Sized to content, it still has to give way: with the keyboard up the
+            // panel is capped, and a body that refused to shrink ran on underneath
+            // the keys — the save button cut in half, whatever came after it gone.
+            // Shrinking hands the squeeze to the sheet's own ScrollView.
+            style={fitContent ? { flexShrink: 1 } : { flex: 1 }}
             edges={lifted ? SAFE_NONE : SAFE_BOTTOM}
           >
             <View

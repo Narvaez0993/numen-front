@@ -4,6 +4,7 @@ import {
   CurrencyChangeBlockedError,
   CodeExpiredError,
   EmailAlreadyExistsError,
+  EmailDeliveryError,
   EmailNotVerifiedError,
   InvalidCodeError,
   InvalidCredentialsError,
@@ -11,6 +12,7 @@ import {
   SessionExpiredError,
   TooManyAttemptsError,
   WeakPasswordError,
+  WrongPasswordError,
 } from '../../domain';
 
 const BY_CODE: Record<string, () => Error> = {
@@ -23,6 +25,8 @@ const BY_CODE: Record<string, () => Error> = {
   'auth.verification_code_expired': () => new CodeExpiredError(),
   'auth.verification_attempts_exceeded': () => new TooManyAttemptsError(),
   'auth.resend_cooldown': () => new ResendCooldownError(),
+  'auth.email_delivery_failed': () => new EmailDeliveryError(),
+  'auth.wrong_password': () => new WrongPasswordError(),
   'auth.invalid_refresh_token': () => new SessionExpiredError(),
   'auth.refresh_token_reused': () => new SessionExpiredError(),
   'auth.currency_change_blocked': () => new CurrencyChangeBlockedError(),

@@ -71,7 +71,8 @@
     "actions": {
       "undo": "Undo"
     },
-    "net": "Net",
+    "in": "In",
+    "out": "Out",
     "uncategorizedIncome": "Uncategorized income",
     "accountFilter": {
       "subtitle": "{{month}} movements",
@@ -1419,6 +1420,16 @@
   "profile": {
     "title": "Your account",
     "signOut": "Sign out",
+    "deleteAccount": {
+      "row": "Delete account",
+      "title": "Delete your account",
+      "body": "Your movements, accounts, pockets, caps, goals, debts and summaries are erased for good. This can't be undone.",
+      "passwordLabel": "Enter your password to confirm",
+      "submit": "Delete my account",
+      "errors": {
+        "wrongPassword": "That isn't your password."
+      }
+    },
     "identity": {
       "noName": "Add your name",
       "since": "With you since {{month}}",
@@ -1677,7 +1688,13 @@
       "categoryPill": "Category: {{name}}. Tap to search for another"
     },
     "quick": {
-      "fab": "Record an expense",
+      "fab": "Log it",
+      "fabLabel": "Log it",
+      "tip": {
+        "title": "Everything goes in here",
+        "body": "Tap to type it or say it. Press and hold and talk: it is saved when you let go.",
+        "dismiss": "Got it"
+      },
       "fabHint": "Tap to say it or type it. Press and hold to dictate, then let go to save.",
       "warming": "One moment…",
       "listening": "Listening",
@@ -1697,7 +1714,7 @@
         "cancelTitle": "Won't be saved"
       },
       "hint": {
-        "keepHolding": "Keep holding the + while you talk, then let go to save.",
+        "keepHolding": "Keep holding the microphone while you talk, then let go to save.",
         "micDenied": "Deshka can't use the microphone. Turn it on in Settings."
       },
       "result": {
@@ -1736,6 +1753,37 @@
       }
     }
   },
+  "outbox": {
+    "queued": {
+      "title": "No connection",
+      "body": "I'll save it as soon as you're back online.",
+      "inline": "No connection. I'll save it as soon as you're back online."
+    },
+    "voiceOffline": "I can't hear you without a connection. Type it and I'll save it when you're back online.",
+    "chip": {
+      "offline": "No connection",
+      "offlineWaiting": "No connection · {{count}} to save",
+      "sending": "Saving {{count}} pending…",
+      "blocked": "{{count}} not saved · Review",
+      "hint": "Opens the list of pending captures"
+    },
+    "sheet": {
+      "title": "To save",
+      "footer": "They save on their own when you're back online.",
+      "delete": "Delete",
+      "deleteLabel": "Delete {{name}}"
+    },
+    "blocked": {
+      "quota": "You've reached this month's limit. Add it by hand.",
+      "unclear": "I didn't get that. Add it by hand.",
+      "rejected": "It couldn't be saved. Add it again.",
+      "incomplete": "Left out: {{items}}. Add it by hand."
+    },
+    "result": {
+      "saved_one": "Saved {{count}} pending capture",
+      "saved_other": "Saved {{count}} pending captures"
+    }
+  },
   "notFound": {
     "title": "Screen not found",
     "backHome": "Back to home"
@@ -1755,7 +1803,8 @@
         "generic": "Something went wrong. Try again."
       },
       "noAccount": "Don't have an account?",
-      "createAccount": "Create one"
+      "createAccount": "Create one",
+      "forgot": "Forgot your password?"
     },
     "register": {
       "title": "First, <b>your account</b>.",
@@ -1787,6 +1836,20 @@
         "cooldown": "Wait a moment before resending.",
         "generic": "Something went wrong. Try again."
       }
+    },
+    "errors": {
+      "emailDelivery": "We couldn't send you the email. Try again in a moment."
+    },
+    "forgot": {
+      "title": "Recover your <b>password</b>",
+      "subtitle": "I'll email you a code.",
+      "send": "Send code",
+      "codeTitle": "I sent you <b>six numbers</b>.",
+      "codeBody": "To {{email}}. If it doesn't arrive, check your spam.",
+      "codeLabel": "Six-digit code",
+      "passwordPlaceholder": "New password (at least 8)",
+      "submit": "Change password",
+      "changeEmail": "Change the email"
     },
     "social": {
       "comingSoon": "Coming very soon",

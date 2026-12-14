@@ -85,6 +85,9 @@ export function LoginScreen() {
         formError={errorMessage}
         passwordPlaceholder={t('auth.login.passwordPlaceholder')}
         passwordAutoComplete="current-password"
+        onForgotPassword={(email) =>
+          router.push({ pathname: '/(auth)/forgot', params: { email } })
+        }
         between={<SocialSignIn onPress={() => setSoon(true)} />}
         footnote={
           <View

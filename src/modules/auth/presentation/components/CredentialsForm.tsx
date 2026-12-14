@@ -30,6 +30,9 @@ type Props = {
   between?: React.ReactNode;
   /** Under the button. */
   footnote?: React.ReactNode;
+  /** Login only: shows «¿Olvidaste tu contraseña?» under the password, handing over
+   *  the address typed so far. */
+  onForgotPassword?: (email: string) => void;
 };
 
 /**
@@ -49,12 +52,13 @@ export function CredentialsForm({
   passwordAutoComplete = 'new-password',
   between,
   footnote,
+  onForgotPassword,
 }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [visible, setVisible] = useState(false);
   const passwordRef = useRef<TextInput>(null);
-  const { control, handleSubmit, formState } = useForm<CredentialsValues>({
+  const { control, handleSubmit, formState, getValues } = useForm<CredentialsValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
   });
@@ -127,6 +131,19 @@ export function CredentialsForm({
             />
           )}
         />
+        {onForgotPassword ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.login.forgot')}
+            onPress={() => onForgotPassword(getValues('email').trim())}
+            hitSlop={8}
+            style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
+              {t('auth.login.forgot')}
+            </Text>
+          </Pressable>
+        ) : null}
         {between}
       </View>
 

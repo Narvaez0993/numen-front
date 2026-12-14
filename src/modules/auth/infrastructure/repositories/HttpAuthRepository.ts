@@ -1,4 +1,4 @@
-import { AxiosInstance } from 'axios';
+import axios, { AxiosInstance } from 'axios';
 import { getLocales } from 'expo-localization';
 
 import type { Objective } from '@/shared/domain';
@@ -10,6 +10,7 @@ import {
   AuthRepository,
   AuthSession,
   Email,
+  Password,
   PreferencesPatch,
   RegisterCredentials,
   SessionExpiredError,
@@ -97,6 +98,31 @@ export class HttpAuthRepository implements AuthRepository {
     }
   }
 
+  async forgotPassword(email: Email): Promise<void> {
+    try {
+      await this.http.post('/auth/forgot-password', { email: email.value });
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
+  async resetPassword(
+    email: Email,
+    code: string,
+    newPassword: Password,
+  ): Promise<AuthSession> {
+    try {
+      const { data } = await this.http.post<AuthResponse>('/auth/reset-password', {
+        email: email.value,
+        code,
+        new_password: newPassword.value,
+      });
+      return this.persistSession(data);
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
+
   async login(credentials: AuthCredentials): Promise<AuthSession> {
     try {
       const { data } = await this.http.post<AuthResponse>('/auth/login', {
@@ -162,6 +188,32 @@ export class HttpAuthRepository implements AuthRepository {
       return toUser(data);
     } catch (error) {
       throw mapApiError(error);
+    }
+  }
+
+  async deleteAccount(password: string): Promise<void> {
+    try {
+      await this.http.post('/auth/delete-account', { password });
+    } catch (error) {
+      // The answer can get lost on the way back with the account already erased,
+      // and erasing cannot be undone: ask before telling the person it failed.
+      const unanswered = axios.isAxiosError(error) && !error.response;
+      if (!unanswered || !(await this.accountIsGone())) {
+        throw mapApiError(error);
+      }
+    }
+    // The server revoked every token with the account; keeping ours would only
+    // earn a failed refresh on the next launch.
+    await this.clearTokens();
+  }
+
+  /** True only when the server itself says nobody is behind this session any more. */
+  private async accountIsGone(): Promise<boolean> {
+    try {
+      await this.http.get('/auth/me');
+      return false;
+    } catch (error) {
+      return axios.isAxiosError(error) && error.response?.status === 401;
     }
   }
 
