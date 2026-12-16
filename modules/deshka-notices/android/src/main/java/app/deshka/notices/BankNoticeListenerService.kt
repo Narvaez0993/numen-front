@@ -67,7 +67,8 @@ class BankNoticeListenerService : NotificationListenerService() {
     @Volatile
     var connected = false
 
-    private val AMOUNT = Regex("\\$\\s?\\d")
+    // With its sign, or bare with its thousands grouped («54,000.00»).
+    private val AMOUNT = Regex("\\$\\s?\\d|(?<![\\d.,*])\\d{1,3}([.,]\\d{3})+")
     private val SHORT_CODE = Regex("\\+?\\d{3,6}")
 
     private val MONEY_WORD = Regex(
