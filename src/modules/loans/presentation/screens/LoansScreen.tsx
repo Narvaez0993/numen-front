@@ -60,7 +60,8 @@ export function LoansScreen() {
                 >
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ fontSize: 15.5, fontWeight: '500' }}>
-                      {loan.name} · {loan.bank}
+                      {loan.name}
+                      {loan.bank ? ` · ${loan.bank}` : ''}
                     </Text>
                     <Text color={theme.colors.textSecondary} style={{ fontSize: 13 }}>
                       {state.endDate

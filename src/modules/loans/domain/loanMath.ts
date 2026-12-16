@@ -239,34 +239,28 @@ export function simulateYearly(loan: Loan, today: string, amount: number): Outco
 // ---- Changes ----
 
 /**
- * Splits the statement's payment into what pays the loan and what is insurance.
- * The loan's part follows from balance, rate and months; the rest is insurance.
- * If the figures do not fit that (a rate typed wrong, a grace period), nothing is
- * assumed: the whole payment is taken as the loan's.
+ * A loan from what the person remembers: amount, rate, term and the day it was
+ * handed over. It starts at the full amount on that day; every payment that fell
+ * due since is assumed made, so what is owed today is an estimate until the
+ * person matches it to the bank's. Insurance cannot be known from this, so the
+ * payment is the loan's own.
  */
-export function splitPayment(
-  input: Pick<NewLoan, 'balance' | 'rateEA' | 'monthlyPayment' | 'installmentsLeft'>,
-): { payment: number; insurance: number } {
-  const own = annuity(input.balance, monthlyRate(input.rateEA), input.installmentsLeft);
-  const insurance = input.monthlyPayment - own;
-  if (insurance < 0 || insurance > input.monthlyPayment * 0.25)
-    return { payment: input.monthlyPayment, insurance: 0 };
-  return { payment: own, insurance: Math.round(insurance) };
-}
-
-export function draftLoan(input: NewLoan, today: string): LoanDraft {
-  const { payment, insurance } = splitPayment(input);
+export function draftLoan(input: NewLoan): LoanDraft {
   return {
     name: input.name.trim(),
-    bank: input.bank.trim(),
+    bank: '',
     kind: input.kind,
     rateEA: input.rateEA,
     inflationEA: input.kind === 'uvr' ? input.inflationEA : 0,
-    balance: input.balance,
-    asOf: today,
-    payment,
-    insurance,
-    payDay: input.payDay,
+    balance: input.amount,
+    asOf: input.disbursedOn,
+    payment: annuity(
+      input.amount,
+      monthlyRate(input.rateEA),
+      Math.round(input.years * 12),
+    ),
+    insurance: 0,
+    payDay: parts(input.disbursedOn)[2],
     extraMonthly: 0,
     adjustedOn: null,
     prepayments: [],

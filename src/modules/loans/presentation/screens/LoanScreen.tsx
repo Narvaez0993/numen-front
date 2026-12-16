@@ -79,7 +79,8 @@ export function LoanScreen({ id }: { id: string }) {
             color={theme.colors.textSecondary}
             style={{ fontSize: 13.5, marginTop: 10 }}
           >
-            {loan.name} · {loan.bank}
+            {loan.name}
+            {loan.bank ? ` · ${loan.bank}` : ''}
             {loan.kind === 'uvr' ? ` · ${t('loans.kind.uvr')}` : ''}
           </Text>
           <Text
