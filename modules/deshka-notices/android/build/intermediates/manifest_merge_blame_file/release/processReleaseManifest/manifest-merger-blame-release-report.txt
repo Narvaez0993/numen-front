@@ -1,0 +1,28 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="app.deshka.notices" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+6
+7    <application>
+7-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:2:5-12:19
+8        <service
+8-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:3:9-11:19
+9            android:name="app.deshka.notices.BankNoticeListenerService"
+9-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:4:13-54
+10            android:exported="true"
+10-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:5:13-36
+11            android:label="Deshka"
+11-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:6:13-35
+12            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+12-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:7:13-87
+13            <intent-filter>
+13-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:8:13-10:29
+14                <action android:name="android.service.notification.NotificationListenerService" />
+14-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:9:17-99
+14-->/Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/AndroidManifest.xml:9:25-96
+15            </intent-filter>
+16        </service>
+17    </application>
+18
+19</manifest>

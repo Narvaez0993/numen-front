@@ -63,6 +63,13 @@ type Props = {
    * The figure under it stays: the notice is news, the month is still the month.
    */
   notice?: ReactNode;
+  /** Sits right under the sentence, before the figure: payments waiting to be checked. */
+  below?: ReactNode;
+  /** Days left in the month: shown beside the label when the face has no link. */
+  daysLeft?: number;
+  /** Figures are hidden while this is on; the switch sits by the figure it hides. */
+  hidden?: boolean;
+  onTogglePrivacy?: () => void;
 };
 
 /**
@@ -87,11 +94,27 @@ type Props = {
  * card from the design before this one and the only thing on Home that still
  * looked like it.
  */
-export function HomeHero({ face, notice }: Props) {
+export function HomeHero({
+  face,
+  notice,
+  below,
+  daysLeft,
+  hidden,
+  onTogglePrivacy,
+}: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
   // The notice, when there is one, stands where the face's sentence would.
-  const lead = (sentence: ReactNode) => notice ?? sentence;
+  const lead = (sentence: ReactNode) =>
+    below ? (
+      <View style={{ gap: 4, marginBottom: -10 }}>
+        {notice ?? sentence}
+        {below}
+      </View>
+    ) : (
+      (notice ?? sentence)
+    );
+  const chrome = { daysLeft, hidden, onTogglePrivacy };
 
   switch (face.kind) {
     case 'spend': {
@@ -99,6 +122,7 @@ export function HomeHero({ face, notice }: Props) {
       const lighter = (face.change ?? 0) < 0;
       return (
         <Shape
+          {...chrome}
           sentence={lead(
             <Sentence
               i18nKey={
@@ -121,6 +145,7 @@ export function HomeHero({ face, notice }: Props) {
       const { goal } = face;
       return (
         <Shape
+          {...chrome}
           sentence={lead(
             <Sentence
               i18nKey={goal.pct >= 1 ? 'home.hero.goalDone' : 'home.hero.goal'}
@@ -140,6 +165,7 @@ export function HomeHero({ face, notice }: Props) {
     case 'saved':
       return (
         <Shape
+          {...chrome}
           sentence={lead(
             <Sentence
               i18nKey={face.saved < 0 ? 'home.hero.overspent' : 'home.hero.keeps'}
@@ -172,6 +198,7 @@ export function HomeHero({ face, notice }: Props) {
         );
       return (
         <Shape
+          {...chrome}
           sentence={lead(sentence)}
           label={t('home.hero.owe')}
           // People's debts live in Deudas; a card's lives with the accounts.
@@ -198,6 +225,7 @@ export function HomeHero({ face, notice }: Props) {
     case 'start':
       return (
         <Shape
+          {...chrome}
           sentence={lead(
             <Sentence
               i18nKey={face.hasSources ? 'home.hero.start' : 'home.hero.startSource'}
@@ -214,6 +242,7 @@ export function HomeHero({ face, notice }: Props) {
       const key = face.objective ?? 'gastos';
       return (
         <Shape
+          {...chrome}
           sentence={lead(<Sentence i18nKey={`home.hero.invite.${key}`} />)}
           label={t('home.hero.spent')}
           link={t(`home.invite.${key}.action`)}
@@ -233,6 +262,9 @@ function Shape({
   amount,
   suffix,
   footnote,
+  daysLeft,
+  hidden,
+  onTogglePrivacy,
 }: {
   sentence: React.ReactNode;
   label: string;
@@ -241,8 +273,12 @@ function Shape({
   amount: number;
   suffix?: string;
   footnote?: React.ReactNode;
+  daysLeft?: number;
+  hidden?: boolean;
+  onTogglePrivacy?: () => void;
 }) {
   const { theme } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View style={{ gap: 16 }}>
@@ -289,6 +325,10 @@ function Shape({
                 color={theme.palette.acc}
               />
             </Pressable>
+          ) : daysLeft !== undefined ? (
+            <Text color={theme.colors.textSecondary} style={{ fontSize: 11.5 }}>
+              {t('home.daysLeft', { count: daysLeft })}
+            </Text>
           ) : null}
         </View>
 
@@ -319,6 +359,31 @@ function Shape({
             >
               {suffix}
             </Text>
+          ) : null}
+          {onTogglePrivacy ? (
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: hidden === true }}
+              accessibilityLabel={t('home.privacy.toggle')}
+              onPress={onTogglePrivacy}
+              hitSlop={12}
+              style={({ pressed }) => ({
+                alignSelf: 'center',
+                marginLeft: 10,
+                width: 32,
+                height: 32,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Icon
+                name={hidden ? 'eye-off' : 'eye'}
+                size={17}
+                stroke={1.8}
+                color={theme.colors.textTertiary}
+              />
+            </Pressable>
           ) : null}
         </View>
 

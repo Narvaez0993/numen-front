@@ -133,6 +133,10 @@ function RootNavigator() {
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
         <Stack.Screen
+          name="detected"
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+        />
+        <Stack.Screen
           name="weekly/[id]"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />

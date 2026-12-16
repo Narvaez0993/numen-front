@@ -9,12 +9,9 @@ import { withAlpha } from '@/shared/presentation/theme/tokens';
 
 type Props = {
   name: string;
-  /** Days left in the month — the header says how much runway is left, not the time
-   *  of day. */
-  daysLeft: number;
-  /** Numbers are blurred while this is on. */
-  hidden: boolean;
-  onTogglePrivacy: () => void;
+  /** How many notices wait unread; the bell carries the number. */
+  notices: number;
+  onBellPress: () => void;
   onAvatarPress?: () => void;
   /** A Corte or a week nobody has opened yet: the Resúmenes ring lights up. */
   unseenSummaries: boolean;
@@ -22,17 +19,17 @@ type Props = {
 };
 
 /**
- * Wordmark, the runway, the stories, the way out.
+ * Wordmark, the notices, the stories, the way out.
  *
- * It stopped greeting. "Buenos días, Valentina" told the user something they
- * already knew; "quedan 12 días" tells them the one thing that changes what they
- * do next, and it sits beside the switch that hides every figure on the screen.
+ * The runway («quedan 12 días») and the switch that hides the figures moved down
+ * beside the figure they are about; what took their place is the bell, because a
+ * payment the app read on its own and nobody checked is a wrong total waiting to
+ * happen.
  */
 export function HomeHeader({
   name,
-  daysLeft,
-  hidden,
-  onTogglePrivacy,
+  notices,
+  onBellPress,
   onAvatarPress,
   unseenSummaries,
   onSummariesPress,
@@ -76,17 +73,20 @@ export function HomeHeader({
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: hidden }}
-          accessibilityLabel={t('home.privacy.toggle')}
-          onPress={onTogglePrivacy}
+          testID="home-bell"
+          accessibilityRole="button"
+          accessibilityLabel={
+            notices > 0
+              ? t('detected.bell.some', { count: notices })
+              : t('detected.bell.none')
+          }
+          onPress={onBellPress}
           style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            minHeight: 44,
-            paddingHorizontal: 14,
+            width: 44,
+            height: 44,
             borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
             backgroundColor: theme.colors.bgFloat,
             borderColor: theme.colors.borderSubtle,
             borderWidth: 1,
@@ -94,14 +94,36 @@ export function HomeHeader({
           })}
         >
           <Icon
-            name={hidden ? 'eye-off' : 'eye'}
-            size={15}
+            name="bell"
+            size={18}
             stroke={1.8}
-            color={theme.colors.textSecondary}
+            color={notices > 0 ? theme.colors.textPrimary : theme.colors.textSecondary}
           />
-          <Text color={theme.colors.textSecondary} style={{ fontSize: 11.5 }}>
-            {t('home.daysLeft', { count: daysLeft })}
-          </Text>
+          {notices > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: -2,
+                right: -2,
+                minWidth: 18,
+                height: 18,
+                paddingHorizontal: 5,
+                borderRadius: 9,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.palette.acc,
+                borderWidth: 2,
+                borderColor: theme.colors.bgBase,
+              }}
+            >
+              <Text
+                color={theme.colors.bgBase}
+                style={{ fontSize: 10, fontWeight: '700' }}
+              >
+                {notices > 9 ? '9+' : notices}
+              </Text>
+            </View>
+          ) : null}
         </Pressable>
 
         <SummariesRing unseen={unseenSummaries} onPress={onSummariesPress} />

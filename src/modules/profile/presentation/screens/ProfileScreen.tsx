@@ -29,6 +29,7 @@ import {
   Icon,
   Text,
   Toast,
+  failed,
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
@@ -36,6 +37,7 @@ import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
 import { AppearanceModes } from '../components/AppearanceSection';
 import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { EditNameSheet } from '../components/EditNameSheet';
+import { useNoticeAccessState } from '@/modules/detected/presentation/hooks/useNoticeAccessState';
 import { GroupLabel } from '../components/GroupLabel';
 import { IdentityBlock } from '../components/IdentityBlock';
 import { ObjectivePickerSheet } from '../components/ObjectivePickerSheet';
@@ -80,6 +82,7 @@ function initialsOf(name: string): string {
 export function ProfileScreen() {
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
+  const bankNotices = useNoticeAccessState();
   const insets = useSafeAreaInsets();
 
   const session = useAuthStore((s) => s.session);
@@ -283,6 +286,19 @@ export function ProfileScreen() {
             chevron={false}
             onPress={() => setCurrencyOpen(true)}
           />
+          {bankNotices.supported ? (
+            <ProfileRow
+              icon="building-bank"
+              title={t('detected.setup.row')}
+              subtitle={t('detected.setup.rowSub')}
+              value={t(
+                bankNotices.granted
+                  ? 'detected.setup.stateOn'
+                  : 'detected.setup.stateOff',
+              )}
+              onPress={() => router.push('/bank-notices')}
+            />
+          ) : null}
           <ProfileRow
             icon="bell"
             title={t('profile.rows.reminder.title')}
@@ -357,9 +373,11 @@ export function ProfileScreen() {
               // user already registered, and the copy has to say why.
               onError: (error) =>
                 setToast(
-                  error instanceof CurrencyChangeBlockedError
-                    ? t('profile.currency.blocked')
-                    : t('profile.currency.failed'),
+                  failed(
+                    error instanceof CurrencyChangeBlockedError
+                      ? t('profile.currency.blocked')
+                      : t('profile.currency.failed'),
+                  ),
                 ),
             },
           )
@@ -373,7 +391,7 @@ export function ProfileScreen() {
           setObjectiveOpen(false);
           updatePreferences.mutate(
             { objective },
-            { onError: () => setToast(t('profile.objective.failed')) },
+            { onError: () => setToast(failed(t('profile.objective.failed'))) },
           );
         }}
       />

@@ -9,6 +9,11 @@ import { useDeudas } from '@/modules/deudas/presentation/hooks/useDeudas';
 import { useSourceMovementCount } from '@/modules/movements/presentation/hooks/useSourceMovementCount';
 import { GateSheet } from '@/modules/plan/presentation/components/GateSheet';
 import type { AccentColor } from '@/shared/domain';
+import { stateOf } from '@/modules/loans/domain';
+import {
+  today as loanToday,
+  useLoans,
+} from '@/modules/loans/presentation/hooks/useLoans';
 import {
   Aurora,
   DashedButton,
@@ -16,6 +21,7 @@ import {
   RetryState,
   Text,
   Toast,
+  failed,
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
@@ -31,6 +37,8 @@ import { AccountFormSheet, type AccountFormInput } from '../components/AccountFo
 import { CardFormSheet, type CardFormInput } from '../components/CardFormSheet';
 import { CardTile } from '../components/CardTile';
 import { SourceRow } from '../components/SourceRow';
+import { useNoticeAccessState } from '@/modules/detected/presentation/hooks/useNoticeAccessState';
+
 import { useAccounts } from '../hooks/useAccounts';
 import {
   useCreateAccount,
@@ -68,6 +76,12 @@ const FREE_CARDS = 1;
 export function AccountsScreen() {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const loans = useLoans();
+  const loansOwed = loans.reduce(
+    (sum, loan) => sum + stateOf(loan, loanToday()).terms.balance,
+    0,
+  );
+  const bankNotices = useNoticeAccessState();
   const insets = useSafeAreaInsets();
   const today = useMemo(() => toIsoDate(new Date()), []);
   const { data, isLoading, isError, refetch } = useAccounts();
@@ -163,7 +177,7 @@ export function AccountsScreen() {
       setGate('card');
       return;
     }
-    setToast(t('accounts.errors.saveFailed'));
+    setToast(failed(t('accounts.errors.saveFailed')));
   };
 
   const handleSaveAccount = (input: AccountFormInput) => {
@@ -197,7 +211,7 @@ export function AccountsScreen() {
     if (!existing) return;
     deleteAccount.mutate(existing.id, {
       onSuccess: closeAccountSheet,
-      onError: () => setToast(t('accounts.errors.deleteFailed')),
+      onError: () => setToast(failed(t('accounts.errors.deleteFailed'))),
     });
   };
 
@@ -223,7 +237,7 @@ export function AccountsScreen() {
     if (!existing) return;
     deleteCard.mutate(existing.id, {
       onSuccess: closeCardSheet,
-      onError: () => setToast(t('accounts.errors.deleteFailed')),
+      onError: () => setToast(failed(t('accounts.errors.deleteFailed'))),
     });
   };
 
@@ -314,6 +328,96 @@ export function AccountsScreen() {
             </Text>
           ) : null}
         </View>
+
+        {bankNotices.supported ? (
+          <Pressable
+            testID="accounts-bank-notices"
+            accessibilityRole="button"
+            onPress={() => router.push('/bank-notices')}
+            style={({ pressed }) => ({
+              marginHorizontal: 26,
+              marginTop: 22,
+              minHeight: 56,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
+              borderColor: theme.colors.borderSubtle,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: '500' }}>
+                {t('detected.setup.row')}
+              </Text>
+              <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
+                {t('detected.setup.rowSub')}
+              </Text>
+            </View>
+            <Text
+              color={bankNotices.granted ? theme.palette.acc : theme.colors.textSecondary}
+              style={{ fontSize: 13.5 }}
+            >
+              {t(
+                bankNotices.granted
+                  ? 'detected.setup.stateOn'
+                  : 'detected.setup.stateOff',
+              )}
+            </Text>
+            <Icon
+              name="chevron-right"
+              size={15}
+              stroke={2}
+              color={theme.colors.textTertiary}
+            />
+          </Pressable>
+        ) : null}
+
+        <Pressable
+          testID="accounts-loans"
+          accessibilityRole="button"
+          onPress={() =>
+            router.push(
+              loans.length === 1 && loans[0] ? `/loans/${loans[0].id}` : '/loans',
+            )
+          }
+          style={({ pressed }) => ({
+            marginHorizontal: 26,
+            marginTop: bankNotices.supported ? 0 : 22,
+            minHeight: 56,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            borderTopWidth: bankNotices.supported ? 0 : 1,
+            borderBottomWidth: 1,
+            borderColor: theme.colors.borderSubtle,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontSize: 15, fontWeight: '500' }}>
+              {t(
+                loans.length === 0
+                  ? 'loans.rowAdd'
+                  : loans.length === 1
+                    ? 'loans.row'
+                    : 'loans.rowMany',
+              )}
+            </Text>
+            <Text color={theme.colors.textSecondary} style={{ fontSize: 12.5 }}>
+              {loans.length === 0
+                ? t('loans.rowAddSub')
+                : t('loans.rowSub', { amount: formatMoney(Math.round(loansOwed)) })}
+            </Text>
+          </View>
+          <Icon
+            name="chevron-right"
+            size={15}
+            stroke={2}
+            color={theme.colors.textTertiary}
+          />
+        </Pressable>
 
         <View style={{ paddingHorizontal: 26, paddingTop: 24 }}>
           <Text

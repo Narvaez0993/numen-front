@@ -33,9 +33,8 @@ function header(unseen: boolean, onSummariesPress = jest.fn()) {
     <ThemeProvider>
       <HomeHeader
         name="Sebastián"
-        daysLeft={24}
-        hidden={false}
-        onTogglePrivacy={jest.fn()}
+        notices={0}
+        onBellPress={jest.fn()}
         unseenSummaries={unseen}
         onSummariesPress={onSummariesPress}
       />

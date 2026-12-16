@@ -12,6 +12,7 @@ import {
   RetryState,
   Text,
   Toast,
+  failed,
 } from '@/shared/presentation/components';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
@@ -134,7 +135,7 @@ export function DeudasScreen() {
     closeDetail();
     deleteDebt.mutate(id, {
       onSuccess: () => setToast(t('deudas.detail.deleted')),
-      onError: () => setToast(t('common.error')),
+      onError: () => setToast(failed(t('common.error'))),
     });
   };
 
@@ -144,14 +145,14 @@ export function DeudasScreen() {
         closeDetail();
         setToast(t('deudas.writeOff.toast'));
       },
-      onError: () => setToast(t('common.error')),
+      onError: () => setToast(failed(t('common.error'))),
     });
   };
 
   const handleReopen = (id: string) => {
     reopen.mutate(id, {
       onSuccess: () => setToast(t('deudas.writeOff.reopenToast')),
-      onError: () => setToast(t('common.error')),
+      onError: () => setToast(failed(t('common.error'))),
     });
   };
 
@@ -315,7 +316,7 @@ export function DeudasScreen() {
           currency={currency}
           onClose={closeCreate}
           onCreated={setToast}
-          onFailed={setToast}
+          onFailed={(message) => setToast(failed(message))}
         />
 
         <HistorySheet

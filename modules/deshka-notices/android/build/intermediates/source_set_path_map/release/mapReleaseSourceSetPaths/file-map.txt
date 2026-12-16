@@ -1,0 +1,7 @@
+app.deshka.notices.deshka-notices-pngs-0 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/build/generated/res/pngs/release
+app.deshka.notices.deshka-notices-resValues-1 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/build/generated/res/resValues/release
+app.deshka.notices.deshka-notices-mergeReleaseResources-2 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+app.deshka.notices.deshka-notices-mergeReleaseResources-3 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+app.deshka.notices.deshka-notices-release-4 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/build/intermediates/merged_res/release/mergeReleaseResources
+app.deshka.notices.deshka-notices-main-5 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/main/res
+app.deshka.notices.deshka-notices-release-6 /Users/narvo/Documents/personal/app-gastos-v2/front-quick-capture/modules/deshka-notices/android/src/release/res
