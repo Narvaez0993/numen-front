@@ -23,6 +23,8 @@ type Props = {
   today: string;
   /** Let future days be picked — a subscription's first charge can be ahead. */
   allowFuture?: boolean;
+  /** Adds a row to move a year at a time, for dates that may be years back. */
+  yearJump?: boolean;
   title: string;
   language?: string;
   onClose: () => void;
@@ -42,6 +44,7 @@ export function DatePickerSheet({
   value,
   today,
   allowFuture = false,
+  yearJump = false,
   title,
   language = 'es',
   onClose,
@@ -65,6 +68,33 @@ export function DatePickerSheet({
           {title}
         </Text>
 
+        {yearJump ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <MonthArrow
+              icon="chevron-left"
+              testID="date-year-back"
+              onPress={() => setMonth(shiftMonth(month, -12))}
+            />
+            <Text variant="label" tabular style={{ fontSize: 15 }}>
+              {month.slice(0, 4)}
+            </Text>
+            <MonthArrow
+              icon="chevron-right"
+              disabled={!allowFuture && month.slice(0, 4) >= today.slice(0, 4)}
+              onPress={() => {
+                const next = shiftMonth(month, 12);
+                setMonth(!allowFuture && next > today ? today : next);
+              }}
+            />
+          </View>
+        ) : null}
+
         <View
           style={{
             flexDirection: 'row',
@@ -77,7 +107,8 @@ export function DatePickerSheet({
             onPress={() => setMonth(shiftMonth(month, -1))}
           />
           <Text variant="label" style={{ fontSize: 13.5, textTransform: 'capitalize' }}>
-            {monthName(month, language)} {month.slice(0, 4)}
+            {monthName(month, language)}
+            {yearJump ? '' : ` ${month.slice(0, 4)}`}
           </Text>
           <MonthArrow
             icon="chevron-right"
@@ -128,15 +159,18 @@ export function DatePickerSheet({
 function MonthArrow({
   icon,
   disabled = false,
+  testID,
   onPress,
 }: {
   icon: 'chevron-left' | 'chevron-right';
+  testID?: string;
   disabled?: boolean;
   onPress: () => void;
 }) {
   const { theme } = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}

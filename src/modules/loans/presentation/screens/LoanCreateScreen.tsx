@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   Aurora,
+  DatePickerSheet,
   failed,
   InkButton,
   Segmented,
@@ -14,18 +15,20 @@ import {
 import { useTheme } from '@/shared/presentation/theme';
 import { formatAmountDigits } from '@/shared/presentation/utils/formatMoney';
 
-import {
-  annuity,
-  draftLoan,
-  monthlyRate,
-  splitPayment,
-  type LoanKind,
-  type NewLoan,
-} from '../../domain';
+import { draftLoan, stateOf, type LoanKind, type NewLoan } from '../../domain';
 import { LoanFlash, LoanHeader } from '../components/LoanParts';
 import { today, useLoanActions } from '../hooks/useLoans';
 import { useLoansStore } from '../stores/useLoansStore';
-import { digitsOf, money } from '../utils/format';
+import { digitsOf, money, monthYear } from '../utils/format';
+
+/** «5 dic 2020»: short enough to sit beside its label on a narrow phone. */
+const shortDay = (iso: string, language: string) => {
+  const [y = 2000, m = 1, d = 1] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d)
+    .toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' })
+    .replace(/ de /g, ' ')
+    .replace('.', '');
+};
 
 const percent = (text: string) => Number(text.replace(',', '.')) / 100;
 
@@ -94,66 +97,53 @@ function Field({
 }
 
 /**
- * A loan is created from six things the statement already says.
+ * A loan is created from what the person remembers without opening a statement:
+ * how much, at what rate, for how long and since when.
  *
- * Nothing here asks for the schedule, the insurance or the end date: they follow
- * from these figures, and the person sees them on the next screen.
+ * The payment, the pay day, what is left and the end date follow from those, and
+ * are shown right here before saving so a slip in the rate is seen at once.
  */
 export function LoanCreateScreen() {
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { create } = useLoanActions();
   const say = useLoansStore((state) => state.say);
+  const now = today();
 
   const [kind, setKind] = useState<LoanKind>('fixed');
-  const [bank, setBank] = useState('');
-  const [balance, setBalance] = useState('');
+  const [amount, setAmount] = useState('');
   const [rate, setRate] = useState('');
   const [inflation, setInflation] = useState('5');
-  const [payment, setPayment] = useState('');
-  const [left, setLeft] = useState('');
-  const [payDay, setPayDay] = useState('');
+  const [years, setYears] = useState('');
+  const [disbursedOn, setDisbursedOn] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
 
-  const input: NewLoan = useMemo(
-    () => ({
+  const input: NewLoan | null = useMemo(() => {
+    const filled =
+      Number(amount) > 0 &&
+      percent(rate) > 0 &&
+      percent(rate) < 1 &&
+      Number(years) >= 1 &&
+      Number(years) <= 40 &&
+      disbursedOn !== null;
+    if (!filled || disbursedOn === null) return null;
+    return {
       name: t('loans.defaultName'),
-      bank,
       kind,
+      amount: Number(amount),
       rateEA: percent(rate),
       inflationEA: kind === 'uvr' ? percent(inflation) : 0,
-      balance: Number(balance),
-      monthlyPayment: Number(payment),
-      installmentsLeft: Number(left),
-      payDay: Number(payDay),
-    }),
-    [t, bank, kind, rate, inflation, balance, payment, left, payDay],
-  );
+      years: Number(years),
+      disbursedOn,
+    };
+  }, [t, kind, amount, rate, inflation, years, disbursedOn]);
 
-  const filled =
-    input.balance > 0 &&
-    input.rateEA > 0 &&
-    input.rateEA < 1 &&
-    input.monthlyPayment > 0 &&
-    input.installmentsLeft > 0 &&
-    input.installmentsLeft <= 600 &&
-    input.payDay >= 1 &&
-    input.payDay <= 31 &&
-    bank.trim().length > 0;
-  const split = filled ? splitPayment(input) : null;
-  // A payment that does not cover the month's interest never ends the loan.
-  const neverEnds =
-    filled &&
-    input.kind === 'fixed' &&
-    input.monthlyPayment <= input.balance * monthlyRate(input.rateEA);
-  const offBy =
-    filled && split && split.insurance === 0
-      ? input.monthlyPayment -
-        annuity(input.balance, monthlyRate(input.rateEA), input.installmentsLeft)
-      : 0;
+  const draft = input ? draftLoan(input) : null;
+  const preview = draft ? stateOf({ id: 'preview', ...draft }, now) : null;
 
   const save = () => {
-    if (!filled || neverEnds || create.isPending) return;
-    create.mutate(draftLoan(input, today()), {
+    if (!draft || create.isPending) return;
+    create.mutate(draft, {
       onSuccess: (loan) => router.replace(`/loans/${loan.id}`),
       onError: () => say(failed(t('loans.saveFailed'))),
     });
@@ -198,18 +188,10 @@ export function LoanCreateScreen() {
 
           <View style={{ marginTop: 16, gap: 10 }}>
             <Field
-              testID="loan-bank"
-              label={t('loans.create.bank')}
-              value={bank}
-              onChangeText={setBank}
-              placeholder="BBVA"
-              keyboard="default"
-            />
-            <Field
-              testID="loan-balance"
-              label={t('loans.create.balance')}
-              value={formatAmountDigits(balance)}
-              onChangeText={(text) => setBalance(digitsOf(text))}
+              testID="loan-amount"
+              label={t('loans.create.amount')}
+              value={formatAmountDigits(amount)}
+              onChangeText={(text) => setAmount(digitsOf(text))}
               placeholder="0"
             />
             <Field
@@ -233,61 +215,81 @@ export function LoanCreateScreen() {
               />
             ) : null}
             <Field
-              testID="loan-payment"
-              label={t('loans.create.payment')}
-              value={formatAmountDigits(payment)}
-              onChangeText={(text) => setPayment(digitsOf(text))}
-              placeholder="0"
+              testID="loan-years"
+              label={t('loans.create.years')}
+              value={years}
+              onChangeText={(text) => setYears(digitsOf(text).slice(0, 2))}
+              placeholder="20"
+              suffix={t('loans.create.yearsSuffix')}
             />
-            <Field
-              testID="loan-left"
-              label={t('loans.create.left')}
-              value={left}
-              onChangeText={(text) => setLeft(digitsOf(text).slice(0, 3))}
-              placeholder="168"
-            />
-            <Field
-              testID="loan-payday"
-              label={t('loans.create.payDay')}
-              value={payDay}
-              onChangeText={(text) => setPayDay(digitsOf(text).slice(0, 2))}
-              placeholder="5"
-            />
+            <Pressable
+              testID="loan-disbursed"
+              accessibilityRole="button"
+              accessibilityLabel={t('loans.create.disbursed')}
+              onPress={() => setPicking(true)}
+              style={({ pressed }) => ({
+                minHeight: 54,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                paddingHorizontal: 18,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: theme.colors.borderSubtle,
+                backgroundColor: theme.colors.bgSurface,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <Text color={theme.colors.textSecondary} style={{ fontSize: 14.5 }}>
+                {t('loans.create.disbursed')}
+              </Text>
+              <Text
+                color={disbursedOn ? theme.colors.textPrimary : theme.colors.textTertiary}
+                style={{ fontSize: 15, fontWeight: '500' }}
+              >
+                {disbursedOn
+                  ? shortDay(disbursedOn, i18n.language)
+                  : t('loans.create.pick')}
+              </Text>
+            </Pressable>
           </View>
 
-          {neverEnds ? (
+          {draft && preview ? (
             <Text
-              testID="loan-never-ends"
-              color={theme.colors.accentCoral}
-              style={{ fontSize: 13.5, marginTop: 16 }}
-            >
-              {t('loans.create.neverEnds')}
-            </Text>
-          ) : split && split.insurance > 0 ? (
-            <Text
-              testID="loan-insurance"
+              testID="loan-preview"
               color={theme.colors.textSecondary}
               style={{ fontSize: 13.5, marginTop: 16 }}
             >
-              {t('loans.create.insurance', { amount: money(split.insurance) })}
-            </Text>
-          ) : filled && Math.abs(offBy) > input.monthlyPayment * 0.02 ? (
-            <Text
-              testID="loan-off"
-              color={theme.colors.textSecondary}
-              style={{ fontSize: 13.5, marginTop: 16 }}
-            >
-              {t('loans.create.off')}
+              {preview.endDate
+                ? t('loans.create.preview', {
+                    payment: money(draft.payment),
+                    date: monthYear(preview.endDate),
+                  })
+                : t('loans.paid')}
             </Text>
           ) : null}
         </ScrollView>
         <InkButton
           label={t('loans.create.save')}
           onPress={save}
-          disabled={!filled || neverEnds}
+          disabled={!draft}
           loading={create.isPending}
         />
       </SafeAreaView>
+      <DatePickerSheet
+        visible={picking}
+        value={disbursedOn ?? now}
+        today={now}
+        yearJump
+        title={t('loans.create.disbursed')}
+        language={i18n.language}
+        onClose={() => setPicking(false)}
+        onSelect={(day) => {
+          setDisbursedOn(day);
+          setPicking(false);
+        }}
+      />
       <LoanFlash />
     </Aurora>
   );

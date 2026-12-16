@@ -4,7 +4,7 @@
  * to the server, kept here in memory.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,7 +12,7 @@ import { i18n } from '@/shared/infrastructure/i18n';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { ThemeProvider } from '@/shared/presentation/theme/ThemeProvider';
 
-import { draftLoan, type Loan, type LoanDraft } from '../../../domain';
+import { annuity, monthlyRate, type Loan, type LoanDraft } from '../../../domain';
 import { LOANS_KEY, today } from '../../hooks/useLoans';
 import { useLoansStore } from '../../stores/useLoansStore';
 import { LoanCreateScreen } from '../LoanCreateScreen';
@@ -54,6 +54,14 @@ jest.mock('@/core/di/container', () => ({
   },
 }));
 
+const mockPickDay: { current: ((day: string) => void) | null } = { current: null };
+jest.mock('@/shared/presentation/components/DatePickerSheet', () => ({
+  DatePickerSheet: ({ onSelect }: { onSelect: (day: string) => void }) => {
+    mockPickDay.current = onSelect;
+    return null;
+  },
+}));
+
 let queryClient: QueryClient;
 
 const show = (ui: ReactElement) =>
@@ -73,20 +81,19 @@ const show = (ui: ReactElement) =>
 const seed = () => {
   const loan: Loan = {
     id: 'l1',
-    ...draftLoan(
-      {
-        name: 'Crédito de vivienda',
-        bank: 'BBVA',
-        kind: 'fixed',
-        rateEA: 0.112,
-        inflationEA: 0,
-        balance: 142_350_000,
-        monthlyPayment: 1_720_720,
-        installmentsLeft: 168,
-        payDay: 5,
-      },
-      today(),
-    ),
+    name: 'Crédito de vivienda',
+    bank: 'BBVA',
+    kind: 'fixed',
+    rateEA: 0.112,
+    inflationEA: 0,
+    balance: 142_350_000,
+    asOf: today(),
+    payment: annuity(142_350_000, monthlyRate(0.112), 168),
+    insurance: 86_000,
+    payDay: 5,
+    extraMonthly: 0,
+    adjustedOn: null,
+    prepayments: [],
   };
   mockServer.loans = [loan];
   queryClient.setQueryData(LOANS_KEY, [loan]);
@@ -106,30 +113,35 @@ beforeEach(async () => {
 });
 
 describe('creating a loan', () => {
-  const fill = (payment = '1720720') => {
-    fireEvent.changeText(screen.getByTestId('loan-bank'), 'BBVA');
-    fireEvent.changeText(screen.getByTestId('loan-balance'), '142.350.000');
+  // The date sheet is a calendar: the test takes the day it would hand back.
+  const fill = () => {
+    fireEvent.changeText(screen.getByTestId('loan-amount'), '160.000.000');
     fireEvent.changeText(screen.getByTestId('loan-rate'), '11,2');
-    fireEvent.changeText(screen.getByTestId('loan-payment'), payment);
-    fireEvent.changeText(screen.getByTestId('loan-left'), '168');
-    fireEvent.changeText(screen.getByTestId('loan-payday'), '5');
+    fireEvent.changeText(screen.getByTestId('loan-years'), '20');
+    fireEvent.press(screen.getByTestId('loan-disbursed'));
+    act(() => mockPickDay.current?.(`${Number(today().slice(0, 4)) - 6}-12-05`));
   };
 
-  it('works out the insurance and saves it on the server', async () => {
+  it('asks four things, shows the payment and saves it on the server', async () => {
     show(<LoanCreateScreen />);
+    expect(screen.queryByTestId('loan-preview')).toBeNull();
     fill();
-    expect(screen.getByTestId('loan-insurance')).toHaveTextContent(
-      /\$86\.000 son seguros/,
+    expect(screen.getByTestId('loan-preview')).toHaveTextContent(
+      /Tu cuota sale en \$1\.614\.977, sin seguros, y terminas en diciembre de \d{4}\./,
     );
     fireEvent.press(screen.getByText('Ver mi plan'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/loans/l1'));
-    expect(stored()).toMatchObject({ bank: 'BBVA', insurance: 86_000, payDay: 5 });
+    expect(stored()).toMatchObject({
+      balance: 160_000_000,
+      payDay: 5,
+      insurance: 0,
+      bank: '',
+    });
   });
 
-  it('does not save a payment that never ends the loan', () => {
+  it('does not save until everything is there', () => {
     show(<LoanCreateScreen />);
-    fill('900000');
-    expect(screen.getByTestId('loan-never-ends')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('loan-amount'), '160.000.000');
     fireEvent.press(screen.getByText('Ver mi plan'));
     expect(stored()).toBeUndefined();
   });

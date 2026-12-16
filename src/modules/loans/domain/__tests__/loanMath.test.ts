@@ -14,7 +14,6 @@ import {
   simulateMonthly,
   simulateOnce,
   simulateYearly,
-  splitPayment,
   stateOf,
   withBankBalance,
   withExtraMonthly,
@@ -22,20 +21,21 @@ import {
 } from '../loanMath';
 
 const TODAY = '2026-12-16';
-const input = {
+const loan = (over: Partial<Loan> = {}): Loan => ({
+  id: 'l1',
   name: 'Crédito de vivienda',
   bank: 'BBVA',
-  kind: 'fixed' as const,
+  kind: 'fixed',
   rateEA: 0.112,
   inflationEA: 0,
   balance: 142_350_000,
-  monthlyPayment: 1_720_720,
-  installmentsLeft: 168,
+  asOf: TODAY,
+  payment: annuity(142_350_000, monthlyRate(0.112), 168),
+  insurance: 86_000,
   payDay: 5,
-};
-const loan = (over: Partial<Loan> = {}): Loan => ({
-  id: 'l1',
-  ...draftLoan(input, TODAY),
+  extraMonthly: 0,
+  adjustedOn: null,
+  prepayments: [],
   ...over,
 });
 const near = (value: number, expected: number, within = 2000) =>
@@ -44,20 +44,6 @@ const near = (value: number, expected: number, within = 2000) =>
 describe('a fixed loan', () => {
   it('finds the payment that ends it on time', () => {
     near(annuity(142_350_000, monthlyRate(0.112), 168), 1_634_720, 50);
-  });
-
-  it('separates the insurance from the statement’s payment', () => {
-    const split = splitPayment(input);
-    near(split.insurance, 86_000, 50);
-    near(split.payment, 1_634_720, 50);
-  });
-
-  it('takes the payment whole when the figures do not fit', () => {
-    expect(splitPayment({ ...input, monthlyPayment: 1_000_000 })).toEqual({
-      payment: 1_000_000,
-      insurance: 0,
-    });
-    expect(splitPayment({ ...input, monthlyPayment: 3_000_000 }).insurance).toBe(0);
   });
 
   it('knows when it ends and what it still costs', () => {
@@ -189,5 +175,54 @@ describe('the plan by year', () => {
       142_350_000,
       5,
     );
+  });
+});
+
+describe('a loan from what the person remembers', () => {
+  const draft = draftLoan({
+    name: 'Crédito de vivienda',
+    kind: 'fixed',
+    amount: 160_000_000,
+    rateEA: 0.112,
+    inflationEA: 0,
+    years: 20,
+    disbursedOn: '2020-12-05',
+  });
+  const mine: Loan = { id: 'l2', ...draft };
+
+  it('works out the payment and the pay day', () => {
+    near(draft.payment, annuity(160_000_000, monthlyRate(0.112), 240), 1);
+    expect(draft.payDay).toBe(5);
+    expect(draft.insurance).toBe(0);
+  });
+
+  it('counts the payments made since and ends on the term', () => {
+    const state = stateOf(mine, TODAY);
+    expect(state.monthsLeft).toBe(240 - 72);
+    expect(state.endDate).toBe('2040-12-05');
+    expect(state.estimated).toBe(true);
+    expect(state.terms.balance).toBeLessThan(160_000_000);
+    expect(state.terms.balance).toBeGreaterThan(130_000_000);
+  });
+
+  it('a loan handed over today has every payment ahead', () => {
+    const fresh: Loan = {
+      id: 'l3',
+      ...draftLoan({
+        ...{
+          name: 'x',
+          kind: 'fixed' as const,
+          amount: 50_000_000,
+          rateEA: 0.15,
+          inflationEA: 0,
+          years: 5,
+        },
+        disbursedOn: TODAY,
+      }),
+    };
+    const state = stateOf(fresh, TODAY);
+    expect(state.monthsLeft).toBe(60);
+    expect(state.terms.balance).toBe(50_000_000);
+    expect(state.nextDue).toBe('2027-01-16');
   });
 });
