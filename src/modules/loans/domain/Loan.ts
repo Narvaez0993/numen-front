@@ -13,6 +13,7 @@ export type Prepayment = {
 export type Loan = {
   id: string;
   name: string;
+  /** Empty when the person did not say. */
   bank: string;
   kind: LoanKind;
   /** Yearly effective rate: 0.112 is 11,2 % E.A. On a UVR loan, the points over the UVR. */
@@ -38,15 +39,16 @@ export type Loan = {
 /** A loan before the server has given it an id. */
 export type LoanDraft = Omit<Loan, 'id'>;
 
+/** What the person is asked: what they remember without opening a statement. */
 export type NewLoan = {
   name: string;
-  bank: string;
   kind: LoanKind;
+  /** What the bank lent. */
+  amount: number;
   rateEA: number;
   inflationEA: number;
-  balance: number;
-  /** The whole monthly payment as the statement shows it, insurance included. */
-  monthlyPayment: number;
-  installmentsLeft: number;
-  payDay: number;
+  /** The term the loan was taken for. */
+  years: number;
+  /** The day the money was handed over: the payments start a month later. */
+  disbursedOn: string;
 };
