@@ -75,7 +75,13 @@ const LEADING_NAME = /^\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .&]{1,28}?)\s*:\s/;
 const NOT_A_PAYMENT =
   /\b(rechazad[ao]|declinad[ao]|no (fue )?(exitos[ao]|aprobad[ao]|realizad[ao])|fallid[ao]|no pudimos|no se pudo|intento de|revers\w*|devolucion|reembolso|anulad[ao]|clave dinamica|codigo de (verificacion|seguridad|confirmacion)|tu codigo|codigo es|token|otp|no (lo |la )?compartas|preaprobad[ao]|te prestamos|aprovecha|descuento|oferta|solicitud de|te (estan )?cobrando|cobro pendiente|recordatorio|vence|proximo pago|pago minimo)\b/;
 
-const AMOUNT = /\$\s?(\d[\d.,]*)/g;
+/**
+ * An amount: after «$» or «COP», or bare when it is written the way money is,
+ * with its thousands grouped («54,000.00»). Bancolombia leaves the sign out of
+ * its QR payments. Dates, phone numbers and account endings never group.
+ */
+const AMOUNT =
+  /(?:\$|\bcop)\s?(\d[\d.,]*)|(?<![\d.,*$])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?)(?!\d)/g;
 
 /** Same length as the input, accents and case removed: indexes stay aligned. */
 function plain(text: string): string {
@@ -311,7 +317,7 @@ export function parseNotice(notice: RawNotice): ParsedNotice | null {
   const amounts = [...flat.matchAll(AMOUNT)];
   if (amounts.length !== 1) return null;
   const found = amounts[0];
-  const amount = found ? parseAmount(found[1] ?? '') : null;
+  const amount = found ? parseAmount(found[1] ?? found[2] ?? '') : null;
   if (amount === null || found === undefined) return null;
 
   const amountAt = found.index ?? 0;
