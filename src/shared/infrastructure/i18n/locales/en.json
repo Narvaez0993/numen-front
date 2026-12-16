@@ -1052,6 +1052,112 @@
   "placeholder": {
     "hint": "This screen is coming in a future iteration"
   },
+  "detected": {
+    "bar_one": "{{count}} bank payment to review",
+    "bar_other": "{{count}} bank payments to review",
+    "bell": {
+      "none": "Notices",
+      "some_one": "Notices: {{count}} unseen",
+      "some_other": "Notices: {{count}} unseen"
+    },
+    "close": "Close",
+    "left_one": "{{count}} left",
+    "left_other": "{{count}} left",
+    "error": "Could not save it. Check your connection and try again.",
+    "savedOne": "{{name}} · {{amount}} recorded",
+    "savedMany_one": "{{count}} payment recorded",
+    "savedMany_other": "{{count}} payments recorded",
+    "discarded_one": "Payment discarded",
+    "discarded_other": "{{count}} payments discarded",
+    "undo": "Undo",
+    "list": {
+      "title_one": "{{count}} is clear.",
+      "title_other": "{{count}} are clear.",
+      "sub": "Untick any you do not want. Tap one to change it.",
+      "off": "Not saved",
+      "editHint": "Opens the payment to change it",
+      "save_one": "Save {{count}}",
+      "save_other": "Save all {{count}}",
+      "none": "Save none",
+      "after_one": "Then I will ask about {{count}} I am not sure of.",
+      "after_other": "Then I will ask about the {{count}} I am not sure of."
+    },
+    "card": {
+      "name": "Name",
+      "namePlaceholder": "Where was it?",
+      "when": "Date: {{when}}. Change",
+      "day": "Which day was it?",
+      "category": "Category",
+      "pickCategory": "Pick a category",
+      "account": "Account",
+      "pickAccount": "Pick an account",
+      "to": "To",
+      "pickTo": "Which account?",
+      "save": "Save expense",
+      "notExpense": "Not an expense"
+    },
+    "edit": {
+      "done": "Done",
+      "skip": "Do not save it"
+    },
+    "duplicate": {
+      "hint": "You already have a {{amount}} expense from {{when}}.",
+      "same": "Yes, same one",
+      "other": "It is another expense"
+    },
+    "own": {
+      "hint": "Looks like money you moved between your accounts.",
+      "yes": "Yes, a transfer",
+      "no": "It was an expense"
+    },
+    "setup": {
+      "row": "Bank payments",
+      "rowSub": "Deshka writes them down for you",
+      "stateOn": "On",
+      "stateOff": "Off",
+      "title": "Deshka writes down your bank payments",
+      "reads": {
+        "title": "It reads payment notices",
+        "sub": "The message or notification from any bank when you pay with your card or account."
+      },
+      "ignores": {
+        "title": "It keeps nothing else",
+        "sub": "Your other messages and notifications are dropped on the phone. Nothing leaves it."
+      },
+      "asks": {
+        "title": "You confirm",
+        "sub": "Each payment waits for your review. Until then it does not count in your month."
+      },
+      "turnOn": "Turn on",
+      "next": "We take you to the phone's settings: turn Deshka on and come back.",
+      "on": "On",
+      "turnOff": "Turn off in the phone's settings"
+    },
+    "defaults": {
+      "transfer_out": "Transfer",
+      "withdrawal": "Withdrawal",
+      "card_payment": "Card payment",
+      "purchase": "Purchase",
+      "payment": "Payment",
+      "income": "Income"
+    },
+    "notices": {
+      "title": "Notices",
+      "empty": "Nothing new.",
+      "review": "Review",
+      "payments_one": "{{count}} payment to review",
+      "payments_other": "{{count}} payments to review",
+      "two": "{{first}} and {{second}}",
+      "more_one": "{{first}}, {{second}} and one more",
+      "more_other": "{{first}}, {{second}} and {{count}} more",
+      "capOver": "{{name}} went over its cap",
+      "capFast": "{{name}} is going fast",
+      "chargeToday": "{{name}} is charged today",
+      "chargeTomorrow": "{{name}} is charged tomorrow",
+      "week": "Your week is ready",
+      "month": "Your month is ready"
+    }
+  },
   "home": {
     "greeting": {
       "morning": "Good morning",
@@ -2068,5 +2174,124 @@
       "noResults": "No account or pocket is called “{{name}}”"
     },
     "seeMovements": "See movements"
+  },
+  "loans": {
+    "saveFailed": "Could not save. Check your connection and try again.",
+    "defaultName": "Mortgage",
+    "kind": {
+      "fixed": "Fixed payment",
+      "uvr": "UVR"
+    },
+    "span": {
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "and": " and "
+    },
+    "create": {
+      "title": "Your loan",
+      "sub": "All of this is on your statement.",
+      "bank": "Bank",
+      "balance": "You owe today",
+      "rate": "Rate",
+      "rateUvr": "Rate over UVR",
+      "rateSuffix": "% yearly",
+      "inflation": "Yearly inflation",
+      "payment": "Monthly payment",
+      "left": "Payments left",
+      "payDay": "Due day",
+      "insurance": "Of your payment, {{amount}} is insurance and does not lower the debt.",
+      "off": "With that rate and those payments, the payment should be higher. Check the figures on your statement.",
+      "neverEnds": "That payment does not cover the month's interest. Check the rate or the payment.",
+      "save": "See my plan"
+    },
+    "endsIn": "You finish in {{date}}.",
+    "paid": "You paid it off.",
+    "neverEnds": "With this payment the debt does not go down.",
+    "owe": "You owe",
+    "estimated": "estimate",
+    "matched": "matches your bank",
+    "next": "Next payment",
+    "approx": "approx.",
+    "uvrRise": "It rises about {{amount}} a month with inflation.",
+    "parts": {
+      "interest": "Interest",
+      "principal": "Lowers your debt",
+      "insurance": "Insurance"
+    },
+    "nudge": "With {{amount}} more a month you finish {{span}} sooner",
+    "extraOn": "You add {{amount}} every month.",
+    "extraOff": "Remove",
+    "addAnother": "Add another loan",
+    "list": {
+      "title": "Your loans",
+      "ends": "Ends in {{date}}"
+    },
+    "row": "Your loan",
+    "rowAdd": "Track your loan",
+    "rowAddSub": "What you owe and how to pay it sooner",
+    "rowSub": "You owe {{amount}}",
+    "rowMany": "Your loans",
+    "home": "Put {{amount}} into your loan and save {{saved}}",
+    "chart": {
+      "today": "today"
+    },
+    "plan": {
+      "open": "See the payment plan",
+      "title": "Your payment plan",
+      "sub": "Paying only the payment, you will give {{amount}} in interest.",
+      "lowers": "Lowers {{amount}}",
+      "interest": "Interest {{amount}}",
+      "left": "left"
+    },
+    "delete": {
+      "action": "Delete loan",
+      "title": "Delete this loan?",
+      "body": "It is removed from Deshka. Nothing changes at your bank.",
+      "yes": "Delete"
+    },
+    "adjust": {
+      "action": "Adjust balance",
+      "title": "What does your bank say you owe?",
+      "sub": "It is on your statement or in the bank's app.",
+      "same": "It is what Deshka worked out.",
+      "more": "Deshka had {{ours}}. The bank says {{amount}} more.",
+      "less": "Deshka had {{ours}}. The bank says {{amount}} less.",
+      "save": "Adjust",
+      "done": "Balance matches your bank"
+    },
+    "simulate": {
+      "open": "Simulate a payment",
+      "title": "What if you pay more?",
+      "once": "Once",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "type": "How much",
+      "hint": {
+        "once": "slide or tap",
+        "monthly": "more each month",
+        "yearly": "once a year"
+      },
+      "ask": {
+        "once": "How much would you pay?",
+        "monthly": "How much more each month?",
+        "yearly": "How much each year?"
+      },
+      "see": "See",
+      "term": "Finish sooner",
+      "termSub": "In {{date}} · {{span}} sooner",
+      "payment": "Lower the payment",
+      "paymentSub": "{{monthly}} a month · {{less}} less",
+      "saves": "saves {{amount}}",
+      "result": "{{span}} sooner, and you save {{amount}} in interest.",
+      "applyOnce": "I made this payment",
+      "applyMonthly": "Add it to my payment",
+      "close": "Just looking",
+      "done": "Payment of {{amount}} recorded",
+      "doneTerm": "Payment of {{amount}} · you finish {{span}} sooner",
+      "doneMonthly": "You add {{amount}} every month"
+    },
+    "installment": "Looks like your loan payment: {{amount}} lowers your debt."
   }
 }

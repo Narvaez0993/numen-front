@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,12 +21,28 @@ import {
   useSkipCharge,
 } from '@/modules/subscriptions/presentation/hooks/useCharges';
 import { useSubscriptions } from '@/modules/subscriptions/presentation/hooks/useSubscriptions';
-import { Aurora, RetryState } from '@/shared/presentation/components';
+import { Aurora, RetryState, Toast } from '@/shared/presentation/components';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
 import { usePrivacy } from '@/shared/presentation/theme/usePrivacy';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
 
+import { buildNotices, unreadCount, type Notice } from '@/modules/detected/domain';
+import { formatMoney } from '@/shared/presentation/utils/formatMoney';
+import { DetectedBar } from '@/modules/detected/presentation/components/DetectedBar';
+import { simulateOnce } from '@/modules/loans/domain';
+import { TextLink } from '@/modules/loans/presentation/components/LoanParts';
+import {
+  today as loanToday,
+  useLoans,
+} from '@/modules/loans/presentation/hooks/useLoans';
+import { NoticesSheet } from '@/modules/detected/presentation/components/NoticesSheet';
+import {
+  useDetected,
+  useDetectedSync,
+} from '@/modules/detected/presentation/hooks/useDetected';
+import { useDetectedStore } from '@/modules/detected/presentation/stores/useDetectedStore';
+import { useDeleteMovement } from '@/modules/movements/presentation/hooks/useMovementMutations';
 import { HomeHeader } from '../components/HomeHeader';
 import { RecentList } from '../components/RecentList';
 import { HomeHero, type HeroFace } from '../components/HomeHero';
@@ -69,6 +85,67 @@ export function HomeScreen() {
   const skipCharge = useSkipCharge();
   const tabBarClearance = useFloatingTabBarClearance();
 
+  // Payments the bank announced, and the rest of what the bell has to say.
+  useDetectedSync();
+  const detected = useDetected();
+  const loans = useLoans();
+  const seenNotices = useDetectedStore((s) => s.seenNotices);
+  const markNoticesSeen = useDetectedStore((s) => s.markNoticesSeen);
+  const lastReview = useDetectedStore((s) => s.lastReview);
+  const setLastReview = useDetectedStore((s) => s.setLastReview);
+  const restoreDetected = useDetectedStore((s) => s.restore);
+  const deleteMovement = useDeleteMovement();
+  const [noticesOpen, setNoticesOpen] = useState(false);
+  const notices = useMemo(
+    () =>
+      buildNotices({
+        today,
+        payments: [...detected.clear, ...detected.doubtful].map((s) => ({
+          name: s.description,
+        })),
+        caps: capRows.map((row) => ({ name: row.name, tone: row.status.tone })),
+        charges: (data?.upcoming ?? []).map((charge) => ({
+          subscriptionId: charge.subscriptionId,
+          chargeOn: charge.chargeOn,
+          name:
+            subscriptions.data?.subscriptions.find(
+              (sub) => sub.id === charge.subscriptionId,
+            )?.name ?? '',
+        })),
+        summaries: (feed.data?.outputs ?? [])
+          .filter((output) => output.readAt === null && output.dismissedAt === null)
+          .map((output) => ({
+            id: output.id,
+            kind: output.kind,
+            day: toIsoDate(new Date(output.createdAt)),
+          })),
+      }).filter((notice) => notice.kind !== 'charge' || notice.name.length > 0),
+    [today, detected, capRows, data?.upcoming, subscriptions.data, feed.data],
+  );
+  const closeNotices = () => {
+    setNoticesOpen(false);
+    markNoticesSeen(notices.filter((n) => n.kind !== 'payments').map((n) => n.id));
+  };
+  const openNotice = (notice: Notice) => {
+    closeNotices();
+    if (notice.kind === 'cap_over' || notice.kind === 'cap_fast')
+      router.push('/(tabs)/budgets');
+    else if (notice.kind === 'charge') router.push('/subscriptions');
+    else if (notice.kind === 'summary') {
+      router.push(
+        notice.outputKind === 'monthly_summary'
+          ? `/corte/${notice.outputId}`
+          : `/weekly/${notice.outputId}`,
+      );
+    }
+  };
+  const undoReview = () => {
+    if (!lastReview) return;
+    for (const id of lastReview.movementIds) deleteMovement.mutate(id);
+    restoreDetected(lastReview.payments);
+    setLastReview(null);
+  };
+
   const centered = {
     flex: 1,
     backgroundColor: theme.colors.bgBase,
@@ -101,6 +178,17 @@ export function HomeScreen() {
   // HU-25: the hero answers the objective. The server already chose the face
   // (`focus`, from the objective and the data that exists); this only dresses it
   // in the design's shape.
+  // Money left this month could shorten the loan: say what it would buy.
+  const loanIdea = (() => {
+    const loan = loans[0];
+    const spare = Math.floor((data?.month.saved ?? 0) / 50_000) * 50_000;
+    if (!loan || spare < 100_000) return null;
+    const amount = Math.min(spare, 2_000_000);
+    const result = simulateOnce(loan, loanToday(), amount).term;
+    if (result.saved < amount) return null;
+    return { id: loan.id, amount, saved: Math.round(result.saved / 1000) * 1000 };
+  })();
+
   const heroFace = ((): HeroFace => {
     switch (data.focus) {
       case 'start':
@@ -154,14 +242,25 @@ export function HomeScreen() {
     }
   })();
 
+  // The message says what was written down, not just that something happened.
+  const savedNow = lastReview?.saved ?? [];
+  const reviewMessage =
+    savedNow.length === 1 && savedNow[0]
+      ? t('detected.savedOne', {
+          name: savedNow[0].name,
+          amount: formatMoney(savedNow[0].amount),
+        })
+      : savedNow.length > 1
+        ? t('detected.savedMany', { count: savedNow.length })
+        : t('detected.discarded', { count: lastReview?.reviewed ?? 0 });
+
   return (
     <Aurora>
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <HomeHeader
           name={displayName?.trim() || onboardingName?.trim() || t('home.greeting.you')}
-          daysLeft={data.daysLeft}
-          hidden={privacyHidden}
-          onTogglePrivacy={togglePrivacy}
+          notices={unreadCount(notices, seenNotices)}
+          onBellPress={() => setNoticesOpen(true)}
           onAvatarPress={() => router.push('/profile')}
           unseenSummaries={(feed.data?.unseenCount ?? 0) > 0}
           onSummariesPress={() => router.push('/resumenes')}
@@ -178,7 +277,31 @@ export function HomeScreen() {
         >
           <View style={{ gap: 18 }}>
             <HomeHero
+              below={
+                detected.count > 0 ? (
+                  <DetectedBar
+                    count={detected.count}
+                    onPress={() => router.push('/detected')}
+                  />
+                ) : loanIdea ? (
+                  <TextLink
+                    testID="home-loan-idea"
+                    label={t('loans.home', {
+                      amount: formatMoney(loanIdea.amount),
+                      saved: formatMoney(loanIdea.saved),
+                    })}
+                    onPress={() =>
+                      router.push(
+                        `/loans/${loanIdea.id}/simulate?amount=${loanIdea.amount}`,
+                      )
+                    }
+                  />
+                ) : undefined
+              }
               face={heroFace}
+              daysLeft={data.daysLeft}
+              hidden={privacyHidden}
+              onTogglePrivacy={togglePrivacy}
               notice={
                 announcement ? (
                   <SummaryNotice
@@ -259,6 +382,26 @@ export function HomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
+      <NoticesSheet
+        visible={noticesOpen}
+        notices={notices}
+        seen={seenNotices}
+        today={today}
+        onReview={() => {
+          closeNotices();
+          router.push('/detected');
+        }}
+        onOpen={openNotice}
+        onClose={closeNotices}
+      />
+      <Toast
+        visible={lastReview !== null}
+        message={reviewMessage}
+        undoLabel={t('detected.undo')}
+        onUndo={undoReview}
+        onDismiss={() => setLastReview(null)}
+        durationMs={6000}
+      />
     </Aurora>
   );
 }

@@ -14,6 +14,7 @@ import {
   RetryState,
   Text,
   Toast,
+  failed,
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
@@ -113,7 +114,11 @@ export function GoalsScreen() {
       return;
     }
     showToast(
-      error instanceof GoalNotEmptyError ? t('goals.errors.notEmpty') : t('common.error'),
+      failed(
+        error instanceof GoalNotEmptyError
+          ? t('goals.errors.notEmpty')
+          : t('common.error'),
+      ),
     );
   };
 

@@ -1,0 +1,6 @@
+{
+  "name": "deshka-notices",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Keeps the bank notices the phone shows, so the app can offer them as payments."
+}
