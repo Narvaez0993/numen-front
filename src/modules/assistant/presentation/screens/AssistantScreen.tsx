@@ -14,7 +14,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/modules/auth/presentation';
 import { useExpenseSheetStore } from '@/modules/expenses/presentation/stores/useExpenseSheetStore';
-import { Aurora, Icon, RetryState, Text, Toast } from '@/shared/presentation/components';
+import {
+  Aurora,
+  Icon,
+  RetryState,
+  Text,
+  Toast,
+  failed,
+} from '@/shared/presentation/components';
 import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
@@ -126,7 +133,7 @@ export function AssistantScreen() {
             setLimitHit(true);
             return;
           }
-          setToast(t('assistant.errors.sendFailed'));
+          setToast(failed(t('assistant.errors.sendFailed')));
         },
       });
     },
@@ -149,7 +156,7 @@ export function AssistantScreen() {
         { draftId: draft.id, overrides },
         {
           onSuccess: () => setToast(t('assistant.draft.saved')),
-          onError: () => setToast(t('assistant.errors.confirmFailed')),
+          onError: () => setToast(failed(t('assistant.errors.confirmFailed'))),
         },
       );
     },
@@ -168,7 +175,7 @@ export function AssistantScreen() {
   const onDiscardDraft = useCallback(
     (draft: MovementDraft) => {
       discard.mutate(draft.id, {
-        onError: () => setToast(t('assistant.errors.discardFailed')),
+        onError: () => setToast(failed(t('assistant.errors.discardFailed'))),
       });
     },
     [discard, t],
@@ -180,7 +187,7 @@ export function AssistantScreen() {
         { draftId: draft.id, overrides },
         {
           onSuccess: () => setToast(t('assistant.debtDraft.saved')),
-          onError: () => setToast(t('assistant.debtDraft.confirmFailed')),
+          onError: () => setToast(failed(t('assistant.debtDraft.confirmFailed'))),
         },
       );
     },
@@ -190,7 +197,7 @@ export function AssistantScreen() {
   const onDiscardDebtDraft = useCallback(
     (draft: DebtDraft) => {
       discardDebt.mutate(draft.id, {
-        onError: () => setToast(t('assistant.errors.discardFailed')),
+        onError: () => setToast(failed(t('assistant.errors.discardFailed'))),
       });
     },
     [discardDebt, t],

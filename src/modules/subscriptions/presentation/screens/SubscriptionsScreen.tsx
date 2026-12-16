@@ -12,6 +12,7 @@ import {
   RetryState,
   Text,
   Toast,
+  failed,
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
@@ -109,15 +110,17 @@ export function SubscriptionsScreen() {
     if (!sheet.subscription) return;
     remove.mutate(sheet.subscription.id, {
       onSuccess: closeSheet,
-      onError: () => setToast(t('subscriptions.errors.deleteFailed')),
+      onError: () => setToast(failed(t('subscriptions.errors.deleteFailed'))),
     });
   };
 
   const settleError = (error: Error) =>
     setToast(
-      error instanceof ChargeAlreadySettledError
-        ? t('subscriptions.errors.alreadySettled')
-        : t('subscriptions.errors.generic'),
+      failed(
+        error instanceof ChargeAlreadySettledError
+          ? t('subscriptions.errors.alreadySettled')
+          : t('subscriptions.errors.generic'),
+      ),
     );
 
   if (isError) {

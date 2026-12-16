@@ -10,6 +10,8 @@ import { GetAccountsOverviewUseCase } from '@/modules/accounts/application/use-c
 import { UpdateAccountUseCase } from '@/modules/accounts/application/use-cases/UpdateAccountUseCase';
 import { UpdateCreditCardUseCase } from '@/modules/accounts/application/use-cases/UpdateCreditCardUseCase';
 import { HttpAccountsRepository } from '@/modules/accounts/infrastructure';
+import type { NoticesSource } from '@/modules/detected/application/ports/NoticesSource';
+import { noticesBridge } from '@/modules/detected/infrastructure';
 import type { AssistantRepository } from '@/modules/assistant/application/ports/AssistantRepository';
 import { ConfirmDebtDraftUseCase } from '@/modules/assistant/application/use-cases/ConfirmDebtDraftUseCase';
 import { ConfirmDraftUseCase } from '@/modules/assistant/application/use-cases/ConfirmDraftUseCase';
@@ -67,6 +69,8 @@ import {
   UpdateGoalUseCase,
 } from '@/modules/goals/application';
 import { HttpGoalsRepository } from '@/modules/goals/infrastructure/repositories/HttpGoalsRepository';
+import type { LoansRepository } from '@/modules/loans/application';
+import { HttpLoansRepository } from '@/modules/loans/infrastructure/HttpLoansRepository';
 import {
   AddPaymentUseCase,
   CreateDebtUseCase,
@@ -113,6 +117,7 @@ const movementsRepository: MovementsRepository = new HttpMovementsRepository(htt
 const budgetsRepository: BudgetsRepository = new HttpBudgetsRepository(httpClient);
 const deudasRepository: DeudasRepository = new HttpDeudasRepository(httpClient);
 const goalsRepository: GoalsRepository = new HttpGoalsRepository(httpClient);
+export const loansRepository: LoansRepository = new HttpLoansRepository(httpClient);
 const assistantRepository: AssistantRepository = new HttpAssistantRepository(httpClient);
 const accountsRepository: AccountsRepository = new HttpAccountsRepository(httpClient);
 const subscriptionsRepository: SubscriptionsRepository = new HttpSubscriptionsRepository(
@@ -293,3 +298,6 @@ export const container = {
   getPlusOfferUseCase,
   completeOnboardingUseCase,
 };
+
+/** Bank notices kept by the phone (Android). */
+export const noticesSource: NoticesSource = noticesBridge;

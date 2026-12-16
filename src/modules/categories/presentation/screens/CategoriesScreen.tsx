@@ -15,6 +15,7 @@ import {
   RetryState,
   Text,
   Toast,
+  failed,
 } from '@/shared/presentation/components';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
@@ -139,7 +140,7 @@ export function CategoriesScreen() {
     if (sheet?.mode !== 'edit') return;
     remove.mutate(sheet.category.id, {
       onSuccess: closeSheet,
-      onError: () => setToast(t('categories.form.errors.deleteFailed')),
+      onError: () => setToast(failed(t('categories.form.errors.deleteFailed'))),
     });
   };
 

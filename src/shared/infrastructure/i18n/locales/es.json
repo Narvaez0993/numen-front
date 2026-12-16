@@ -1052,6 +1052,112 @@
   "placeholder": {
     "hint": "Esta pantalla llega en una próxima iteración"
   },
+  "detected": {
+    "bar_one": "{{count}} pago de tu banco por revisar",
+    "bar_other": "{{count}} pagos de tu banco por revisar",
+    "bell": {
+      "none": "Avisos",
+      "some_one": "Avisos: {{count}} sin ver",
+      "some_other": "Avisos: {{count}} sin ver"
+    },
+    "close": "Cerrar",
+    "left_one": "Falta {{count}}",
+    "left_other": "Faltan {{count}}",
+    "error": "No se pudo anotar. Revisa tu conexión e intenta otra vez.",
+    "savedOne": "{{name}} · {{amount}} anotado",
+    "savedMany_one": "{{count}} pago anotado",
+    "savedMany_other": "{{count}} pagos anotados",
+    "discarded_one": "Pago descartado",
+    "discarded_other": "{{count}} pagos descartados",
+    "undo": "Deshacer",
+    "list": {
+      "title_one": "{{count}} está claro.",
+      "title_other": "{{count}} están claros.",
+      "sub": "Desmarca el que no quieras. Toca uno para cambiarlo.",
+      "off": "No se anota",
+      "editHint": "Abre el pago para cambiarlo",
+      "save_one": "Anotar {{count}}",
+      "save_other": "Anotar los {{count}}",
+      "none": "No anotar ninguno",
+      "after_one": "Después te pregunto por {{count}} que no tengo claro.",
+      "after_other": "Después te pregunto por los {{count}} que no tengo claros."
+    },
+    "card": {
+      "name": "Nombre",
+      "namePlaceholder": "¿Dónde fue?",
+      "when": "Fecha: {{when}}. Cambiar",
+      "day": "¿Qué día fue?",
+      "category": "Categoría",
+      "pickCategory": "Elige categoría",
+      "account": "Cuenta",
+      "pickAccount": "Elige cuenta",
+      "to": "Hacia",
+      "pickTo": "¿A cuál cuenta?",
+      "save": "Anotar gasto",
+      "notExpense": "No es un gasto"
+    },
+    "edit": {
+      "done": "Listo",
+      "skip": "No anotarlo"
+    },
+    "duplicate": {
+      "hint": "Ya tienes un gasto de {{amount}} de {{when}}.",
+      "same": "Sí, es el mismo",
+      "other": "Es otro gasto"
+    },
+    "own": {
+      "hint": "Parece plata que moviste entre tus cuentas.",
+      "yes": "Sí, es un traslado",
+      "no": "Fue un gasto"
+    },
+    "setup": {
+      "row": "Pagos del banco",
+      "rowSub": "Deshka los anota por ti",
+      "stateOn": "Activado",
+      "stateOff": "Apagado",
+      "title": "Deshka anota los pagos de tu banco",
+      "reads": {
+        "title": "Lee los avisos de pago",
+        "sub": "El mensaje o la notificación de cualquier banco cuando pagas con tu tarjeta o tu cuenta."
+      },
+      "ignores": {
+        "title": "No guarda nada más",
+        "sub": "Tus otros mensajes y notificaciones se descartan en el teléfono. Nada sale de él."
+      },
+      "asks": {
+        "title": "Tú confirmas",
+        "sub": "Cada pago espera a que lo revises. Hasta entonces no cuenta en tu mes."
+      },
+      "turnOn": "Activar",
+      "next": "Te llevamos a los ajustes del teléfono: activa Deshka y vuelve.",
+      "on": "Activado",
+      "turnOff": "Apagar en los ajustes del teléfono"
+    },
+    "defaults": {
+      "transfer_out": "Transferencia",
+      "withdrawal": "Retiro",
+      "card_payment": "Pago de tarjeta",
+      "purchase": "Compra",
+      "payment": "Pago",
+      "income": "Ingreso"
+    },
+    "notices": {
+      "title": "Avisos",
+      "empty": "No hay nada nuevo.",
+      "review": "Revisar",
+      "payments_one": "{{count}} pago por revisar",
+      "payments_other": "{{count}} pagos por revisar",
+      "two": "{{first}} y {{second}}",
+      "more_one": "{{first}}, {{second}} y uno más",
+      "more_other": "{{first}}, {{second}} y {{count}} más",
+      "capOver": "{{name}} se pasó del tope",
+      "capFast": "{{name}} va rápido",
+      "chargeToday": "{{name}} se cobra hoy",
+      "chargeTomorrow": "{{name}} se cobra mañana",
+      "week": "Tu semana está lista",
+      "month": "Tu mes está listo"
+    }
+  },
   "home": {
     "greeting": {
       "morning": "Buenos días",
@@ -2069,5 +2175,124 @@
       "noResults": "Ninguna cuenta ni bolsillo se llama «{{name}}»"
     },
     "seeMovements": "Ver movimientos"
+  },
+  "loans": {
+    "saveFailed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.",
+    "defaultName": "Crédito de vivienda",
+    "kind": {
+      "fixed": "Pesos · cuota fija",
+      "uvr": "UVR"
+    },
+    "span": {
+      "years_one": "{{count}} año",
+      "years_other": "{{count}} años",
+      "months_one": "{{count}} mes",
+      "months_other": "{{count}} meses",
+      "and": " y "
+    },
+    "create": {
+      "title": "Tu crédito",
+      "sub": "Todo esto está en tu extracto.",
+      "bank": "Banco",
+      "balance": "Debes hoy",
+      "rate": "Tasa",
+      "rateUvr": "Tasa sobre UVR",
+      "rateSuffix": "% E.A.",
+      "inflation": "Inflación al año",
+      "payment": "Cuota que pagas",
+      "left": "Cuotas que faltan",
+      "payDay": "Día de pago",
+      "insurance": "De tu cuota, {{amount}} son seguros y no bajan la deuda.",
+      "off": "Con esa tasa y esas cuotas, la cuota debería ser más alta. Revisa los datos con tu extracto.",
+      "neverEnds": "Esa cuota no alcanza a cubrir los intereses del mes. Revisa la tasa o la cuota.",
+      "save": "Ver mi plan"
+    },
+    "endsIn": "Terminas en {{date}}.",
+    "paid": "Ya lo pagaste.",
+    "neverEnds": "Con esta cuota la deuda no baja.",
+    "owe": "Debes",
+    "estimated": "estimado",
+    "matched": "al día con tu banco",
+    "next": "Próxima cuota",
+    "approx": "aprox.",
+    "uvrRise": "Sube cerca de {{amount}} al mes por la inflación.",
+    "parts": {
+      "interest": "Intereses",
+      "principal": "Baja tu deuda",
+      "insurance": "Seguros"
+    },
+    "nudge": "Con {{amount}} más al mes terminas {{span}} antes",
+    "extraOn": "Abonas {{amount}} extra cada mes.",
+    "extraOff": "Quitar",
+    "addAnother": "Agregar otro crédito",
+    "list": {
+      "title": "Tus créditos",
+      "ends": "Termina en {{date}}"
+    },
+    "row": "Tu crédito",
+    "rowAdd": "Lleva tu crédito",
+    "rowAddSub": "Cuánto debes y cómo pagarlo antes",
+    "rowSub": "Debes {{amount}}",
+    "rowMany": "Tus créditos",
+    "home": "Abona {{amount}} a tu crédito y ahorra {{saved}}",
+    "chart": {
+      "today": "hoy"
+    },
+    "plan": {
+      "open": "Ver el plan de pagos",
+      "title": "Tu plan de pagos",
+      "sub": "Pagando solo la cuota, darás {{amount}} en intereses.",
+      "lowers": "Baja {{amount}}",
+      "interest": "Intereses {{amount}}",
+      "left": "quedan"
+    },
+    "delete": {
+      "action": "Eliminar crédito",
+      "title": "¿Eliminar este crédito?",
+      "body": "Se borra de Deshka. En tu banco no cambia nada.",
+      "yes": "Eliminar"
+    },
+    "adjust": {
+      "action": "Ajustar saldo",
+      "title": "¿Cuánto dice tu banco que debes?",
+      "sub": "Está en tu extracto o en la app del banco.",
+      "same": "Es lo mismo que calcula Deshka.",
+      "more": "Deshka calculaba {{ours}}. El banco dice {{amount}} más.",
+      "less": "Deshka calculaba {{ours}}. El banco dice {{amount}} menos.",
+      "save": "Ajustar",
+      "done": "Saldo al día con tu banco"
+    },
+    "simulate": {
+      "open": "Simular un abono",
+      "title": "¿Y si abonas?",
+      "once": "Una vez",
+      "monthly": "Cada mes",
+      "yearly": "Cada año",
+      "type": "Cuánto abonas",
+      "hint": {
+        "once": "desliza o toca",
+        "monthly": "más cada mes",
+        "yearly": "una vez al año"
+      },
+      "ask": {
+        "once": "¿Cuánto abonarías?",
+        "monthly": "¿Cuánto más cada mes?",
+        "yearly": "¿Cuánto cada año?"
+      },
+      "see": "Ver",
+      "term": "Terminar antes",
+      "termSub": "En {{date}} · {{span}} antes",
+      "payment": "Bajar la cuota",
+      "paymentSub": "{{monthly}} al mes · {{less}} menos",
+      "saves": "ahorras {{amount}}",
+      "result": "{{span}} antes, y te ahorras {{amount}} en intereses.",
+      "applyOnce": "Ya hice este abono",
+      "applyMonthly": "Sumarlo a mi cuota",
+      "close": "Solo era por ver",
+      "done": "Abono de {{amount}} anotado",
+      "doneTerm": "Abono de {{amount}} · terminas {{span}} antes",
+      "doneMonthly": "Sumas {{amount}} cada mes"
+    },
+    "installment": "Parece la cuota de tu crédito: {{amount}} bajan tu deuda."
   }
 }

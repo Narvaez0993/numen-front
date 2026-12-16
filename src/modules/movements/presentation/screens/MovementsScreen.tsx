@@ -13,6 +13,7 @@ import {
   Text,
   Toast,
   Aurora,
+  failed,
 } from '@/shared/presentation/components';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
@@ -199,7 +200,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
       { id: detail.id, patch },
       {
         onSuccess: () => setDetail(null),
-        onError: () => setToast(t('movements.errors.saveFailed')),
+        onError: () => setToast(failed(t('movements.errors.saveFailed'))),
       },
     );
   };
@@ -208,7 +209,7 @@ export function MovementsScreen({ scopedSourceId }: Props = {}) {
     if (!detail) return;
     deleteMovement.mutate(detail.id, {
       onSuccess: () => setDetail(null),
-      onError: () => setToast(t('movements.errors.deleteFailed')),
+      onError: () => setToast(failed(t('movements.errors.deleteFailed'))),
     });
   };
 
