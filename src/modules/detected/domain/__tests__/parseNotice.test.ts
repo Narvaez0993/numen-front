@@ -337,7 +337,7 @@ describe('parseNotice · Bancolombia as it really writes', () => {
     expect(
       parseNotice(
         sms(
-          'Bancolombia: ANA PEREZ GOMEZ pagaste $26,000.00 por codigo QR desde tu cuenta *6609 a la llave 0090000000 el 15/12/2026 a las 12:33. Con codigo QR es facil y de una. Dudas al 018000912345.',
+          'Bancolombia: ANA PEREZ GOMEZ pagaste  26,000.00 por codigo QR desde tu cuenta *6609 a la llave 0090000000 el 15/12/2026 a las 12:33. Con codigo QR es facil y de una. Dudas al 018000912345.',
         ),
       ),
     ).toMatchObject({
