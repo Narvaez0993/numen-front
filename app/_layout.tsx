@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setOnSessionExpired } from '@/core/di/container';
 import { useAuthStore } from '@/modules/auth/presentation';
+import { usePushSetup } from '@/modules/notifications/presentation/hooks/usePushSetup';
 import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/useOnboardingStore';
 import { ThemedStatusBar } from '@/shared/presentation/components';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
@@ -44,6 +45,10 @@ function RootGate() {
   useEffect(() => {
     if (ready) markAppReady();
   }, [ready, markAppReady]);
+
+  // Payment reminders: registers this phone once someone is signed in, and a
+  // tapped reminder opens its screen once the app is past the gates below.
+  usePushSetup(session?.userId ?? null, ready && session !== null && profileDone);
 
   useEffect(() => {
     setOnSessionExpired(() => clearSession());

@@ -1,4 +1,5 @@
 import type { SourceRef } from '@/modules/movements/domain';
+import type { RemindWhen } from '@/modules/notifications/domain';
 import type { AccentColor, CurrencyCode } from '@/shared/domain';
 
 export type Frequency = 'weekly' | 'monthly' | 'yearly';
@@ -12,6 +13,8 @@ export type Frequency = 'weekly' | 'monthly' | 'yearly';
  * `frequency` + `firstChargeOn` (an anchor date); `nextChargeOn` is **derived** by
  * the server for the day it was asked about, so nothing here can go stale. `null`
  * means paused.
+ *
+ * `remind` is how long before each charge the person is told it is coming.
  */
 export type Subscription = {
   id: string;
@@ -26,6 +29,7 @@ export type Subscription = {
   icon: string;
   color: AccentColor;
   active: boolean;
+  remind: RemindWhen;
 };
 
 export type NewSubscription = {
@@ -37,6 +41,8 @@ export type NewSubscription = {
   categoryId: string | null;
   icon?: string;
   color?: AccentColor;
+  /** Absent: the server uses the account's default. */
+  remind?: RemindWhen;
 };
 
 /** Absent keys keep their stored value. `active: false` pauses the charges. */
@@ -50,4 +56,5 @@ export type SubscriptionPatch = {
   icon?: string;
   color?: AccentColor;
   active?: boolean;
+  remind?: RemindWhen;
 };

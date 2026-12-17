@@ -36,6 +36,7 @@ const loan = (over: Partial<Loan> = {}): Loan => ({
   extraMonthly: 0,
   adjustedOn: null,
   prepayments: [],
+  remind: 'day_before',
   ...over,
 });
 const near = (value: number, expected: number, within = 2000) =>

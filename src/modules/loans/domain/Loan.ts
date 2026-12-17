@@ -1,3 +1,5 @@
+import type { RemindWhen } from '@/modules/notifications/domain';
+
 /** A loan in pesos with a fixed payment, or one tied to the UVR (it grows with inflation). */
 export type LoanKind = 'fixed' | 'uvr';
 
@@ -34,6 +36,8 @@ export type Loan = {
   /** The last day the balance was matched to the bank's; `null` if never. */
   adjustedOn: string | null;
   prepayments: Prepayment[];
+  /** How long before each payment day the person is told it is coming. */
+  remind: RemindWhen;
 };
 
 /** A loan before the server has given it an id. */

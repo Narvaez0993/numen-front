@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 
 import type { SourceType } from '@/modules/movements/domain';
+import { toRemindWhen } from '@/modules/notifications/domain';
 import type { AccentColor, CurrencyCode } from '@/shared/domain';
 
 import type { SubscriptionsRepository } from '../../application';
@@ -29,6 +30,7 @@ type SubscriptionResponse = {
   icon: string;
   color: string;
   active: boolean;
+  remind?: string;
 };
 
 type OverviewResponse = {
@@ -82,6 +84,7 @@ export class HttpSubscriptionsRepository implements SubscriptionsRepository {
         category_id: input.categoryId,
         icon: input.icon,
         color: input.color,
+        remind: input.remind,
       });
       return toSubscription(data);
     } catch (error) {
@@ -104,6 +107,7 @@ export class HttpSubscriptionsRepository implements SubscriptionsRepository {
           icon: patch.icon,
           color: patch.color,
           active: patch.active,
+          remind: patch.remind,
         },
       );
       return toSubscription(data);
@@ -170,6 +174,7 @@ function toSubscription(dto: SubscriptionResponse): Subscription {
     icon: dto.icon,
     color: dto.color as AccentColor,
     active: dto.active,
+    remind: toRemindWhen(dto.remind),
   };
 }
 
