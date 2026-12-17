@@ -92,6 +92,15 @@ import { GetMovementsUseCase } from '@/modules/movements/application/use-cases/G
 import { SummarizeMovementsUseCase } from '@/modules/movements/application/use-cases/SummarizeMovementsUseCase';
 import { UpdateMovementUseCase } from '@/modules/movements/application/use-cases/UpdateMovementUseCase';
 import { HttpMovementsRepository } from '@/modules/movements/infrastructure';
+import {
+  DeviceRegistrar,
+  type NotificationsRepository,
+  type PushGateway,
+} from '@/modules/notifications/application';
+import {
+  ExpoPushGateway,
+  HttpNotificationsRepository,
+} from '@/modules/notifications/infrastructure';
 import type { OnboardingRepository } from '@/modules/onboarding/application/ports/OnboardingRepository';
 import { CompleteOnboardingUseCase } from '@/modules/onboarding/application/use-cases/CompleteOnboardingUseCase';
 import { InMemoryOnboardingRepository } from '@/modules/onboarding/infrastructure/repositories/InMemoryOnboardingRepository';
@@ -118,6 +127,11 @@ const budgetsRepository: BudgetsRepository = new HttpBudgetsRepository(httpClien
 const deudasRepository: DeudasRepository = new HttpDeudasRepository(httpClient);
 const goalsRepository: GoalsRepository = new HttpGoalsRepository(httpClient);
 export const loansRepository: LoansRepository = new HttpLoansRepository(httpClient);
+export const notificationsRepository: NotificationsRepository =
+  new HttpNotificationsRepository(httpClient);
+/** The phone's own notification services: permission, token, taps. */
+export const pushGateway: PushGateway = new ExpoPushGateway();
+export const deviceRegistrar = new DeviceRegistrar(notificationsRepository, pushGateway);
 const assistantRepository: AssistantRepository = new HttpAssistantRepository(httpClient);
 const accountsRepository: AccountsRepository = new HttpAccountsRepository(httpClient);
 const subscriptionsRepository: SubscriptionsRepository = new HttpSubscriptionsRepository(

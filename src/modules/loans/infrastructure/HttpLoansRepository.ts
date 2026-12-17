@@ -1,5 +1,7 @@
 import axios, { type AxiosInstance } from 'axios';
 
+import { toRemindWhen } from '@/modules/notifications/domain';
+
 import type { LoansRepository } from '../application';
 import type { Loan, LoanDraft } from '../domain';
 
@@ -17,6 +19,8 @@ type LoanBody = {
   extra_monthly: number;
   adjusted_on: string | null;
   prepayments: Loan['prepayments'];
+  /** Older servers do not send it. */
+  remind?: string;
 };
 type LoanResponse = LoanBody & { id: string };
 
@@ -34,6 +38,7 @@ const toBody = (loan: LoanDraft): LoanBody => ({
   extra_monthly: loan.extraMonthly,
   adjusted_on: loan.adjustedOn,
   prepayments: loan.prepayments,
+  remind: loan.remind,
 });
 
 const toLoan = (data: LoanResponse): Loan => ({
@@ -51,6 +56,7 @@ const toLoan = (data: LoanResponse): Loan => ({
   extraMonthly: data.extra_monthly,
   adjustedOn: data.adjusted_on,
   prepayments: data.prepayments,
+  remind: toRemindWhen(data.remind),
 });
 
 function asError(error: unknown): Error {

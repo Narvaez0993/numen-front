@@ -5,6 +5,9 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useMovementCatalogs';
+import { ReminderAskSheet } from '@/modules/notifications/presentation/components/ReminderAskSheet';
+import { useReminderAsk } from '@/modules/notifications/presentation/hooks/useReminderAsk';
+import { cadenceLabel } from '@/modules/notifications/presentation/utils/labels';
 import {
   Aurora,
   DashedButton,
@@ -15,7 +18,7 @@ import {
   failed,
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
-import { toIsoDate } from '@/shared/presentation/utils/dates';
+import { fromIsoDate, toIsoDate } from '@/shared/presentation/utils/dates';
 import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 import {
@@ -73,6 +76,10 @@ export function SubscriptionsScreen() {
   const [sheet, setSheet] = useState<Sheet>({ open: false, subscription: null });
   const [formError, setFormError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // The offer to be reminded, made about the subscription just created. It
+  // waits for the form to leave the screen: two sheets at once is one too many.
+  const reminderAsk = useReminderAsk<Subscription>();
+  const [justCreated, setJustCreated] = useState<Subscription | null>(null);
 
   const closeSheet = () => {
     setSheet({ open: false, subscription: null });
@@ -102,7 +109,13 @@ export function SubscriptionsScreen() {
         { onSuccess: closeSheet, onError: handleFormError },
       );
     } else {
-      create.mutate(input, { onSuccess: closeSheet, onError: handleFormError });
+      create.mutate(input, {
+        onSuccess: (created) => {
+          setJustCreated(created);
+          closeSheet();
+        },
+        onError: handleFormError,
+      });
     }
   };
 
@@ -316,6 +329,31 @@ export function SubscriptionsScreen() {
         onClose={closeSheet}
         onSave={handleSave}
         onDelete={handleDelete}
+        onClosed={() => {
+          if (justCreated === null) return;
+          void reminderAsk.offer(justCreated);
+          setJustCreated(null);
+        }}
+      />
+
+      <ReminderAskSheet
+        visible={reminderAsk.subject !== null}
+        summary={
+          reminderAsk.subject
+            ? t('reminders.ask.summary', {
+                name: reminderAsk.subject.name,
+                when: cadenceLabel(
+                  t,
+                  reminderAsk.subject.frequency,
+                  fromIsoDate(reminderAsk.subject.firstChargeOn).getDate(),
+                  'inline',
+                ),
+              })
+            : ''
+        }
+        busy={reminderAsk.busy}
+        onAccept={() => void reminderAsk.accept()}
+        onDismiss={reminderAsk.dismiss}
       />
 
       <Toast

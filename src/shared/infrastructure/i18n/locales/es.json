@@ -2300,5 +2300,75 @@
       "doneMonthly": "Sumas {{amount}} cada mes"
     },
     "installment": "Parece la cuota de tu crédito: {{amount}} bajan tu deuda."
+  },
+  "reminders": {
+    "title": "Avisos de pagos",
+    "subtitle": "Para que ningún pago te tome por sorpresa.",
+    "rowSub": "Antes de que te cobren",
+    "channel": "Pagos",
+    "field": "Avisarme",
+    "saveFailed": "No pudimos guardar. Intenta de nuevo.",
+    "when": {
+      "same_day": "El mismo día",
+      "day_before": "Un día antes",
+      "three_days": "Tres días antes",
+      "week_before": "Una semana antes",
+      "none": "No avisar"
+    },
+    "picker": {
+      "title": "¿Cuándo te aviso?",
+      "options": {
+        "same_day": "El mismo día",
+        "day_before": "Un día antes",
+        "three_days": "Tres días antes",
+        "week_before": "Una semana antes",
+        "none": "No avisarme de este"
+      },
+      "footnote": "El día del pago siempre te pregunto si ya te cobraron."
+    },
+    "cadence": {
+      "line": {
+        "weekly": "Cada semana",
+        "monthly": "El {{day}} de cada mes",
+        "yearly": "Cada año"
+      },
+      "inline": {
+        "weekly": "cada semana",
+        "monthly": "el {{day}} de cada mes",
+        "yearly": "cada año"
+      }
+    },
+    "ask": {
+      "summary": "{{name}} quedó para {{when}}",
+      "title": "¿Te aviso un día antes?",
+      "body": "A las 8 de la mañana. Después puedes cambiar cuándo, pago por pago.",
+      "accept": "Sí, avísame",
+      "dismiss": "Ahora no"
+    },
+    "enabled": {
+      "title": "Avisarme de los pagos que vienen",
+      "subtitle": "Si lo apagas, no llega ninguno"
+    },
+    "denied": {
+      "body": "El teléfono no deja que Deshka te avise. Actívalo en sus ajustes.",
+      "open": "Abrir ajustes"
+    },
+    "hour": {
+      "title": "Hora",
+      "subtitle": "La misma para todos",
+      "pickerTitle": "¿A qué hora?"
+    },
+    "default": {
+      "title": "Pagos nuevos",
+      "subtitle": "Con qué aviso nacen"
+    },
+    "payments": {
+      "label": "Tus pagos",
+      "empty": "Aún no tienes pagos que se repitan."
+    },
+    "error": {
+      "title": "No pudimos cargar tus avisos.",
+      "retry": "Reintentar"
+    }
   }
 }

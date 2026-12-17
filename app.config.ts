@@ -31,6 +31,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'app.deshka',
+    // Firebase client config: it is what lets the phone receive payment reminders.
+    googleServicesFile: './google-services.json',
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundImage: './assets/adaptive-icon-background.png',
@@ -49,6 +51,14 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-localization',
     'expo-font',
+    [
+      'expo-notifications',
+      {
+        icon: './assets/notification-icon.png',
+        color: '#7C5CFF',
+        defaultChannel: 'payments',
+      },
+    ],
     [
       'expo-speech-recognition',
       {

@@ -26,6 +26,6 @@
       applicationId="app.deshka.notices"
       generatedSourceFolders="build/generated/ap_generated_sources/release/out:build/generated/source/buildConfig/release"
       generatedResourceFolders="build/generated/res/resValues/release"
-      desugaredMethodsFiles="/Users/narvo/.gradle/caches/8.14.3/transforms/8e52bac2f5f6ef489db95a85c65161b7/transformed/D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="/Users/narvo/.gradle/caches/8.14.3/transforms/b40765274d49b05f5ced14912d55df77/transformed/D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>
