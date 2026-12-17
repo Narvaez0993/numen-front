@@ -5,6 +5,10 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
 import type { SourceRef } from '@/modules/movements/domain';
+import type { RemindWhen } from '@/modules/notifications/domain';
+import { RemindPickerSheet } from '@/modules/notifications/presentation/components/RemindPickerSheet';
+import { useReminderSettings } from '@/modules/notifications/presentation/hooks/useReminderSettings';
+import { remindLabel } from '@/modules/notifications/presentation/utils/labels';
 import type { CurrencyCode } from '@/shared/domain';
 import {
   AmountSheet,
@@ -34,6 +38,8 @@ type Props = {
   onClose: () => void;
   onSave: (input: SubscriptionFormInput) => void;
   onDelete: () => void;
+  /** Once the sheet has fully left the screen: safe to open another one. */
+  onClosed?: () => void;
 };
 
 const FREQUENCIES = ['weekly', 'monthly', 'yearly'] as const;
@@ -45,7 +51,7 @@ function parseRef(key: string): SourceRef {
   return { type: type as SourceRef['type'], id: rest.join(':') };
 }
 
-type Picker = 'source' | 'category' | null;
+type Picker = 'source' | 'category' | 'remind' | null;
 
 /**
  * A subscription — `CREAR` with four fields, which is the shape this sheet was
@@ -70,6 +76,7 @@ export function SubscriptionFormSheet({
   onClose,
   onSave,
   onDelete,
+  onClosed,
 }: Props) {
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
@@ -77,6 +84,8 @@ export function SubscriptionFormSheet({
   const currency = useCurrencyStore((s) => s.currency) as CurrencyCode;
   const accounts = useAccounts();
   const categories = useCategories();
+  const reminderSettings = useReminderSettings();
+  const defaultRemind = reminderSettings.data?.defaultRemind;
 
   const [name, setName] = useState('');
   const [digits, setDigits] = useState('');
@@ -85,6 +94,9 @@ export function SubscriptionFormSheet({
   const [sourceKey, setSourceKey] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [active, setActive] = useState(true);
+  // `null` on a new one until the person picks: the account's default shows
+  // meanwhile, and if it never arrives the server applies it on its own.
+  const [remind, setRemind] = useState<RemindWhen | null>(null);
   const [picker, setPicker] = useState<Picker>(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
 
@@ -123,6 +135,7 @@ export function SubscriptionFormSheet({
     // The charge is an expense, and the standard catalog already has "Suscripciones".
     setCategoryId(subscription ? subscription.categoryId : 'subs');
     setActive(subscription?.active ?? true);
+    setRemind(subscription?.remind ?? null);
     setPicker(null);
   }, [visible, subscription, today]);
 
@@ -148,6 +161,7 @@ export function SubscriptionFormSheet({
   const sourceLabel =
     sourceOptions.find((option) => option.value === sourceKey)?.label ??
     t('subscriptions.form.noSource');
+  const shownRemind = remind ?? defaultRemind ?? null;
   const categoryLabel =
     categoryOptions.find((option) => option.value === categoryId)?.label ??
     t('subscriptions.form.noCategory');
@@ -157,6 +171,7 @@ export function SubscriptionFormSheet({
       <AmountSheet
         visible={visible}
         onClose={onClose}
+        onClosed={onClosed}
         keyboard="system"
         digits={digits}
         onDigits={setDigits}
@@ -175,6 +190,7 @@ export function SubscriptionFormSheet({
             firstChargeOn,
             source: parseRef(sourceKey),
             categoryId,
+            ...(shownRemind !== null ? { remind: shownRemind } : {}),
             ...(editing ? { active } : {}),
           })
         }
@@ -216,6 +232,12 @@ export function SubscriptionFormSheet({
               options={categoryOptions}
               value={categoryId}
               onChange={setCategoryId}
+              onClose={() => setPicker(null)}
+            />
+            <RemindPickerSheet
+              visible={picker === 'remind'}
+              value={shownRemind}
+              onChange={setRemind}
               onClose={() => setPicker(null)}
             />
             <DatePickerSheet
@@ -268,6 +290,13 @@ export function SubscriptionFormSheet({
           </View>
           <SheetFieldRow value={dateLabel} onPress={() => setDatePickerOpen(true)} />
         </View>
+
+        <SheetFieldRow
+          label={t('reminders.field')}
+          value={shownRemind !== null ? remindLabel(t, shownRemind) : ''}
+          chevron
+          onPress={() => setPicker('remind')}
+        />
 
         {editing ? (
           <Pressable

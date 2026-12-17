@@ -301,6 +301,12 @@ export function ProfileScreen() {
           ) : null}
           <ProfileRow
             icon="bell"
+            title={t('reminders.title')}
+            subtitle={t('reminders.rowSub')}
+            onPress={() => router.push('/payment-reminders')}
+          />
+          <ProfileRow
+            icon="bell"
             title={t('profile.rows.reminder.title')}
             subtitle={t('profile.rows.reminder.subtitle')}
             value={t('common.soon')}

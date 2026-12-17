@@ -2299,5 +2299,75 @@
       "doneMonthly": "You add {{amount}} every month"
     },
     "installment": "Looks like your loan payment: {{amount}} lowers your debt."
+  },
+  "reminders": {
+    "title": "Payment reminders",
+    "subtitle": "So no payment catches you by surprise.",
+    "rowSub": "Before you are charged",
+    "channel": "Payments",
+    "field": "Remind me",
+    "saveFailed": "We couldn't save. Try again.",
+    "when": {
+      "same_day": "Same day",
+      "day_before": "A day before",
+      "three_days": "Three days before",
+      "week_before": "A week before",
+      "none": "No reminder"
+    },
+    "picker": {
+      "title": "When should I remind you?",
+      "options": {
+        "same_day": "Same day",
+        "day_before": "A day before",
+        "three_days": "Three days before",
+        "week_before": "A week before",
+        "none": "Don't remind me of this one"
+      },
+      "footnote": "On the payment day I always ask whether you were charged."
+    },
+    "cadence": {
+      "line": {
+        "weekly": "Every week",
+        "monthly": "Day {{day}} of every month",
+        "yearly": "Every year"
+      },
+      "inline": {
+        "weekly": "every week",
+        "monthly": "day {{day}} of every month",
+        "yearly": "every year"
+      }
+    },
+    "ask": {
+      "summary": "{{name}} is set for {{when}}",
+      "title": "Remind you a day before?",
+      "body": "At 8 in the morning. You can change when later, payment by payment.",
+      "accept": "Yes, remind me",
+      "dismiss": "Not now"
+    },
+    "enabled": {
+      "title": "Remind me of upcoming payments",
+      "subtitle": "If you turn it off, none arrive"
+    },
+    "denied": {
+      "body": "Your phone doesn't let Deshka notify you. Turn it on in its settings.",
+      "open": "Open settings"
+    },
+    "hour": {
+      "title": "Time",
+      "subtitle": "The same for all of them",
+      "pickerTitle": "At what time?"
+    },
+    "default": {
+      "title": "New payments",
+      "subtitle": "The reminder they start with"
+    },
+    "payments": {
+      "label": "Your payments",
+      "empty": "You have no recurring payments yet."
+    },
+    "error": {
+      "title": "We couldn't load your reminders.",
+      "retry": "Retry"
+    }
   }
 }

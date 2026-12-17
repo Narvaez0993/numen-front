@@ -1,3 +1,5 @@
+import { DEFAULT_REMIND } from '@/modules/notifications/domain';
+
 import type { Loan, LoanDraft, NewLoan, Prepayment } from './Loan';
 
 /**
@@ -264,6 +266,7 @@ export function draftLoan(input: NewLoan): LoanDraft {
     extraMonthly: 0,
     adjustedOn: null,
     prepayments: [],
+    remind: DEFAULT_REMIND,
   };
 }
 

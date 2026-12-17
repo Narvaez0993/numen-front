@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "122613449583",
+    "project_id": "deshka-9c772",
+    "storage_bucket": "deshka-9c772.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:122613449583:android:c4b8596437f8fa9df55e9a",
+        "android_client_info": {
+          "package_name": "app.deshka"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApPGgvsC5zI-3GwwDhECiI1-YB3Wm1pLc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -94,6 +94,7 @@ const seed = () => {
     extraMonthly: 0,
     adjustedOn: null,
     prepayments: [],
+    remind: 'day_before',
   };
   mockServer.loans = [loan];
   queryClient.setQueryData(LOANS_KEY, [loan]);
