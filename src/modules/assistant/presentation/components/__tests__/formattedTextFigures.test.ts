@@ -23,4 +23,23 @@ describe('FormattedText · the figures it sets apart', () => {
     ]);
     expect(figuresOf('You spent €1,234.50 and €7.')).toEqual(['€1,234.50', '€7']);
   });
+
+  it('finds amounts the way each currency writes them', () => {
+    expect(figuresOf('Gastaste 1.234,50\u00A0€ este mes.')).toEqual(['1.234,50\u00A0€']);
+    expect(figuresOf('You spent $1,234.50 and S/ 20.00.')).toEqual([
+      '$1,234.50',
+      'S/ 20.00',
+    ]);
+    expect(
+      figuresOf('R$ 99,90, Bs 7,00, ₲ 1.234.500, ₡500,00, Q8.50, RD$60.00, £1.50'),
+    ).toEqual([
+      'R$ 99,90',
+      'Bs 7,00',
+      '₲ 1.234.500',
+      '₡500,00',
+      'Q8.50',
+      'RD$60.00',
+      '£1.50',
+    ]);
+  });
 });

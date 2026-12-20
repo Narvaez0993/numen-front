@@ -14,6 +14,9 @@ export type UserProps = {
   currency?: string;
   /** What they said they came for; Home leads with the figure that serves it. */
   objective?: Objective | null;
+  /** IANA time zone the server keeps for this person («America/Bogota»). Null
+   *  when the payload did not carry one — an older server, or a session payload. */
+  timezone?: string | null;
   /** When the account was born. Only the profile-shaped endpoints carry it —
    *  the session payload does not — so it is null until `/auth/me` answers. */
   createdAt?: Date | null;
@@ -27,6 +30,7 @@ export class User {
   readonly emailVerified: boolean;
   readonly currency: string;
   readonly objective: Objective | null;
+  readonly timezone: string | null;
   readonly createdAt: Date | null;
 
   constructor(props: UserProps) {
@@ -37,6 +41,7 @@ export class User {
     this.emailVerified = props.emailVerified ?? false;
     this.currency = props.currency ?? 'USD';
     this.objective = props.objective ?? null;
+    this.timezone = props.timezone ?? null;
     this.createdAt = props.createdAt ?? null;
   }
 

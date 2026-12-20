@@ -10,6 +10,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+// Starts i18n: the screen's copy is read through it.
+import '@/shared/infrastructure/i18n';
 import { ThemeProvider } from '@/shared/presentation/theme/ThemeProvider';
 
 import { CategoriesScreen } from '../CategoriesScreen';

@@ -140,6 +140,8 @@ export class InMemoryAuthRepository implements AuthRepository {
       tier: current.tier,
       emailVerified: current.emailVerified,
       currency: patch.currency ?? current.currency,
+      objective: patch.objective ?? current.objective,
+      timezone: patch.timezone ?? current.timezone,
     });
     this.session = { ...this.session, user: updated };
     return updated;

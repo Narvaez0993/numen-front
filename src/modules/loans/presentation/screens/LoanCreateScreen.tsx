@@ -12,6 +12,7 @@ import {
   Segmented,
   Text,
 } from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 import { formatAmountDigits } from '@/shared/presentation/utils/formatMoney';
 
@@ -110,7 +111,9 @@ export function LoanCreateScreen() {
   const say = useLoansStore((state) => state.say);
   const now = today();
 
-  const [kind, setKind] = useState<LoanKind>('fixed');
+  const colombian = useCurrencyStore((state) => state.currency) === 'COP';
+  const [pickedKind, setKind] = useState<LoanKind>('fixed');
+  const kind: LoanKind = colombian ? pickedKind : 'fixed';
   const [amount, setAmount] = useState('');
   const [rate, setRate] = useState('');
   const [inflation, setInflation] = useState('5');
@@ -175,16 +178,20 @@ export function LoanCreateScreen() {
             {t('loans.create.sub')}
           </Text>
 
-          <View style={{ marginTop: 20 }}>
-            <Segmented
-              options={[
-                { value: 'fixed', label: t('loans.kind.fixed') },
-                { value: 'uvr', label: t('loans.kind.uvr') },
-              ]}
-              value={kind}
-              onChange={setKind}
-            />
-          </View>
+          {/* UVR is a Colombian unit: outside pesos every loan is a fixed
+              payment, and a switch with one side would only be decoration. */}
+          {colombian ? (
+            <View style={{ marginTop: 20 }}>
+              <Segmented
+                options={[
+                  { value: 'fixed', label: t('loans.kind.fixed') },
+                  { value: 'uvr', label: t('loans.kind.uvr') },
+                ]}
+                value={kind}
+                onChange={setKind}
+              />
+            </View>
+          ) : null}
 
           <View style={{ marginTop: 16, gap: 10 }}>
             <Field
@@ -200,7 +207,10 @@ export function LoanCreateScreen() {
               value={rate}
               onChangeText={(text) => setRate(text.replace(/[^\d.,]/g, ''))}
               placeholder="11,2"
-              suffix={t('loans.create.rateSuffix')}
+              // «E.A.» is how Colombia quotes a rate; elsewhere it is just yearly.
+              suffix={t(
+                colombian ? 'loans.create.rateSuffix' : 'loans.create.rateSuffixPlain',
+              )}
               keyboard="decimal-pad"
             />
             {kind === 'uvr' ? (

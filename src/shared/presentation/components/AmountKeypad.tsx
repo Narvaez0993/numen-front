@@ -1,5 +1,8 @@
 import { Pressable, View } from 'react-native';
 
+import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
+
+import { useCurrencyStore } from '../currency/useCurrencyStore';
 import { useTheme } from '../theme';
 
 import { Icon } from './Icon';
@@ -8,9 +11,33 @@ import { Text } from './Text';
 /** `000` earns its own key because money here is counted in thousands: "veinte
  *  mil" is three taps with it and five without, every single time. */
 const TRIPLE = '000';
+/** The same shortcut where money has cents: `00` closes a round amount —
+ *  "veinte" is `2`, `0`, `00` — and three zeros would overshoot it tenfold. */
+const DOUBLE = '00';
 const BACK = 'back';
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', TRIPLE, '0', BACK];
+/**
+ * The zeros key of a currency: `000` where there is no minor unit (COP, CLP,
+ * PYG), `00` where amounts are typed down to the cent.
+ */
+export function zerosKey(currency: CurrencyCode): string {
+  return MINOR_UNIT_EXPONENT[currency] === 0 ? TRIPLE : DOUBLE;
+}
+
+const keysFor = (zeros: string) => [
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  zeros,
+  '0',
+  BACK,
+];
 
 /** Past this an amount is a mis-tap rather than a purchase. */
 const MAX_DIGITS = 12;
@@ -23,7 +50,8 @@ const MAX_DIGITS = 12;
  *  never. */
 export function pressAmountKey(digits: string, key: string, max = MAX_DIGITS): string {
   if (key === BACK) return digits.slice(0, -1);
-  const next = key === TRIPLE ? `${digits}000` : `${digits}${key}`;
+  // The zeros keys (`000`, `00`) type themselves, like any digit.
+  const next = `${digits}${key}`;
   // Leading zeros would let "007" happen.
   const trimmed = next.replace(/^0+/, '');
   return trimmed.length > max ? digits : trimmed;
@@ -31,10 +59,12 @@ export function pressAmountKey(digits: string, key: string, max = MAX_DIGITS): s
 
 type Props = {
   onKey: (key: string) => void;
-  /** The `000` key. Off for what is not money — a six-digit code — where the
-   *  design leaves that corner empty rather than offering a key that types
-   *  half the code at once. */
+  /** The zeros key (`000`, or `00` in a currency with cents). Off for what is
+   *  not money — a six-digit code — where the design leaves that corner empty
+   *  rather than offering a key that types half the code at once. */
   triple?: boolean;
+  /** Decides which zeros key is drawn. Defaults to the home currency. */
+  currency?: CurrencyCode;
 };
 
 /**
@@ -47,12 +77,14 @@ type Props = {
  * lands on, so the sheet would have to scroll — and a form you scroll to reach
  * the save button is a form, not a capture.
  *
- * Twelve keys, three of which are not digits: `000` for the way money is spoken
- * here, backspace, and nothing else. No decimal point — a cent has never been
- * typed into this app.
+ * Twelve keys, two of which are not digits: the zeros key for the way money is
+ * spoken, and backspace. No decimal point — digits fill the amount from the
+ * right, so the cents of a currency that has them are typed like any other digit.
  */
-export function AmountKeypad({ onKey, triple = true }: Props) {
+export function AmountKeypad({ onKey, triple = true, currency }: Props) {
   const { theme } = useTheme();
+  const homeCurrency = useCurrencyStore((s) => s.currency);
+  const zeros = zerosKey(currency ?? homeCurrency);
 
   return (
     <View
@@ -62,13 +94,13 @@ export function AmountKeypad({ onKey, triple = true }: Props) {
         gap: 8,
       }}
     >
-      {KEYS.map((key) => {
-        if (key === TRIPLE && !triple) {
+      {keysFor(zeros).map((key) => {
+        if (key === zeros && !triple) {
           return (
             <View key={key} style={{ width: '31.5%', flexGrow: 1, minHeight: 46 }} />
           );
         }
-        const plain = key === TRIPLE || key === BACK;
+        const plain = key === zeros || key === BACK;
         return (
           <Pressable
             key={key}

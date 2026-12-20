@@ -26,6 +26,8 @@ export type PreferencesPatch = {
   language?: string;
   theme?: string;
   objective?: Objective;
+  /** IANA name of the zone the person is in («Europe/Madrid»). */
+  timezone?: string;
 };
 
 export interface AuthRepository {

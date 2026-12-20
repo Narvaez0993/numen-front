@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { Icon, InkButton, Text, type IconName } from '@/shared/presentation/components';
+import {
+  Icon,
+  InkButton,
+  SymbolOrder,
+  Text,
+  type IconName,
+} from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { amountDigits, currencySymbol } from '@/shared/presentation/utils/formatMoney';
@@ -148,23 +154,28 @@ export function PaymentCard({
                 marginTop: 22,
               }}
             >
-              <Text
-                color={theme.colors.textTertiary}
-                style={{ fontSize: 22, marginTop: 6 }}
+              <SymbolOrder
+                symbol={
+                  <Text
+                    color={theme.colors.textTertiary}
+                    style={{ fontSize: 22, marginTop: 6 }}
+                  >
+                    {currencySymbol()}
+                  </Text>
+                }
               >
-                {currencySymbol()}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 52,
-                  fontWeight: '600',
-                  letterSpacing: -2,
-                  color: theme.colors.textPrimary,
-                  fontVariant: ['tabular-nums'],
-                }}
-              >
-                {amountDigits(amount)}
-              </Text>
+                <Text
+                  style={{
+                    fontSize: 52,
+                    fontWeight: '600',
+                    letterSpacing: -2,
+                    color: theme.colors.textPrimary,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {amountDigits(amount)}
+                </Text>
+              </SymbolOrder>
             </View>
 
             {middle ? (

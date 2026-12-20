@@ -3,7 +3,7 @@ import { TextInput, View } from 'react-native';
 import type { CurrencyCode } from '@/shared/domain';
 
 import { useTheme } from '../theme';
-import { currencySymbol, formatAmountDigits } from '../utils/formatMoney';
+import { currencySymbol, formatAmountDigits, symbolTrails } from '../utils/formatMoney';
 
 import { Text } from './Text';
 
@@ -58,23 +58,26 @@ export function KeypadAmount({
   const s = SIZES[size];
   const tint = color ?? theme.colors.textPrimary;
   const shown = symbol === '' ? digits : formatAmountDigits(digits, currency);
+  // «1.234,50 €»: a currency that writes its symbol after the number gets it
+  // there, and only the sign stays in front.
+  const trails = symbol === undefined && symbolTrails(currency);
+  const lead = `${sign}${trails ? '' : (symbol ?? currencySymbol(currency))}`;
+  const symbolStyle = {
+    fontSize: s.sign,
+    fontWeight: '300' as const,
+    // A TextInput lays its text out inside its own box, so `baseline`
+    // leaves the symbol sitting slightly under the digits. Measured on a
+    // 46px hero and kept proportional, so it holds at both sizes.
+    marginBottom: onChangeDigits === undefined ? 0 : s.digits * 0.1,
+  };
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-      <Text
-        color={tint}
-        style={{
-          fontSize: s.sign,
-          fontWeight: '300',
-          // A TextInput lays its text out inside its own box, so `baseline`
-          // leaves the symbol sitting slightly under the digits. Measured on a
-          // 46px hero and kept proportional, so it holds at both sizes.
-          marginBottom: onChangeDigits === undefined ? 0 : s.digits * 0.1,
-        }}
-      >
-        {sign}
-        {symbol ?? currencySymbol(currency)}
-      </Text>
+      {lead ? (
+        <Text color={tint} style={symbolStyle}>
+          {lead}
+        </Text>
+      ) : null}
 
       {onChangeDigits === undefined ? (
         <Text
@@ -126,6 +129,12 @@ export function KeypadAmount({
             backgroundColor: theme.palette.acc,
           }}
         />
+      ) : null}
+
+      {trails ? (
+        <Text color={tint} style={symbolStyle}>
+          {currencySymbol(currency)}
+        </Text>
       ) : null}
     </View>
   );

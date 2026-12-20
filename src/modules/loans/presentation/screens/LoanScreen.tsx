@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { type CurrencyCode, sizedAmount } from '@/shared/domain';
 import {
   AmountSheet,
   Aurora,
@@ -11,6 +12,7 @@ import {
   InkButton,
   Text,
 } from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 
 import {
@@ -31,10 +33,14 @@ import { today, useLoan, useLoanActions } from '../hooks/useLoans';
 import { useLoansStore } from '../stores/useLoansStore';
 import { dayMonth, money, monthYear, span } from '../utils/format';
 
-/** The extra the screen suggests: about a tenth of the payment, in round figures. */
-export function suggestedExtra(payment: number): number {
-  const tenth = Math.round(payment / 10 / 50_000) * 50_000;
-  return Math.max(50_000, tenth);
+/**
+ * The extra the screen suggests: about a tenth of the payment, in round figures —
+ * $50.000 at a time in pesos, and a step of that size in any other currency.
+ */
+export function suggestedExtra(payment: number, currency: CurrencyCode = 'COP'): number {
+  const step = sizedAmount(50_000, currency);
+  const tenth = Math.round(payment / 10 / step) * step;
+  return Math.max(step, tenth);
 }
 
 /**
@@ -51,13 +57,14 @@ export function LoanScreen({ id }: { id: string }) {
   const say = useLoansStore((state) => state.say);
   const [adjusting, setAdjusting] = useState(false);
   const [digits, setDigits] = useState('');
+  const currency = useCurrencyStore((s) => s.currency);
 
   // A loan that is gone (deleted, or another account's) has nothing to show.
   if (loading) return <Aurora>{null}</Aurora>;
   if (!loan) return <Redirect href="/" />;
   const now = today();
   const state = stateOf(loan, now);
-  const extra = suggestedExtra(loan.payment);
+  const extra = suggestedExtra(loan.payment, currency);
   const nudge = state.rows.length > 0 ? simulateMonthly(loan, now, extra) : null;
   const difference = digits ? Number(digits) - Math.round(state.terms.balance) : 0;
   const grey = theme.colors.textTertiary;

@@ -11,6 +11,7 @@ type SessionSource = {
   emailVerified: boolean;
   currency: string;
   objective: Objective | null;
+  timezone: string | null;
 };
 
 /**
@@ -34,5 +35,6 @@ export function toSessionState(source: SessionSource): AuthSessionState {
     emailVerified: source.emailVerified,
     currency: source.currency,
     objective: source.objective,
+    timezone: source.timezone,
   };
 }

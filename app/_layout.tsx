@@ -10,7 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setOnSessionExpired } from '@/core/di/container';
-import { useAuthStore } from '@/modules/auth/presentation';
+import { useAuthStore, useTimezoneSync } from '@/modules/auth/presentation';
 import { usePushSetup } from '@/modules/notifications/presentation/hooks/usePushSetup';
 import { useOnboardingStore } from '@/modules/onboarding/presentation/stores/useOnboardingStore';
 import { ThemedStatusBar } from '@/shared/presentation/components';
@@ -49,6 +49,10 @@ function RootGate() {
   // Payment reminders: registers this phone once someone is signed in, and a
   // tapped reminder opens its screen once the app is past the gates below.
   usePushSetup(session?.userId ?? null, ready && session !== null && profileDone);
+
+  // The server keeps the person's time zone for «today» and for the hour of a
+  // reminder: tell it, silently, when the phone is somewhere else.
+  useTimezoneSync();
 
   useEffect(() => {
     setOnSessionExpired(() => clearSession());

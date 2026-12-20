@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
-import { Icon, Text } from '@/shared/presentation/components';
+import { type CurrencyCode, MINOR_UNIT_EXPONENT, sizedAmount } from '@/shared/domain';
+import { Icon, SymbolOrder, Text } from '@/shared/presentation/components';
 import { accentColorKey, useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import {
@@ -65,7 +65,8 @@ export function SplitStep({
   const { theme } = useTheme();
   const { t } = useTranslation();
 
-  const each = Math.floor(amount / (persons.length + 1) / 100) * 100;
+  const round = sizedAmount(100, currency);
+  const each = Math.floor(amount / (persons.length + 1) / round) * round;
   const over = yoShare < 0;
 
   return (
@@ -140,30 +141,36 @@ export function SplitStep({
                   borderColor: theme.colors.borderSubtle,
                 }}
               >
-                <Text color={theme.colors.textTertiary} style={{ fontSize: 11 }}>
-                  {currencySymbol(currency)}
-                </Text>
-                <TextInput
-                  keyboardType="numeric"
-                  inputMode="numeric"
-                  value={groupThousands(splits[key] ?? 0, currency)}
-                  onChangeText={(next) => {
-                    const raw = next.replace(/\D/g, '').slice(0, 10);
-                    onEditSplit(key, raw === '' ? 0 : parseInt(raw, 10));
-                  }}
-                  placeholder="0"
-                  placeholderTextColor={theme.colors.textTertiary}
-                  selectionColor={theme.palette.acc}
-                  style={{
-                    flex: 1,
-                    textAlign: 'right',
-                    fontSize: 14,
-                    color: theme.colors.textPrimary,
-                    fontFamily: 'Geist_500Medium',
-                    fontVariant: ['tabular-nums'],
-                    padding: 0,
-                  }}
-                />
+                <SymbolOrder
+                  currency={currency}
+                  symbol={
+                    <Text color={theme.colors.textTertiary} style={{ fontSize: 11 }}>
+                      {currencySymbol(currency)}
+                    </Text>
+                  }
+                >
+                  <TextInput
+                    keyboardType="numeric"
+                    inputMode="numeric"
+                    value={groupThousands(splits[key] ?? 0, currency)}
+                    onChangeText={(next) => {
+                      const raw = next.replace(/\D/g, '').slice(0, 10);
+                      onEditSplit(key, raw === '' ? 0 : parseInt(raw, 10));
+                    }}
+                    placeholder="0"
+                    placeholderTextColor={theme.colors.textTertiary}
+                    selectionColor={theme.palette.acc}
+                    style={{
+                      flex: 1,
+                      textAlign: 'right',
+                      fontSize: 14,
+                      color: theme.colors.textPrimary,
+                      fontFamily: 'Geist_500Medium',
+                      fontVariant: ['tabular-nums'],
+                      padding: 0,
+                    }}
+                  />
+                </SymbolOrder>
               </View>
             </View>
           );

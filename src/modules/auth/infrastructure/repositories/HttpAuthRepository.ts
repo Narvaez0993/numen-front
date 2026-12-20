@@ -28,6 +28,8 @@ type AuthResponse = {
   currency: string;
   theme: string;
   objective: string | null;
+  /** Absent on servers from before time zones were stored. */
+  timezone?: string | null;
   access_token: string;
   refresh_token: string;
 };
@@ -43,6 +45,8 @@ type CurrentUserResponse = {
   currency: string;
   theme: string;
   objective: string | null;
+  /** Absent on servers from before time zones were stored. */
+  timezone?: string | null;
 };
 
 function toUser(data: CurrentUserResponse): User {
@@ -54,6 +58,7 @@ function toUser(data: CurrentUserResponse): User {
     emailVerified: data.email_verified,
     currency: data.currency,
     objective: data.objective as Objective | null,
+    timezone: data.timezone ?? null,
     createdAt: data.created_at ? new Date(data.created_at) : null,
   });
 }
@@ -183,6 +188,7 @@ export class HttpAuthRepository implements AuthRepository {
           language: patch.language,
           theme: patch.theme,
           objective: patch.objective,
+          timezone: patch.timezone,
         },
       );
       return toUser(data);
@@ -245,6 +251,7 @@ export class HttpAuthRepository implements AuthRepository {
         emailVerified: true,
         currency: data.currency,
         objective: data.objective as Objective | null,
+        timezone: data.timezone ?? null,
       }),
       accessToken: data.access_token,
       refreshToken: data.refresh_token,

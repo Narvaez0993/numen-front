@@ -1,30 +1,51 @@
-import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
-import { i18n } from '@/shared/infrastructure/i18n';
+import { CURRENCIES, type CurrencyCode, SUPPORTED_CURRENCIES } from '@/shared/domain';
 
 import { useCurrencyStore } from '../currency/useCurrencyStore';
 
-const SYMBOLS: Record<CurrencyCode, string> = {
-  COP: '$',
-  USD: '$',
-  EUR: '€',
-  MXN: '$',
-};
+/** Keeps «1.234,50 €» on one line: the symbol never wraps away from its number. */
+const NBSP = '\u00A0';
+
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+
+/** A symbol made of letters («Bs», «Q», «RD$») only counts at the start of a
+ *  word: «CABs 5» is not bolivianos. */
+const AFTER_NO_LETTER = '(?<![A-Za-z\\u00C0-\\u024F])';
+
+function symbolAlternation(symbols: string[]): string {
+  // Longest first, so «RD$» and «R$» are read whole before a bare «$» is.
+  const unique = [...new Set(symbols)].sort((a, b) => b.length - a.length);
+  const parts = unique.map((symbol) =>
+    /^[A-Za-z]/.test(symbol)
+      ? `${AFTER_NO_LETTER}${escapeRegex(symbol)}`
+      : escapeRegex(symbol),
+  );
+  return `(?:${parts.join('|')})`;
+}
 
 /**
- * Every symbol `formatMoney` can print, as a regex character class («[$€]»).
- * Whatever looks for amounts inside a sentence builds on this, so a currency
- * added above is found (and hidden in privacy mode) without a second list.
+ * Every symbol `formatMoney` can print, as a regex group
+ * («(?:RD\$|R\$|S\/|Bs|\$|€|…)»). Whatever looks for amounts inside a sentence
+ * builds on this, so a currency added to the table is found (and hidden in
+ * privacy mode) without a second list.
  */
-export const MONEY_SYMBOL_CLASS = `[${[...new Set(Object.values(SYMBOLS))]
-  .map((symbol) => symbol.replace(/[\\\]^-]/g, '\\$&'))
-  .join('')}]`;
+export const MONEY_SYMBOL_CLASS = symbolAlternation(
+  SUPPORTED_CURRENCIES.map((code) => CURRENCIES[code].symbol),
+);
 
-type Separators = { group: string; decimal: string };
+const FIGURE = '\\d(?:[\\d.,]*\\d)?';
+const GAP = '[ \\u00A0]?';
+const TRAILING_SYMBOLS = symbolAlternation(
+  SUPPORTED_CURRENCIES.filter((code) => CURRENCIES[code].placement === 'suffix').map(
+    (code) => CURRENCIES[code].symbol,
+  ),
+);
 
-const SEPARATORS: Record<string, Separators> = {
-  es: { group: '.', decimal: ',' },
-  en: { group: ',', decimal: '.' },
-};
+/**
+ * An amount as it reads inside a sentence, in any currency the app writes:
+ * «$1.234.567», «S/ 1,234.50», «1.234,50 €» — and «€1.234,50» too, the way a
+ * person types it. A regex source with no capturing group and no sign.
+ */
+export const MONEY_PATTERN = `(?:${MONEY_SYMBOL_CLASS}${GAP}${FIGURE}|${FIGURE}${GAP}${TRAILING_SYMBOLS}(?!\\d))`;
 
 function groupDigits(digits: string, separator: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
@@ -34,15 +55,9 @@ function activeCurrency(currency?: CurrencyCode): CurrencyCode {
   return currency ?? useCurrencyStore.getState().currency;
 }
 
-function separators(): Separators {
-  const language = i18n.language?.split('-')[0] ?? 'es';
-  return SEPARATORS[language] ?? SEPARATORS.es!;
-}
-
 /** Splits a minor-unit amount into its grouped integer part and decimals. */
 function splitMinor(minor: number, currency: CurrencyCode): string {
-  const exponent = MINOR_UNIT_EXPONENT[currency];
-  const { group, decimal } = separators();
+  const { exponent, group, decimal } = CURRENCIES[currency];
   const digits = Math.abs(Math.trunc(minor))
     .toString()
     .padStart(exponent + 1, '0');
@@ -52,15 +67,27 @@ function splitMinor(minor: number, currency: CurrencyCode): string {
 }
 
 /**
- * Deterministic, locale-aware money formatter. `minor` is an integer in the
- * minor unit of `currency` (defaults to the user's home currency):
- * COP + es → `$1.234.567` · USD + en → `$1,234.56`.
+ * A figure with the symbol where its currency puts it: «$1.234», «S/ 1,234.50»,
+ * «1.234,50 €». `figure` is whatever goes next to the symbol — the full amount
+ * or a short «2,8 M» — and carries no sign.
+ */
+export function withSymbol(figure: string, currency?: CurrencyCode): string {
+  const { symbol, placement } = CURRENCIES[activeCurrency(currency)];
+  if (placement === 'suffix') return `${figure}${NBSP}${symbol}`;
+  return placement === 'prefix-space' ? `${symbol} ${figure}` : `${symbol}${figure}`;
+}
+
+/**
+ * Deterministic money formatter. `minor` is an integer in the minor unit of
+ * `currency` (defaults to the user's home currency), and the separators and the
+ * place of the symbol are the currency's own, whatever the app language:
+ * COP → `$1.234.567` · USD → `$1,234.56` · EUR → `1.234,56 €`.
  * Intentionally not Intl-based so output is identical across devices and tests.
  */
 export function formatMoney(minor: number, currency?: CurrencyCode): string {
   const code = activeCurrency(currency);
   const sign = minor < 0 ? '-' : '';
-  return `${sign}${SYMBOLS[code]}${splitMinor(minor, code)}`;
+  return `${sign}${withSymbol(splitMinor(minor, code), code)}`;
 }
 
 /**
@@ -75,7 +102,17 @@ export function formatAmountDigits(digits: string, currency?: CurrencyCode): str
 
 /** The currency symbol to render next to an amount input. */
 export function currencySymbol(currency?: CurrencyCode): string {
-  return SYMBOLS[activeCurrency(currency)];
+  return CURRENCIES[activeCurrency(currency)].symbol;
+}
+
+/** Whether the symbol goes after the number («1.234,50 €») instead of before. */
+export function symbolTrails(currency?: CurrencyCode): boolean {
+  return CURRENCIES[activeCurrency(currency)].placement === 'suffix';
+}
+
+/** The decimal mark of the currency, for the figures written by hand («2,8 M»). */
+export function decimalMark(currency?: CurrencyCode): string {
+  return CURRENCIES[activeCurrency(currency)].decimal;
 }
 
 /**

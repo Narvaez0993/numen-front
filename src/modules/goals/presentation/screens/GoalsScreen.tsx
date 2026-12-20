@@ -6,16 +6,18 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { GateSheet } from '@/modules/plan/presentation/components/GateSheet';
 import { useTier } from '@/modules/plan/presentation/hooks/useTier';
-import type { CurrencyCode } from '@/shared/domain';
+import { currencyOr } from '@/shared/domain';
 import {
   Aurora,
   DashedButton,
   Icon,
   RetryState,
+  SymbolOrder,
   Text,
   Toast,
   failed,
 } from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
 import {
@@ -69,6 +71,7 @@ export function GoalsScreen() {
     message: '',
   });
   const tier = useTier();
+  const homeCurrency = useCurrencyStore((s) => s.currency);
 
   if (isError) {
     return (
@@ -100,7 +103,7 @@ export function GoalsScreen() {
     );
   }
 
-  const currency = data.currency as CurrencyCode;
+  const currency = currencyOr(data.currency, homeCurrency);
   const active = data.goals.filter((goal) => !goal.archived);
   const archived = data.goals.filter((goal) => goal.archived);
   const savedTotal = active.reduce((sum, goal) => sum + goal.saved, 0);
@@ -234,22 +237,28 @@ export function GoalsScreen() {
             {t('goals.hero.label')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-            <Text
-              color={theme.colors.textTertiary}
-              style={{ fontSize: 19, fontWeight: '300' }}
+            <SymbolOrder
+              currency={currency}
+              symbol={
+                <Text
+                  color={theme.colors.textTertiary}
+                  style={{ fontSize: 19, fontWeight: '300' }}
+                >
+                  {currencySymbol(currency)}
+                </Text>
+              }
             >
-              {currencySymbol(currency)}
-            </Text>
-            <Text
-              tabular
-              style={{
-                fontSize: 41,
-                fontWeight: '500',
-                letterSpacing: -2,
-              }}
-            >
-              {amountDigits(savedTotal, currency)}
-            </Text>
+              <Text
+                tabular
+                style={{
+                  fontSize: 41,
+                  fontWeight: '500',
+                  letterSpacing: -2,
+                }}
+              >
+                {amountDigits(savedTotal, currency)}
+              </Text>
+            </SymbolOrder>
           </View>
           {active.length > 0 ? (
             <Text

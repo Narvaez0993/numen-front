@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 
-import type { CurrencyCode } from '@/shared/domain';
-import { Icon, SHEET_TOP, SheetShell, Text } from '@/shared/presentation/components';
+import { type CurrencyCode, sizedAmount } from '@/shared/domain';
+import {
+  Icon,
+  SHEET_TOP,
+  SheetShell,
+  SymbolOrder,
+  Text,
+} from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { dayLabel } from '@/shared/presentation/utils/dates';
@@ -32,8 +38,11 @@ type Props = {
 };
 
 /** What the chips offer before "todo". Round numbers, not percentages: nobody
- *  hands a friend 25% of what they owe. */
-const QUICK = [50_000, 100_000];
+ *  hands a friend 25% of what they owe. Written in pesos; another currency gets
+ *  round figures of about the same size. */
+const QUICK_COP = [50_000, 100_000];
+const quickAmounts = (currency: CurrencyCode) =>
+  QUICK_COP.map((amount) => sizedAmount(amount, currency));
 
 /**
  * One debt, as a sheet over the list it came from.
@@ -188,22 +197,28 @@ export function DeudaDetailSheet({
                 gap: 4,
               }}
             >
-              <Text
-                color={theme.colors.textTertiary}
-                style={{ fontSize: 19, fontWeight: '300' }}
+              <SymbolOrder
+                currency={currency}
+                symbol={
+                  <Text
+                    color={theme.colors.textTertiary}
+                    style={{ fontSize: 19, fontWeight: '300' }}
+                  >
+                    {currencySymbol(currency)}
+                  </Text>
+                }
               >
-                {currencySymbol(currency)}
-              </Text>
-              <Text
-                tabular
-                style={{
-                  fontSize: 44,
-                  fontWeight: '500',
-                  letterSpacing: -2.2,
-                }}
-              >
-                {amountDigits(deuda.remaining, currency)}
-              </Text>
+                <Text
+                  tabular
+                  style={{
+                    fontSize: 44,
+                    fontWeight: '500',
+                    letterSpacing: -2.2,
+                  }}
+                >
+                  {amountDigits(deuda.remaining, currency)}
+                </Text>
+              </SymbolOrder>
             </View>
 
             <Text
@@ -290,13 +305,15 @@ export function DeudaDetailSheet({
                 {t('deudas.detail.payLabel')}
               </Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {QUICK.filter((amount) => amount < deuda.remaining).map((amount) => (
-                  <Chip
-                    key={amount}
-                    label={formatMoney(amount, currency)}
-                    onPress={() => openAbono(amount)}
-                  />
-                ))}
+                {quickAmounts(currency)
+                  .filter((amount) => amount < deuda.remaining)
+                  .map((amount) => (
+                    <Chip
+                      key={amount}
+                      label={formatMoney(amount, currency)}
+                      onPress={() => openAbono(amount)}
+                    />
+                  ))}
                 <Chip
                   accent
                   label={t('deudas.detail.payAll')}

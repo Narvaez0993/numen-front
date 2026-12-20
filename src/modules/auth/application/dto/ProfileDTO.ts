@@ -10,6 +10,7 @@ export type ProfileDTO = {
   emailVerified: boolean;
   currency: string;
   objective: Objective | null;
+  timezone: string | null;
 };
 
 export function toProfileDTO(user: User): ProfileDTO {
@@ -21,5 +22,6 @@ export function toProfileDTO(user: User): ProfileDTO {
     emailVerified: user.emailVerified,
     currency: user.currency,
     objective: user.objective,
+    timezone: user.timezone,
   };
 }

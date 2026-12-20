@@ -18,8 +18,9 @@ describe('millions', () => {
       expect(millions(15_900_000)).toBe('$15,9 M');
       expect(millions(1_000_000)).toBe('$1,0 M');
       expect(millions(250_000_000)).toBe('$250,0 M');
+      // The decimal mark is the currency's, not the language's.
       await i18n.changeLanguage('en');
-      expect(millions(15_900_000)).toBe('$15.9 M');
+      expect(millions(15_900_000)).toBe('$15,9 M');
     });
 
     it('reads a figure under a million to the peso', async () => {
@@ -43,10 +44,10 @@ describe('millions', () => {
 
     it('uses the symbol of the home currency', async () => {
       useCurrencyStore.setState({ currency: 'EUR' });
-      expect(millions(150_000_000)).toBe('€1.5 M');
-      expect(millions(25_000_000)).toBe('€250,000.00');
+      expect(millions(150_000_000)).toBe('1,5 M\u00A0€');
+      expect(millions(25_000_000)).toBe('250.000,00\u00A0€');
       await i18n.changeLanguage('es');
-      expect(millions(150_000_000)).toBe('€1,5 M');
+      expect(millions(150_000_000)).toBe('1,5 M\u00A0€');
     });
   });
 });

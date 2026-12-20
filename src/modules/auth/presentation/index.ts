@@ -10,6 +10,7 @@ export * from './hooks/useDeleteAccount';
 export * from './hooks/useLogout';
 export * from './hooks/useUpdateName';
 export * from './hooks/useUpdatePreferences';
+export * from './hooks/useTimezoneSync';
 export * from './components/CredentialsForm';
 export * from './screens/LoginScreen';
 export * from './screens/VerifyScreen';

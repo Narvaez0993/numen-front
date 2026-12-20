@@ -2,16 +2,15 @@ import { Fragment } from 'react';
 
 import { Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
-import { MONEY_SYMBOL_CLASS } from '@/shared/presentation/utils/formatMoney';
+import { MONEY_PATTERN } from '@/shared/presentation/utils/formatMoney';
 
 type Props = {
   text: string;
 };
 
-// «$» keeps the exact pattern it always had; any other symbol the formatter
-// prints («€1.234,50») is read with both of its separators.
-const OTHER_SYMBOL = MONEY_SYMBOL_CLASS.replace('$', '');
-const MONEY = `\\$[\\d.]+|${OTHER_SYMBOL}\\d(?:[\\d.,]*\\d)?`;
+// Any amount the formatter prints, whole: «$1.234.567», «$1,234.50»,
+// «S/ 1,234.50», «1.234,50 €».
+const MONEY = MONEY_PATTERN;
 /** Splits a sentence around its amounts and percents, keeping them. */
 export const FIGURES = new RegExp(`(${MONEY}|\\d+%)`, 'g');
 /** Whether a piece of that split is one of the figures. */

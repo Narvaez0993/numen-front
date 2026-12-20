@@ -14,6 +14,9 @@ export type AuthSessionState = {
   currency: string;
   /** What the user came for. Home leads with the figure that serves it. */
   objective: Objective | null;
+  /** IANA zone the server has for this person; null (or missing, in a session
+   *  stored by an older build) when it never said. */
+  timezone?: string | null;
 };
 
 type AuthStoreState = {

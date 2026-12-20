@@ -1965,13 +1965,26 @@
     }
   },
   "currency": {
-    "title": "Tu moneda",
-    "subtitle": "Todos tus montos se muestran en esta moneda.",
+    "title": "¿Cuál es tu moneda?",
+    "subtitle": "En ella ves tus totales, tus topes y tus resúmenes.",
+    "search": "Buscar moneda",
     "names": {
       "COP": "Peso colombiano",
       "USD": "Dólar estadounidense",
       "EUR": "Euro",
-      "MXN": "Peso mexicano"
+      "MXN": "Peso mexicano",
+      "CLP": "Peso chileno",
+      "ARS": "Peso argentino",
+      "PEN": "Sol peruano",
+      "BRL": "Real brasileño",
+      "UYU": "Peso uruguayo",
+      "BOB": "Boliviano",
+      "PYG": "Guaraní paraguayo",
+      "CRC": "Colón costarricense",
+      "GTQ": "Quetzal guatemalteco",
+      "DOP": "Peso dominicano",
+      "GBP": "Libra esterlina",
+      "CAD": "Dólar canadiense"
     }
   },
   "comingSoon": {},
@@ -2204,6 +2217,7 @@
       "rate": "Tasa",
       "rateUvr": "Tasa sobre UVR",
       "rateSuffix": "% E.A.",
+      "rateSuffixPlain": "% anual",
       "inflation": "Inflación al año",
       "payment": "Cuota que pagas",
       "left": "Cuotas que faltan",

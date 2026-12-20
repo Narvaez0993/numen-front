@@ -21,8 +21,10 @@ import {
   useSkipCharge,
 } from '@/modules/subscriptions/presentation/hooks/useCharges';
 import { useSubscriptions } from '@/modules/subscriptions/presentation/hooks/useSubscriptions';
+import { sizedAmount } from '@/shared/domain';
 import { Aurora, RetryState, Toast } from '@/shared/presentation/components';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 import { usePrivacy } from '@/shared/presentation/theme/usePrivacy';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
@@ -60,6 +62,7 @@ export function HomeScreen() {
   const { t, i18n } = useTranslation();
   const privacyHidden = usePrivacy((state) => state.hidden);
   const togglePrivacy = usePrivacy((state) => state.toggle);
+  const homeCurrency = useCurrencyStore((state) => state.currency);
   // The device's local day, pinned once per mount: the server answers about the
   // user's calendar, and a re-render must not move the question.
   const today = useMemo(() => toIsoDate(new Date()), []);
@@ -181,12 +184,18 @@ export function HomeScreen() {
   // Money left this month could shorten the loan: say what it would buy.
   const loanIdea = (() => {
     const loan = loans[0];
-    const spare = Math.floor((data?.month.saved ?? 0) / 50_000) * 50_000;
-    if (!loan || spare < 100_000) return null;
-    const amount = Math.min(spare, 2_000_000);
+    // Peso-sized figures, brought to the size of the home currency.
+    const sized = (cop: number) => sizedAmount(cop, homeCurrency);
+    const spare = Math.floor((data?.month.saved ?? 0) / sized(50_000)) * sized(50_000);
+    if (!loan || spare < sized(100_000)) return null;
+    const amount = Math.min(spare, sized(2_000_000));
     const result = simulateOnce(loan, loanToday(), amount).term;
     if (result.saved < amount) return null;
-    return { id: loan.id, amount, saved: Math.round(result.saved / 1000) * 1000 };
+    return {
+      id: loan.id,
+      amount,
+      saved: Math.round(result.saved / sized(1000)) * sized(1000),
+    };
   })();
 
   const heroFace = ((): HeroFace => {

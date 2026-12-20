@@ -13,6 +13,7 @@ import {
   DashedButton,
   Icon,
   RetryState,
+  SymbolOrder,
   Text,
   Toast,
   failed,
@@ -232,22 +233,28 @@ export function SubscriptionsScreen() {
             {t('subscriptions.hero.label')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-            <Text
-              color={theme.colors.textTertiary}
-              style={{ fontSize: 19, fontWeight: '300' }}
+            <SymbolOrder
+              currency={data.currency}
+              symbol={
+                <Text
+                  color={theme.colors.textTertiary}
+                  style={{ fontSize: 19, fontWeight: '300' }}
+                >
+                  {currencySymbol(data.currency)}
+                </Text>
+              }
             >
-              {currencySymbol(data.currency)}
-            </Text>
-            <Text
-              tabular
-              style={{
-                fontSize: 43,
-                fontWeight: '500',
-                letterSpacing: -2.1,
-              }}
-            >
-              {amountDigits(data.monthly, data.currency)}
-            </Text>
+              <Text
+                tabular
+                style={{
+                  fontSize: 43,
+                  fontWeight: '500',
+                  letterSpacing: -2.1,
+                }}
+              >
+                {amountDigits(data.monthly, data.currency)}
+              </Text>
+            </SymbolOrder>
           </View>
           {/* The yearly figure is the one that changes minds. */}
           <Text

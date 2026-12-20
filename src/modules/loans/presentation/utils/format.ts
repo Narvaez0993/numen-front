@@ -3,7 +3,11 @@ import type { TFunction } from 'i18next';
 import i18n from 'i18next';
 import { MINOR_UNIT_EXPONENT } from '@/shared/domain';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
-import { currencySymbol, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  decimalMark,
+  formatMoney,
+  withSymbol,
+} from '@/shared/presentation/utils/formatMoney';
 
 /** «diciembre de 2040» */
 export function monthYear(day: string): string {
@@ -45,9 +49,8 @@ export function millions(value: number): string {
   const currency = useCurrencyStore.getState().currency;
   const major = value / 10 ** MINOR_UNIT_EXPONENT[currency];
   if (Math.abs(major) < 1_000_000) return money(value);
-  const text = (major / 1_000_000).toFixed(1);
-  const figure = i18n.language?.startsWith('en') ? text : text.replace('.', ',');
-  return `${currencySymbol(currency)}${figure} M`;
+  const figure = (major / 1_000_000).toFixed(1).replace('.', decimalMark(currency));
+  return withSymbol(`${figure} M`, currency);
 }
 
 export const digitsOf = (text: string) => text.replace(/\D/g, '');

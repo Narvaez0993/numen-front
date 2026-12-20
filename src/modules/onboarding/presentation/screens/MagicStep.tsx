@@ -10,8 +10,9 @@ import {
   useParseCapture,
 } from '@/modules/assistant/presentation/hooks/useAssistantMutations';
 import { useCategories } from '@/modules/categories/presentation/hooks/useCategories';
-import type { CurrencyCode } from '@/shared/domain';
+import { currencyOr } from '@/shared/domain';
 import { Icon, InkButton, Orb, RiseIn, Text } from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { capitalized, dayLabel, toIsoDate } from '@/shared/presentation/utils/dates';
@@ -69,6 +70,7 @@ export function MagicStep({ account, onDone }: Props) {
   const categories = useCategories();
 
   const [stage, setStage] = useState<MagicStage>('ready');
+  const homeCurrency = useCurrencyStore((s) => s.currency);
   const [phrase, setPhrase] = useState('');
   const [saved, setSaved] = useState<MovementDraft[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -209,7 +211,7 @@ export function MagicStep({ account, onDone }: Props) {
           <RiseIn duration={still ? 0 : 380}>
             <RecordedCard
               title={first.description}
-              amount={`${sign}${formatMoney(first.amount, first.currency as CurrencyCode)}`}
+              amount={`${sign}${formatMoney(first.amount, currencyOr(first.currency, homeCurrency))}`}
               income={first.type === 'income'}
               compact={compact}
               chips={[

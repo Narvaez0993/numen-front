@@ -10,6 +10,7 @@ export type AuthSessionDTO = {
   emailVerified: boolean;
   currency: string;
   objective: Objective | null;
+  timezone: string | null;
   accessToken: string;
   refreshToken: string;
 };
@@ -23,6 +24,7 @@ export function toAuthSessionDTO(session: AuthSession): AuthSessionDTO {
     emailVerified: session.user.emailVerified,
     currency: session.user.currency,
     objective: session.user.objective,
+    timezone: session.user.timezone,
     accessToken: session.accessToken,
     refreshToken: session.refreshToken,
   };

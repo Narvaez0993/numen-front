@@ -10,7 +10,7 @@ describe('currencyOr', () => {
     expect(currencyOr('EUR', 'COP')).toBe('EUR');
   });
 
-  it.each(['BRL', 'cop', '', null, undefined])('falls back on %p', (code) => {
+  it.each(['JPY', 'cop', '', null, undefined])('falls back on %p', (code) => {
     expect(currencyOr(code, 'MXN')).toBe('MXN');
   });
 });
@@ -26,14 +26,14 @@ describe('safeCurrency', () => {
 
   it('reads an unknown code as the home currency, and follows it when it changes', () => {
     useCurrencyStore.setState({ currency: 'COP' });
-    expect(safeCurrency('BRL')).toBe('COP');
+    expect(safeCurrency('JPY')).toBe('COP');
     expect(safeCurrency(undefined)).toBe('COP');
     useCurrencyStore.getState().setCurrency('EUR');
-    expect(safeCurrency('BRL')).toBe('EUR');
+    expect(safeCurrency('JPY')).toBe('EUR');
   });
 
   it('never lets «undefined» reach an amount', () => {
     useCurrencyStore.setState({ currency: 'COP' });
-    expect(formatMoney(1500, safeCurrency('BRL'))).not.toContain('undefined');
+    expect(formatMoney(1500, safeCurrency('JPY'))).not.toContain('undefined');
   });
 });

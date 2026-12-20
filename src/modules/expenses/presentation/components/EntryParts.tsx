@@ -13,12 +13,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { CurrencyCode } from '@/shared/domain';
-import { Icon, Text } from '@/shared/presentation/components';
+import { Icon, SymbolOrder, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import {
   currencySymbol,
   formatAmountDigits,
+  symbolTrails,
 } from '@/shared/presentation/utils/formatMoney';
 
 /** Past this many digits the number stops being an amount anyone spends. */
@@ -147,29 +148,44 @@ export function AmountInput({
       <View
         style={{ flexDirection: 'row', alignItems: 'baseline', flexShrink: 1, gap: 4 }}
       >
-        <Text
-          color={flagged || color ? tint : theme.colors.textTertiary}
-          style={{ fontSize: compact ? 22 : 26, fontWeight: '300' }}
+        {/* The sign always leads; the symbol goes where its currency writes it. */}
+        {sign && symbolTrails(currency) ? (
+          <Text
+            color={flagged || color ? tint : theme.colors.textTertiary}
+            style={{ fontSize: compact ? 22 : 26, fontWeight: '300' }}
+          >
+            {sign}
+          </Text>
+        ) : null}
+        <SymbolOrder
+          currency={currency}
+          symbol={
+            <Text
+              color={flagged || color ? tint : theme.colors.textTertiary}
+              style={{ fontSize: compact ? 22 : 26, fontWeight: '300' }}
+            >
+              {symbolTrails(currency) ? '' : sign}
+              {currencySymbol(currency)}
+            </Text>
+          }
         >
-          {sign}
-          {currencySymbol(currency)}
-        </Text>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          color={digits || flagged ? tint : theme.colors.textTertiary}
-          style={{
-            flexShrink: 1,
-            fontSize: size,
-            lineHeight: Math.round(size * 1.18),
-            fontWeight: '500',
-            letterSpacing: compact ? -2.1 : -2.6,
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {shown || '0'}
-        </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            color={digits || flagged ? tint : theme.colors.textTertiary}
+            style={{
+              flexShrink: 1,
+              fontSize: size,
+              lineHeight: Math.round(size * 1.18),
+              fontWeight: '500',
+              letterSpacing: compact ? -2.1 : -2.6,
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            {shown || '0'}
+          </Text>
+        </SymbolOrder>
       </View>
       <Animated.View
         style={[

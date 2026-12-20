@@ -19,6 +19,7 @@ import {
   DashedButton,
   Icon,
   RetryState,
+  SymbolOrder,
   Text,
   Toast,
   failed,
@@ -301,22 +302,28 @@ export function AccountsScreen() {
             {t('accounts.have')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-            <Text
-              color={theme.colors.textTertiary}
-              style={{ fontSize: 19, fontWeight: '300' }}
+            <SymbolOrder
+              currency={currency}
+              symbol={
+                <Text
+                  color={theme.colors.textTertiary}
+                  style={{ fontSize: 19, fontWeight: '300' }}
+                >
+                  {currencySymbol(currency)}
+                </Text>
+              }
             >
-              {currencySymbol(currency)}
-            </Text>
-            <Text
-              tabular
-              style={{
-                fontSize: 41,
-                fontWeight: '500',
-                letterSpacing: -2,
-              }}
-            >
-              {amountDigits(cash, currency)}
-            </Text>
+              <Text
+                tabular
+                style={{
+                  fontSize: 41,
+                  fontWeight: '500',
+                  letterSpacing: -2,
+                }}
+              >
+                {amountDigits(cash, currency)}
+              </Text>
+            </SymbolOrder>
           </View>
           {/* Only when there is a card. Without one the line would be arithmetic
               about nothing. */}

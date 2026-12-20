@@ -3,11 +3,12 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import type { Objective } from '@/shared/domain';
-import { Icon, Text } from '@/shared/presentation/components';
+import { Icon, SymbolOrder, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import {
   amountDigits,
   currencySymbol,
+  symbolTrails,
   formatMoney,
 } from '@/shared/presentation/utils/formatMoney';
 
@@ -337,24 +338,38 @@ function Shape({
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-          {/* The minus goes before the symbol — «−$12.000», never «$-12.000». */}
-          <Text
-            color={theme.colors.textTertiary}
-            style={{ fontSize: 19, fontWeight: '300' }}
+          {/* The minus goes before the symbol — «−$12.000», never «$-12.000» —
+              and stays in front when the symbol goes behind: «−1.234,50 €». */}
+          {amount < 0 && symbolTrails() ? (
+            <Text
+              color={theme.colors.textTertiary}
+              style={{ fontSize: 19, fontWeight: '300' }}
+            >
+              −
+            </Text>
+          ) : null}
+          <SymbolOrder
+            symbol={
+              <Text
+                color={theme.colors.textTertiary}
+                style={{ fontSize: 19, fontWeight: '300' }}
+              >
+                {`${amount < 0 && !symbolTrails() ? '−' : ''}${currencySymbol()}`}
+              </Text>
+            }
           >
-            {`${amount < 0 ? '−' : ''}${currencySymbol()}`}
-          </Text>
-          <Text
-            tabular
-            style={{
-              fontSize: 38,
-              fontWeight: '500',
-              letterSpacing: -1.8,
-              color: theme.colors.textPrimary,
-            }}
-          >
-            {amountDigits(Math.abs(amount))}
-          </Text>
+            <Text
+              tabular
+              style={{
+                fontSize: 38,
+                fontWeight: '500',
+                letterSpacing: -1.8,
+                color: theme.colors.textPrimary,
+              }}
+            >
+              {amountDigits(Math.abs(amount))}
+            </Text>
+          </SymbolOrder>
           {suffix !== undefined ? (
             <Text
               tabular

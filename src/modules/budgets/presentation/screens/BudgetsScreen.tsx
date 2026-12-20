@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CurrencyCode } from '@/shared/domain';
+import { type CurrencyCode, currencyOr } from '@/shared/domain';
 import {
   Aurora,
   Icon,
@@ -12,6 +12,7 @@ import {
   RetryState,
   Text,
 } from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useFloatingTabBarClearance } from '@/shared/presentation/components/GlassTabBar';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
@@ -48,6 +49,7 @@ export function BudgetsScreen() {
   const { data, isLoading, isError, refetch } = useBudgets(today);
   const rows = useCapRows(data);
   const [tab, setTab] = useState<CapKind>('category');
+  const homeCurrency = useCurrencyStore((s) => s.currency);
 
   if (isError) {
     return (
@@ -79,7 +81,7 @@ export function BudgetsScreen() {
     );
   }
 
-  const currency = data.currency as CurrencyCode;
+  const currency = currencyOr(data.currency, homeCurrency);
   const pace = monthPace(data);
   const month = capitalized(monthName(`${data.period}-01`, i18n.language));
   const inTab = rows.filter((row) => row.kind === tab);

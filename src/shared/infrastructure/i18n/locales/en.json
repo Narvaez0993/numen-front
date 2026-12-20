@@ -1964,13 +1964,26 @@
     }
   },
   "currency": {
-    "title": "Your currency",
-    "subtitle": "All your amounts are shown in this currency.",
+    "title": "What is your currency?",
+    "subtitle": "Your totals, your caps and your summaries are shown in it.",
+    "search": "Search currency",
     "names": {
       "COP": "Colombian peso",
       "USD": "US dollar",
       "EUR": "Euro",
-      "MXN": "Mexican peso"
+      "MXN": "Mexican peso",
+      "CLP": "Chilean peso",
+      "ARS": "Argentine peso",
+      "PEN": "Peruvian sol",
+      "BRL": "Brazilian real",
+      "UYU": "Uruguayan peso",
+      "BOB": "Boliviano",
+      "PYG": "Paraguayan guaraní",
+      "CRC": "Costa Rican colón",
+      "GTQ": "Guatemalan quetzal",
+      "DOP": "Dominican peso",
+      "GBP": "Pound sterling",
+      "CAD": "Canadian dollar"
     }
   },
   "comingSoon": {},
@@ -2203,6 +2216,7 @@
       "rate": "Rate",
       "rateUvr": "Rate over UVR",
       "rateSuffix": "% yearly",
+      "rateSuffixPlain": "% yearly",
       "inflation": "Yearly inflation",
       "payment": "Monthly payment",
       "left": "Payments left",

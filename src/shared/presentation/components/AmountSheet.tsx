@@ -240,6 +240,7 @@ export function AmountSheet({
 
             <View style={{ paddingHorizontal: 20 }}>
               <AmountKeypad
+                currency={currency}
                 onKey={(key) => onDigits(pressAmountKey(digits, key, maxDigits))}
               />
             </View>

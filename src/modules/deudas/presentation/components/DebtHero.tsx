@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { CurrencyCode } from '@/shared/domain';
-import { Text } from '@/shared/presentation/components';
+import { SymbolOrder, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { amountDigits, currencySymbol } from '@/shared/presentation/utils/formatMoney';
 
@@ -42,27 +42,33 @@ export function DebtHero({ direction, total, count, currency }: Props) {
       </Text>
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-        <Text
-          color={theme.colors.textTertiary}
-          style={{ fontSize: 19, fontWeight: '300' }}
+        <SymbolOrder
+          currency={currency}
+          symbol={
+            <Text
+              color={theme.colors.textTertiary}
+              style={{ fontSize: 19, fontWeight: '300' }}
+            >
+              {currencySymbol(currency)}
+            </Text>
+          }
         >
-          {currencySymbol(currency)}
-        </Text>
-        <Text
-          tabular
-          style={{
-            fontSize: 43,
-            fontWeight: '500',
-            letterSpacing: -2.1,
-            // No lineHeight at all. The bundle says `line-height:.95`, which in
-            // CSS only tightens the box and lets the glyphs spill out of it;
-            // React Native clips to it instead. Even at exactly `fontSize` the
-            // tops of the digits were still shaved — the font's box is taller
-            // than its em. Left alone, the metrics fit by construction.
-          }}
-        >
-          {amountDigits(total, currency)}
-        </Text>
+          <Text
+            tabular
+            style={{
+              fontSize: 43,
+              fontWeight: '500',
+              letterSpacing: -2.1,
+              // No lineHeight at all. The bundle says `line-height:.95`, which in
+              // CSS only tightens the box and lets the glyphs spill out of it;
+              // React Native clips to it instead. Even at exactly `fontSize` the
+              // tops of the digits were still shaved — the font's box is taller
+              // than its em. Left alone, the metrics fit by construction.
+            }}
+          >
+            {amountDigits(total, currency)}
+          </Text>
+        </SymbolOrder>
       </View>
 
       <Text color={theme.colors.textTertiary} style={{ fontSize: 12.5, marginTop: 10 }}>

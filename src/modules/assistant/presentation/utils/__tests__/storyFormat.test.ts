@@ -32,9 +32,11 @@ describe('formatPct', () => {
 });
 
 describe('formatMoneyShort', () => {
-  it('says big amounts the short way, in the language', () => {
+  it('says big amounts the short way: the word is the language, the mark the currency', () => {
     expect(formatMoneyShort(2_846_300, 'es', 'COP')).toBe(`$2,8${NBSP}M`);
-    expect(formatMoneyShort(3_000_000, 'en', 'COP')).toBe('$3.0M');
+    expect(formatMoneyShort(3_000_000, 'en', 'COP')).toBe('$3,0M');
+    expect(formatMoneyShort(3_000_000_00, 'en', 'USD')).toBe('$3.0M');
+    expect(formatMoneyShort(2_846_300_00, 'es', 'USD')).toBe(`$2.8${NBSP}M`);
     expect(formatMoneyShort(386_400, 'es', 'COP')).toBe(`$386${NBSP}mil`);
     expect(formatMoneyShort(386_400, 'en', 'COP')).toBe('$386k');
     expect(formatMoneyShort(900, 'es', 'COP')).toBe('$900');
@@ -46,11 +48,58 @@ describe('formatMoneyShort', () => {
 });
 
 describe('formatMoneyShort · symbol', () => {
-  it('uses the symbol of the currency, in the same place', () => {
-    expect(formatMoneyShort(2_846_300_00, 'es', 'EUR')).toBe(`€2,8${NBSP}M`);
-    expect(formatMoneyShort(386_400_00, 'en', 'EUR')).toBe('€386k');
-    expect(formatMoneyShort(900_00, 'es', 'EUR')).toBe('€900');
+  it('puts the symbol of the currency where the currency writes it', () => {
+    expect(formatMoneyShort(2_846_300_00, 'es', 'EUR')).toBe(`2,8${NBSP}M${NBSP}€`);
+    expect(formatMoneyShort(386_400_00, 'en', 'EUR')).toBe(`386k${NBSP}€`);
+    expect(formatMoneyShort(900_00, 'es', 'EUR')).toBe(`900${NBSP}€`);
     expect(formatMoneyShort(-386_400_00, 'es', 'MXN')).toBe(`-$386${NBSP}mil`);
+    expect(formatMoneyShort(386_400_00, 'es', 'PEN')).toBe(`S/ 386${NBSP}mil`);
+    expect(formatMoneyShort(-386_400_00, 'es', 'EUR')).toBe(`-386${NBSP}mil${NBSP}€`);
+  });
+});
+
+describe('amounts in every currency the app writes', () => {
+  const money = (text: string) =>
+    highlightRuns(text)
+      .filter((run) => run.kind === 'money')
+      .map((run) => run.text);
+
+  it('finds the euro behind its number, the way the formatter prints it', () => {
+    expect(money(`Son 1.234,50${NBSP}€ cada mes y -5 € más.`)).toEqual([
+      `1.234,50${NBSP}€`,
+      '-5 €',
+    ]);
+  });
+
+  it('finds the symbols of more than one character, and the spaced ones', () => {
+    expect(
+      money(
+        'S/ 1,234.50, R$ 99,90, Bs 7,00, ₲ 1.234.500, ₡500,00, Q8.50, RD$60.00 y £1.50',
+      ),
+    ).toEqual([
+      'S/ 1,234.50',
+      'R$ 99,90',
+      'Bs 7,00',
+      '₲ 1.234.500',
+      '₡500,00',
+      'Q8.50',
+      'RD$60.00',
+      '£1.50',
+    ]);
+  });
+
+  it('reads a dollar amount whole, with comma groups and cents', () => {
+    expect(money('Fueron $1,234.50 en total.')).toEqual(['$1,234.50']);
+  });
+
+  it('does not take letters inside a word for a symbol', () => {
+    expect(money('El plan ABs 7 y la sala Q no son plata.')).toEqual([]);
+  });
+
+  it('drops a lead-in whose amount has the symbol behind', () => {
+    expect(
+      withoutLeadIn(`Te quedaron 797,75${NBSP}€: guardaste el 23 % de lo que entró.`),
+    ).toBe(`Guardaste el 23${NBSP}% de lo que entró.`);
   });
 });
 

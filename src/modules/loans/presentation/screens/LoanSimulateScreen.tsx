@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { sizedAmount } from '@/shared/domain';
 import {
   AmountSheet,
   Aurora,
@@ -12,6 +13,7 @@ import {
   Segmented,
   Text,
 } from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 
 import {
@@ -131,6 +133,7 @@ export function LoanSimulateScreen({
   const [use, setUse] = useState<Prepayment['mode']>('term');
   const [typing, setTyping] = useState(false);
   const [digits, setDigits] = useState('');
+  const currency = useCurrencyStore((s) => s.currency);
 
   // A loan that is gone (deleted, or another account's) has nothing to show.
   if (loading) return <Aurora>{null}</Aurora>;
@@ -138,21 +141,31 @@ export function LoanSimulateScreen({
   const now = today();
   const state = stateOf(loan, now);
   const balance = state.terms.balance;
+  // The steps were written in pesos; another currency moves in its own round
+  // figures of about the same size.
+  const steps: Record<SimulateMode, number> = {
+    once: sizedAmount(500_000, currency),
+    monthly: sizedAmount(50_000, currency),
+    yearly: sizedAmount(100_000, currency),
+  };
   const limits: Record<SimulateMode, { max: number; step: number; start: number }> = {
     once: {
-      max: round(balance * 0.2, 500_000),
-      step: 500_000,
-      start: Math.min(round(balance * 0.035, 500_000), round(balance * 0.2, 500_000)),
+      max: round(balance * 0.2, steps.once),
+      step: steps.once,
+      start: Math.min(
+        round(balance * 0.035, steps.once),
+        round(balance * 0.2, steps.once),
+      ),
     },
     monthly: {
-      max: round(loan.payment, 50_000),
-      step: 50_000,
-      start: round(loan.payment / 10, 50_000),
+      max: round(loan.payment, steps.monthly),
+      step: steps.monthly,
+      start: round(loan.payment / 10, steps.monthly),
     },
     yearly: {
-      max: round(loan.payment * 4, 100_000),
-      step: 100_000,
-      start: round(loan.payment, 100_000),
+      max: round(loan.payment * 4, steps.yearly),
+      step: steps.yearly,
+      start: round(loan.payment, steps.yearly),
     },
   };
   const limit = limits[mode];

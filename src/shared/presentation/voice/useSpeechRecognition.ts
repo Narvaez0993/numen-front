@@ -37,6 +37,8 @@ import { getLocales } from 'expo-localization';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCurrencyStore } from '../currency/useCurrencyStore';
+
 import {
   appLanguageKey,
   resolveRecognitionLocale,
@@ -201,6 +203,7 @@ export function useSpeechRecognition({ onFinal, contextualStrings }: Options) {
         getLocales()
           .map((locale) => locale.languageTag)
           .filter((tag): tag is string => typeof tag === 'string'),
+        useCurrencyStore.getState().currency,
       ),
     );
     return true;

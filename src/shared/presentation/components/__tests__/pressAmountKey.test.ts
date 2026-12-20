@@ -1,4 +1,6 @@
-import { pressAmountKey } from '../AmountKeypad';
+import { SUPPORTED_CURRENCIES } from '@/shared/domain';
+
+import { pressAmountKey, zerosKey } from '../AmountKeypad';
 
 describe('pressAmountKey', () => {
   it('appends a digit', () => {
@@ -35,5 +37,30 @@ describe('pressAmountKey', () => {
 
   it('lets 000 land when there is room for it', () => {
     expect(pressAmountKey('123456789', '000')).toBe('123456789000');
+  });
+
+  it('appends two zeros at once, for a currency with cents', () => {
+    // "Twenty" is 2, 0, 00: the amount reads 20.00.
+    expect(pressAmountKey('20', '00')).toBe('2000');
+    expect(pressAmountKey('', '00')).toBe('');
+    expect(pressAmountKey('12345678901', '00')).toBe('12345678901');
+    expect(pressAmountKey('1234567890', '00')).toBe('123456789000');
+  });
+});
+
+describe('zerosKey', () => {
+  it('stays 000 where money has no minor unit', () => {
+    expect(zerosKey('COP')).toBe('000');
+    expect(SUPPORTED_CURRENCIES.filter((code) => zerosKey(code) === '000')).toEqual([
+      'COP',
+      'CLP',
+      'PYG',
+    ]);
+  });
+
+  it('is 00 where amounts are typed down to the cent', () => {
+    expect(zerosKey('USD')).toBe('00');
+    expect(zerosKey('EUR')).toBe('00');
+    expect(zerosKey('MXN')).toBe('00');
   });
 });

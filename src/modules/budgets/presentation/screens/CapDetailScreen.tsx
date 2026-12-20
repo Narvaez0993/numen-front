@@ -7,8 +7,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import { useMovements } from '@/modules/movements/presentation/hooks/useMovements';
 import { useMovementCatalogs } from '@/modules/movements/presentation/hooks/useMovementCatalogs';
-import type { CurrencyCode } from '@/shared/domain';
-import { Aurora, Icon, RetryState, Text } from '@/shared/presentation/components';
+import { currencyOr } from '@/shared/domain';
+import {
+  Aurora,
+  Icon,
+  RetryState,
+  SymbolOrder,
+  Text,
+} from '@/shared/presentation/components';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import {
@@ -70,6 +77,7 @@ export function CapDetailScreen({ capId }: Props) {
   const [asking, setAsking] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const homeCurrency = useCurrencyStore((s) => s.currency);
 
   const back = () =>
     router.canGoBack() ? router.back() : router.replace('/(tabs)/budgets');
@@ -117,7 +125,7 @@ export function CapDetailScreen({ capId }: Props) {
     );
   }
 
-  const currency = data.currency as CurrencyCode;
+  const currency = currencyOr(data.currency, homeCurrency);
   const language = i18n.language;
   const pace = monthPace(data);
   const { status } = row;
@@ -244,19 +252,25 @@ export function CapDetailScreen({ capId }: Props) {
         <View
           style={{ marginTop: 8, flexDirection: 'row', alignItems: 'baseline', gap: 3 }}
         >
-          <Text
-            color={theme.colors.textSecondary}
-            style={{ fontSize: 19, fontWeight: '300' }}
+          <SymbolOrder
+            currency={currency}
+            symbol={
+              <Text
+                color={theme.colors.textSecondary}
+                style={{ fontSize: 19, fontWeight: '300' }}
+              >
+                {currencySymbol(currency)}
+              </Text>
+            }
           >
-            {currencySymbol(currency)}
-          </Text>
-          <Text
-            tabular
-            color={over ? theme.colors.accentCoral : undefined}
-            style={{ fontSize: 45, fontWeight: '500', letterSpacing: -2.2 }}
-          >
-            {amountDigits(row.remaining, currency)}
-          </Text>
+            <Text
+              tabular
+              color={over ? theme.colors.accentCoral : undefined}
+              style={{ fontSize: 45, fontWeight: '500', letterSpacing: -2.2 }}
+            >
+              {amountDigits(row.remaining, currency)}
+            </Text>
+          </SymbolOrder>
           <Text
             tabular
             color={theme.colors.textSecondary}

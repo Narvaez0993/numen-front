@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CurrencyCode } from '@/shared/domain';
+import { type CurrencyCode, sizedAmount } from '@/shared/domain';
 import { AmountSheet, SheetHeaderButton, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { formatMoney } from '@/shared/presentation/utils/formatMoney';
@@ -41,8 +41,9 @@ export function YoPongoMasSheet({
 
   const mine = Number(digits || '0');
   const valid = mine > 0 && mine <= total;
+  const step = sizedAmount(100, currency);
   const perOther =
-    personsCount > 0 ? Math.floor((total - mine) / personsCount / 100) * 100 : 0;
+    personsCount > 0 ? Math.floor((total - mine) / personsCount / step) * step : 0;
 
   return (
     <AmountSheet

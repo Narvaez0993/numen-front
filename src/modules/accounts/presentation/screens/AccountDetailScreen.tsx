@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Aurora, Icon, RetryState, Text } from '@/shared/presentation/components';
+import {
+  Aurora,
+  Icon,
+  RetryState,
+  SymbolOrder,
+  Text,
+} from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import {
@@ -152,15 +158,24 @@ export function AccountDetailScreen({ accountId }: Props) {
               marginTop: 18,
             }}
           >
-            <Text
-              color={theme.colors.textTertiary}
-              style={{ fontSize: 19, fontWeight: '300' }}
+            <SymbolOrder
+              currency={currency}
+              symbol={
+                <Text
+                  color={theme.colors.textTertiary}
+                  style={{ fontSize: 19, fontWeight: '300' }}
+                >
+                  {currencySymbol(currency)}
+                </Text>
+              }
             >
-              {currencySymbol(currency)}
-            </Text>
-            <Text tabular style={{ fontSize: 41, fontWeight: '500', letterSpacing: -2 }}>
-              {amountDigits(balance, currency)}
-            </Text>
+              <Text
+                tabular
+                style={{ fontSize: 41, fontWeight: '500', letterSpacing: -2 }}
+              >
+                {amountDigits(balance, currency)}
+              </Text>
+            </SymbolOrder>
           </View>
           <Text
             color={theme.colors.textSecondary}

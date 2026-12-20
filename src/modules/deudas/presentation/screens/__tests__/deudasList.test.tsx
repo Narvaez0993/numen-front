@@ -14,6 +14,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+// Starts i18n: the screen's copy is read through it.
+import '@/shared/infrastructure/i18n';
 import { ThemeProvider } from '@/shared/presentation/theme/ThemeProvider';
 
 import { DeudasScreen } from '../DeudasScreen';
@@ -126,16 +128,16 @@ describe('the debts list', () => {
   it('leads with the total of the side you are on, and swaps it with the tab', () => {
     mount();
 
-    // The test locale is English, so thousands group with a comma.
-    expect(screen.queryByText('190,000')).not.toBeNull();
+    // Pesos group their thousands with a dot, whatever the language.
+    expect(screen.queryByText('190.000')).not.toBeNull();
     expect(screen.queryByText('3 people owe you')).not.toBeNull();
 
     fireEvent.press(screen.getByText('I owe'));
 
-    expect(screen.queryByText('60,000')).not.toBeNull();
+    expect(screen.queryByText('60.000')).not.toBeNull();
     expect(screen.queryByText('you owe 1 person')).not.toBeNull();
     // The other side's total is gone, not merely pushed down.
-    expect(screen.queryByText('190,000')).toBeNull();
+    expect(screen.queryByText('190.000')).toBeNull();
   });
 
   it('keeps a split as one row that opens into its people', () => {

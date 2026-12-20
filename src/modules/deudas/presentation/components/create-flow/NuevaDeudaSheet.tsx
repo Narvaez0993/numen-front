@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
-import type { CurrencyCode } from '@/shared/domain';
+import { type CurrencyCode, sizedAmount } from '@/shared/domain';
 import {
   AmountKeypad,
   ChooseSheet,
@@ -43,7 +43,7 @@ type StepId = 'who' | 'amount' | 'split' | 'detail';
  *  short enough that the loan is still a recent thing to both of you. */
 const REMIND_IN_DAYS = 15;
 
-/** Below this it is a mis-tap, not a loan. */
+/** Below this it is a mis-tap, not a loan. In pesos; sized per currency where used. */
 const MIN_AMOUNT = 1000;
 
 /** "No cash moved" is a real answer, not a skipped field: a split's bill already
@@ -135,6 +135,8 @@ export function NuevaDeudaSheet({
   const step = steps[Math.min(index, steps.length - 1)] ?? 'who';
   const last = index >= steps.length - 1;
 
+  // Shares are rounded to the hundred of pesos, or its size in another currency.
+  const shareStep = sizedAmount(100, currency);
   const splitsSum = persons.reduce((sum, pick) => sum + (splits[pickKey(pick)] ?? 0), 0);
   const yoShare = amount - splitsSum;
   const splitValid =
@@ -144,7 +146,7 @@ export function NuevaDeudaSheet({
     step === 'who'
       ? persons.length >= 1
       : step === 'amount'
-        ? amount >= MIN_AMOUNT
+        ? amount >= sizedAmount(MIN_AMOUNT, currency)
         : step === 'split'
           ? splitValid
           : true;
@@ -152,8 +154,9 @@ export function NuevaDeudaSheet({
   const equalSplit = () => {
     if (!isShared || amount <= 0) return;
     // The user is one of the payers, so the bill divides by people + 1. Rounded
-    // down to the hundred: nobody is owed 3.333,33.
-    const each = Math.floor(amount / (persons.length + 1) / 100) * 100;
+    // down to the hundred (or its size in another currency): nobody is owed
+    // 3.333,33.
+    const each = Math.floor(amount / (persons.length + 1) / shareStep) * shareStep;
     const next: Record<string, number> = {};
     persons.forEach((pick) => {
       next[pickKey(pick)] = each;
@@ -295,7 +298,9 @@ export function NuevaDeudaSheet({
               setYoPongoOpen(false);
               const left = Math.max(0, amount - mine);
               const each =
-                persons.length > 0 ? Math.floor(left / persons.length / 100) * 100 : 0;
+                persons.length > 0
+                  ? Math.floor(left / persons.length / shareStep) * shareStep
+                  : 0;
               const next: Record<string, number> = {};
               persons.forEach((pick) => {
                 next[pickKey(pick)] = each;
@@ -341,7 +346,10 @@ export function NuevaDeudaSheet({
           </View>
           <View style={{ flex: 1 }} />
           <View style={{ paddingHorizontal: 20 }}>
-            <AmountKeypad onKey={(key) => setDigits(pressAmountKey(digits, key))} />
+            <AmountKeypad
+              currency={currency}
+              onKey={(key) => setDigits(pressAmountKey(digits, key))}
+            />
           </View>
         </View>
       ) : step === 'split' ? (

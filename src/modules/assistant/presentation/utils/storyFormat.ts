@@ -6,8 +6,9 @@
 import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import {
-  MONEY_SYMBOL_CLASS,
-  currencySymbol,
+  MONEY_PATTERN,
+  decimalMark,
+  withSymbol,
 } from '@/shared/presentation/utils/formatMoney';
 
 /** The non-breaking space: «12 %» must never wrap between the number and its sign. */
@@ -41,8 +42,9 @@ export function formatPct(
 
 /**
  * A big amount said the short way, for the cover's month labels:
- * `2_846_300` → «$2,8 M» / «$2.8M», `386_400` → «$386 mil» / «$386k».
- * Under a thousand it is just the amount.
+ * `2_846_300` → «$2,8 M» / «$2,8M», `386_400` → «$386 mil» / «$386k».
+ * Under a thousand it is just the amount. The word is the language's; the
+ * decimal mark and the place of the symbol are the currency's.
  */
 export function formatMoneyShort(
   minor: number,
@@ -53,19 +55,18 @@ export function formatMoneyShort(
   const sign = major < 0 ? '-' : '';
   const value = Math.abs(major);
   const es = baseLanguage(language) === 'es';
-  const decimal = es ? ',' : '.';
-  const symbol = currencySymbol(currency);
+  const said = (figure: string) => `${sign}${withSymbol(figure, currency)}`;
   if (value >= 1_000_000) {
-    const millions = (Math.round(value / 100_000) / 10).toFixed(1).replace('.', decimal);
-    return es ? `${sign}${symbol}${millions}${NBSP}M` : `${sign}${symbol}${millions}M`;
+    const millions = (Math.round(value / 100_000) / 10)
+      .toFixed(1)
+      .replace('.', decimalMark(currency));
+    return said(es ? `${millions}${NBSP}M` : `${millions}M`);
   }
   if (value >= 1_000) {
     const thousands = Math.round(value / 1_000);
-    return es
-      ? `${sign}${symbol}${thousands}${NBSP}mil`
-      : `${sign}${symbol}${thousands}k`;
+    return said(es ? `${thousands}${NBSP}mil` : `${thousands}k`);
   }
-  return `${sign}${symbol}${Math.round(value)}`;
+  return said(String(Math.round(value)));
 }
 
 /** Spaces before a percent sign become non-breaking — the server writes «12 %». */
@@ -101,8 +102,8 @@ export function leadAfterHeadline(text: string, headlineHas: string[]): string |
     : tidyText(text.trim());
 }
 
-/** Where an amount starts, with any symbol the formatter prints. */
-const AMOUNT_START = new RegExp(`${MONEY_SYMBOL_CLASS}\\d`);
+/** An amount, with any symbol the formatter prints, on either side of it. */
+const AMOUNT = new RegExp(MONEY_PATTERN);
 
 /**
  * A sentence without its lead-in when the lead-in is the figure the story already
@@ -116,7 +117,7 @@ export function withoutLeadIn(text: string): string {
   if (colon < 0) return clean;
   const head = clean.slice(0, colon);
   const endsSentence = /[.!?…]/.test(head.replace(/\d[.,]\d/g, ''));
-  if (endsSentence || !AMOUNT_START.test(head)) return clean;
+  if (endsSentence || !AMOUNT.test(head)) return clean;
   const rest = clean.slice(colon + 2);
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
@@ -125,7 +126,7 @@ export type Highlight = { text: string; kind: 'plain' | 'money' | 'pct' };
 
 /** An amount with any symbol the formatter prints, or a percent. */
 const HIGHLIGHT = new RegExp(
-  `([\\u2212-]?${MONEY_SYMBOL_CLASS}\\d[\\d.,]*\\d|[\\u2212-]?${MONEY_SYMBOL_CLASS}\\d|[\\u2212+-]?\\d+(?:[.,]\\d+)?[\\s\\u00A0]?%)`,
+  `([\\u2212-]?${MONEY_PATTERN}|[\\u2212+-]?\\d+(?:[.,]\\d+)?[\\s\\u00A0]?%)`,
   'g',
 );
 

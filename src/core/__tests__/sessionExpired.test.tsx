@@ -86,6 +86,8 @@ describe('HU-02 · Petición sin token vigente', () => {
         emailVerified: true,
         currency: 'COP',
         objective: 'gastos',
+        // Already the phone's zone, so the gate has nothing to tell the server.
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     });
     useOnboardingStore.setState({ hydrated: true, introSeen: true, profileDone: true });
