@@ -6,6 +6,7 @@ import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
 import { useAuthStore } from '@/modules/auth/presentation';
 import { buildCaptureMemory } from '@/modules/expenses/presentation/utils/captureMemory';
 import { useMovements } from '@/modules/movements/presentation/hooks/useMovements';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { addDays, toIsoDate } from '@/shared/presentation/utils/dates';
 
 import { collect, splitSuggestions, suggest, type Suggestion } from '../../domain';
@@ -24,7 +25,7 @@ export function syncDetected(): void {
   const raw = noticesSource.pending();
   if (raw.length === 0) return;
   const mine = waiting.filter((payment) => payment.userId === userId);
-  const added = collect(raw, mine, new Set(seen));
+  const added = collect(raw, mine, new Set(seen), useCurrencyStore.getState().currency);
   const keys = raw.map((notice) => notice.key);
   add(
     added.map((payment) => ({ ...payment, userId })),

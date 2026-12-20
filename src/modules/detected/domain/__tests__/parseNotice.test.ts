@@ -44,6 +44,82 @@ describe('parseAmount', () => {
   );
 });
 
+describe('parseAmount · the home currency decides the unit', () => {
+  // Pesos have no cents: with or without the currency named, nothing changes.
+  it.each([
+    ['38.500', 38500],
+    ['1.250.000,00', 1250000],
+    ['38.900,00', 38900],
+    ['38,900.00', 38900],
+    ['12500,00', 12500],
+    ['38900', 38900],
+    ['5.000.', 5000],
+  ])('still reads %s as %d pesos', (raw, pesos) => {
+    expect(parseAmount(raw)).toBe(pesos);
+    expect(parseAmount(raw, 'COP')).toBe(pesos);
+  });
+
+  it.each(['38.90.0', '1.2500.000', '0', '', '3,8900.0', '12.3456', '0,50'])(
+    'still refuses %s in pesos',
+    (raw) => {
+      expect(parseAmount(raw, 'COP')).toBeNull();
+    },
+  );
+
+  it.each([
+    ['38.50', 3850],
+    ['38,50', 3850],
+    ['1,234.50', 123450],
+    ['1.234,50', 123450],
+    ['38', 3800],
+    ['38.5', 3850],
+    ['0.99', 99],
+    ['1,234', 123400],
+    ['1.250.000', 125000000],
+    ['12500,00', 1250000],
+    ['38.50.', 3850],
+  ])('reads %s as %d cents', (raw, cents) => {
+    expect(parseAmount(raw, 'USD')).toBe(cents);
+    expect(parseAmount(raw, 'EUR')).toBe(cents);
+    expect(parseAmount(raw, 'MXN')).toBe(cents);
+  });
+
+  it.each(['38.90.0', '1.2500.000', '0', '0.00', '', '3,8900.0', '12.3456'])(
+    'refuses %s in a currency with cents too',
+    (raw) => {
+      expect(parseAmount(raw, 'USD')).toBeNull();
+    },
+  );
+});
+
+describe('parseNotice · the home currency', () => {
+  const nequi = (text: string) => push('com.nequi.MobileApp', 'Nequi', text);
+
+  it('reads pesos the same with no currency and with COP', () => {
+    const notice = nequi('Pagaste $38.500 en JUAN VALDEZ');
+    expect(parseNotice(notice)).toMatchObject({ amount: 38500 });
+    expect(parseNotice(notice, 'COP')).toEqual(parseNotice(notice));
+    const cents = sms(
+      'Bancolombia: Compraste $1.250.000,00 en ALKOSTO con tu T.Deb *1234, el 15/12/2026 a las 13:12.',
+    );
+    expect(parseNotice(cents)).toMatchObject({ amount: 1250000 });
+    expect(parseNotice(cents, 'COP')).toEqual(parseNotice(cents));
+  });
+
+  it('keeps the cents when the home currency has them', () => {
+    expect(parseNotice(nequi('Pagaste $38.50 en JUAN VALDEZ'), 'USD')).toMatchObject({
+      amount: 3850,
+      counterpart: 'Juan Valdez',
+    });
+    expect(parseNotice(nequi('Pagaste $1,234.50 en JUAN VALDEZ'), 'MXN')).toMatchObject({
+      amount: 123450,
+    });
+    expect(parseNotice(nequi('Pagaste $38 en JUAN VALDEZ'), 'USD')).toMatchObject({
+      amount: 3800,
+    });
+  });
+});
+
 describe('parseNotice · purchases', () => {
   it('reads a Bancolombia card purchase', () => {
     expect(

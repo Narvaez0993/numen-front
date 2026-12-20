@@ -47,7 +47,7 @@ export type ParsedNotice = {
    */
   confidence: 'known' | 'generic';
   kind: NoticeKind;
-  /** Whole pesos, always positive. */
+  /** Minor units of the person's home currency (whole pesos in COP), always positive. */
   amount: number;
   /** The shop, biller or person on the other side, when the notice names one. */
   counterpart: string | null;

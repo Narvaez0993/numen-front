@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 
-import type { AccentColor, CurrencyCode } from '@/shared/domain';
+import type { AccentColor } from '@/shared/domain';
+import { safeCurrency } from '@/shared/infrastructure/currency/homeCurrency';
 
 import type { AccountsRepository } from '../../application';
 import type {
@@ -72,7 +73,7 @@ export class HttpAccountsRepository implements AccountsRepository {
     try {
       const { data } = await this.http.get<OverviewResponse>('/accounts/overview');
       return {
-        currency: data.currency as CurrencyCode,
+        currency: safeCurrency(data.currency),
         accounts: data.accounts.map(toAccount),
         creditCards: data.credit_cards.map(toCreditCard),
         debitTotal: data.debit_total,
@@ -209,7 +210,7 @@ function toAccount(dto: AccountResponse): Account {
     sub: dto.sub,
     icon: dto.icon,
     color: dto.color as AccentColor,
-    currency: dto.currency as CurrencyCode,
+    currency: safeCurrency(dto.currency),
     balance: dto.balance,
     pockets: (dto.pockets ?? []).map((pocket) => toPocket(pocket, dto.id)),
     free:
@@ -235,7 +236,7 @@ function toCreditCard(dto: CreditCardResponse): CreditCard {
     name: dto.name,
     icon: dto.icon,
     color: dto.color as AccentColor,
-    currency: dto.currency as CurrencyCode,
+    currency: safeCurrency(dto.currency),
     debt: dto.debt,
     limit: dto.limit,
     cutoffDay: dto.cutoff_day,

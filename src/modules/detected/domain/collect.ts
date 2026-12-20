@@ -1,3 +1,5 @@
+import type { CurrencyCode } from '@/shared/domain';
+
 import { parseNotice } from './parseNotice';
 import type { DetectedPayment, RawNotice } from './types/BankNotice';
 
@@ -33,18 +35,20 @@ export function sameEvent(a: DetectedPayment, b: DetectedPayment): boolean {
  *
  * Money coming in is recognised and left out: it is not spending, and nothing
  * offers it yet. `seen` are the keys already handled — a notification the system
- * re-posts must not come back as a second payment.
+ * re-posts must not come back as a second payment. `currency` is the person's
+ * home currency: every amount is read into its minor unit.
  */
 export function collect(
   notices: readonly RawNotice[],
   waiting: readonly DetectedPayment[],
   seen: ReadonlySet<string>,
+  currency: CurrencyCode,
 ): DetectedPayment[] {
   const added: DetectedPayment[] = [];
   const ordered = [...notices].sort((a, b) => a.postedAt - b.postedAt);
   for (const notice of ordered) {
     if (seen.has(notice.key)) continue;
-    const parsed = parseNotice(notice);
+    const parsed = parseNotice(notice, currency);
     if (!parsed || parsed.kind === 'income') continue;
     const payment: DetectedPayment = {
       ...parsed,

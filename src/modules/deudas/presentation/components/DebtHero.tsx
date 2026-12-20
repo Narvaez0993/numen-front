@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { CurrencyCode } from '@/shared/domain';
 import { Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
-import { amountDigits } from '@/shared/presentation/utils/formatMoney';
+import { amountDigits, currencySymbol } from '@/shared/presentation/utils/formatMoney';
 
 import type { DebtDirection } from '../../domain';
 
@@ -46,7 +46,7 @@ export function DebtHero({ direction, total, count, currency }: Props) {
           color={theme.colors.textTertiary}
           style={{ fontSize: 19, fontWeight: '300' }}
         >
-          $
+          {currencySymbol(currency)}
         </Text>
         <Text
           tabular

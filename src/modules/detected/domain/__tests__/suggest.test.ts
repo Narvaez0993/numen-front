@@ -264,12 +264,19 @@ describe('collect', () => {
       ],
       [],
       new Set(),
+      'COP',
     );
     expect(added.map((p) => p.id)).toEqual(['a']);
   });
 
+  it('reads the amount in the minor unit of the home currency', () => {
+    const lunch = raw('a', 'Compraste $38.50 en RAPPI', at, 'com.todo1.mobile');
+    expect(collect([lunch], [], new Set(), 'USD')[0]?.amount).toBe(3850);
+    expect(collect([raw('b', buy)], [], new Set(), 'COP')[0]?.amount).toBe(38900);
+  });
+
   it('does not bring back a notice already handled', () => {
-    expect(collect([raw('a', buy)], [], new Set(['a']))).toEqual([]);
+    expect(collect([raw('a', buy)], [], new Set(['a']), 'COP')).toEqual([]);
   });
 
   it('counts the text message and the app notice of one purchase once', () => {
@@ -280,6 +287,7 @@ describe('collect', () => {
       ],
       [],
       new Set(),
+      'COP',
     );
     expect(added).toHaveLength(1);
   });

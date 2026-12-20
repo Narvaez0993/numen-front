@@ -17,7 +17,11 @@ import {
   shortDate,
   toIsoDate,
 } from '@/shared/presentation/utils/dates';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import { CapBar } from '../components/CapBar';
 import { EditCapSheet } from '../components/EditCapSheet';
@@ -244,7 +248,7 @@ export function CapDetailScreen({ capId }: Props) {
             color={theme.colors.textSecondary}
             style={{ fontSize: 19, fontWeight: '300' }}
           >
-            $
+            {currencySymbol(currency)}
           </Text>
           <Text
             tabular

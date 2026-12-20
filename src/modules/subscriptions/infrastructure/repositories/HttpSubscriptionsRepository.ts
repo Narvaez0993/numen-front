@@ -2,7 +2,8 @@ import { AxiosInstance } from 'axios';
 
 import type { SourceType } from '@/modules/movements/domain';
 import { toRemindWhen } from '@/modules/notifications/domain';
-import type { AccentColor, CurrencyCode } from '@/shared/domain';
+import type { AccentColor } from '@/shared/domain';
+import { safeCurrency } from '@/shared/infrastructure/currency/homeCurrency';
 
 import type { SubscriptionsRepository } from '../../application';
 import type {
@@ -61,7 +62,7 @@ export class HttpSubscriptionsRepository implements SubscriptionsRepository {
         params: { today },
       });
       return {
-        currency: data.currency as CurrencyCode,
+        currency: safeCurrency(data.currency),
         subscriptions: data.subscriptions.map(toSubscription),
         monthly: data.monthly,
         yearly: data.yearly,
@@ -165,7 +166,7 @@ function toSubscription(dto: SubscriptionResponse): Subscription {
     id: dto.id,
     name: dto.name,
     amount: dto.amount,
-    currency: dto.currency as CurrencyCode,
+    currency: safeCurrency(dto.currency),
     frequency: dto.frequency as Frequency,
     firstChargeOn: dto.first_charge_on,
     nextChargeOn: dto.next_charge_on,
@@ -184,7 +185,7 @@ function toCharge(dto: ChargeResponse): SubscriptionCharge {
     subscriptionId: dto.subscription_id,
     dueOn: dto.due_on,
     amount: dto.amount,
-    currency: dto.currency as CurrencyCode,
+    currency: safeCurrency(dto.currency),
     status: dto.status as ChargeStatus,
     movementId: dto.movement_id,
   };

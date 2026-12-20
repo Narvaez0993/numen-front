@@ -5,7 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { Icon, InkButton, Text, type IconName } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
-import { amountDigits } from '@/shared/presentation/utils/formatMoney';
+import { amountDigits, currencySymbol } from '@/shared/presentation/utils/formatMoney';
 
 type Props = {
   icon: string;
@@ -152,7 +152,7 @@ export function PaymentCard({
                 color={theme.colors.textTertiary}
                 style={{ fontSize: 22, marginTop: 6 }}
               >
-                $
+                {currencySymbol()}
               </Text>
               <Text
                 style={{

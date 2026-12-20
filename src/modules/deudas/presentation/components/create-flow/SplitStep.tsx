@@ -1,11 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import type { CurrencyCode } from '@/shared/domain';
+import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
 import { Icon, Text } from '@/shared/presentation/components';
 import { accentColorKey, useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
-import { formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  currencySymbol,
+  formatAmountDigits,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import { initialOf } from '../../../domain';
 
@@ -23,8 +27,17 @@ type Props = {
   onYoPongoMas: () => void;
 };
 
-const groupThousands = (value: number) =>
-  value > 0 ? value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+/**
+ * A share as it reads inside its input. `value` is in the minor unit, typed left
+ * to right like every other amount: in a currency with cents `1050` is «10.50».
+ * One without them keeps the grouping this input has always shown.
+ */
+const groupThousands = (value: number, currency: CurrencyCode) => {
+  if (value <= 0) return '';
+  return MINOR_UNIT_EXPONENT[currency] === 0
+    ? value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    : formatAmountDigits(String(value), currency);
+};
 
 /**
  * How a shared bill divides.
@@ -128,12 +141,12 @@ export function SplitStep({
                 }}
               >
                 <Text color={theme.colors.textTertiary} style={{ fontSize: 11 }}>
-                  $
+                  {currencySymbol(currency)}
                 </Text>
                 <TextInput
                   keyboardType="numeric"
                   inputMode="numeric"
-                  value={groupThousands(splits[key] ?? 0)}
+                  value={groupThousands(splits[key] ?? 0, currency)}
                   onChangeText={(next) => {
                     const raw = next.replace(/\D/g, '').slice(0, 10);
                     onEditSplit(key, raw === '' ? 0 : parseInt(raw, 10));

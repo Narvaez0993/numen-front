@@ -1,7 +1,8 @@
 import { AxiosInstance } from 'axios';
 
 import { type MovementResponse, toMovement } from '@/modules/movements/infrastructure';
-import type { CurrencyCode, Objective } from '@/shared/domain';
+import type { Objective } from '@/shared/domain';
+import { safeCurrency } from '@/shared/infrastructure/currency/homeCurrency';
 
 import type { HomeRepository } from '../../application/ports/HomeRepository';
 import type {
@@ -81,7 +82,7 @@ export class HttpHomeRepository implements HomeRepository {
         params: { today },
       });
       return {
-        currency: data.currency as CurrencyCode,
+        currency: safeCurrency(data.currency),
         period: data.period,
         daysLeft: data.days_left,
         daysElapsed: data.days_elapsed,

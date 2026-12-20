@@ -5,6 +5,10 @@
  */
 import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
 import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
+import {
+  MONEY_SYMBOL_CLASS,
+  currencySymbol,
+} from '@/shared/presentation/utils/formatMoney';
 
 /** The non-breaking space: «12 %» must never wrap between the number and its sign. */
 export const NBSP = '\u00A0';
@@ -50,15 +54,18 @@ export function formatMoneyShort(
   const value = Math.abs(major);
   const es = baseLanguage(language) === 'es';
   const decimal = es ? ',' : '.';
+  const symbol = currencySymbol(currency);
   if (value >= 1_000_000) {
     const millions = (Math.round(value / 100_000) / 10).toFixed(1).replace('.', decimal);
-    return es ? `${sign}$${millions}${NBSP}M` : `${sign}$${millions}M`;
+    return es ? `${sign}${symbol}${millions}${NBSP}M` : `${sign}${symbol}${millions}M`;
   }
   if (value >= 1_000) {
     const thousands = Math.round(value / 1_000);
-    return es ? `${sign}$${thousands}${NBSP}mil` : `${sign}$${thousands}k`;
+    return es
+      ? `${sign}${symbol}${thousands}${NBSP}mil`
+      : `${sign}${symbol}${thousands}k`;
   }
-  return `${sign}$${Math.round(value)}`;
+  return `${sign}${symbol}${Math.round(value)}`;
 }
 
 /** Spaces before a percent sign become non-breaking — the server writes «12 %». */
@@ -94,6 +101,9 @@ export function leadAfterHeadline(text: string, headlineHas: string[]): string |
     : tidyText(text.trim());
 }
 
+/** Where an amount starts, with any symbol the formatter prints. */
+const AMOUNT_START = new RegExp(`${MONEY_SYMBOL_CLASS}\\d`);
+
 /**
  * A sentence without its lead-in when the lead-in is the figure the story already
  * shows big: «Te quedaron $797.750: guardaste el 23 %…» under a counting
@@ -106,15 +116,18 @@ export function withoutLeadIn(text: string): string {
   if (colon < 0) return clean;
   const head = clean.slice(0, colon);
   const endsSentence = /[.!?…]/.test(head.replace(/\d[.,]\d/g, ''));
-  if (endsSentence || !/\$\d/.test(head)) return clean;
+  if (endsSentence || !AMOUNT_START.test(head)) return clean;
   const rest = clean.slice(colon + 2);
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 export type Highlight = { text: string; kind: 'plain' | 'money' | 'pct' };
 
-const HIGHLIGHT =
-  /([\u2212-]?\$\d[\d.,]*\d|[\u2212-]?\$\d|[\u2212+-]?\d+(?:[.,]\d+)?[\s\u00A0]?%)/g;
+/** An amount with any symbol the formatter prints, or a percent. */
+const HIGHLIGHT = new RegExp(
+  `([\\u2212-]?${MONEY_SYMBOL_CLASS}\\d[\\d.,]*\\d|[\\u2212-]?${MONEY_SYMBOL_CLASS}\\d|[\\u2212+-]?\\d+(?:[.,]\\d+)?[\\s\\u00A0]?%)`,
+  'g',
+);
 
 /**
  * The sentence in runs: the amounts and the percents are what the eye should

@@ -8,6 +8,7 @@ import {
   SUPPORTED_CURRENCIES,
   isSupportedCurrency,
 } from '@/shared/domain';
+import { setHomeCurrency } from '@/shared/infrastructure/currency/homeCurrency';
 
 // Re-exported so screens can keep importing the currency vocabulary from here.
 export { SUPPORTED_CURRENCIES, isSupportedCurrency };
@@ -48,3 +49,7 @@ export const useCurrencyStore = create<State & Actions>()(
     },
   ),
 );
+
+// The API layer cannot read this store; it is told the home currency instead.
+setHomeCurrency(useCurrencyStore.getState().currency);
+useCurrencyStore.subscribe((state) => setHomeCurrency(state.currency));

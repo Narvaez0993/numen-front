@@ -1,7 +1,9 @@
 import type { TFunction } from 'i18next';
 
 import i18n from 'i18next';
-import { formatMoney } from '@/shared/presentation/utils/formatMoney';
+import { MINOR_UNIT_EXPONENT } from '@/shared/domain';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
+import { currencySymbol, formatMoney } from '@/shared/presentation/utils/formatMoney';
 
 /** «diciembre de 2040» */
 export function monthYear(day: string): string {
@@ -34,11 +36,18 @@ export function span(months: number, t: TFunction): string {
 
 export const money = (value: number) => formatMoney(Math.round(value));
 
-/** «$15,9 M»: for figures that only need to be weighed, not read to the peso. */
+/**
+ * «$15,9 M»: for figures that only need to be weighed, not read to the peso.
+ * `value` is in the minor unit of the home currency, so the million is counted
+ * in whole units: 25.000.000 cents are $250,000.00, not «$25,0 M».
+ */
 export function millions(value: number): string {
-  if (Math.abs(value) < 1_000_000) return money(value);
-  const text = (value / 1_000_000).toFixed(1);
-  return `$${i18n.language?.startsWith('en') ? text : text.replace('.', ',')} M`;
+  const currency = useCurrencyStore.getState().currency;
+  const major = value / 10 ** MINOR_UNIT_EXPONENT[currency];
+  if (Math.abs(major) < 1_000_000) return money(value);
+  const text = (major / 1_000_000).toFixed(1);
+  const figure = i18n.language?.startsWith('en') ? text : text.replace('.', ',');
+  return `${currencySymbol(currency)}${figure} M`;
 }
 
 export const digitsOf = (text: string) => text.replace(/\D/g, '');

@@ -1,3 +1,5 @@
+import { type CurrencyCode, MINOR_UNIT_EXPONENT } from '@/shared/domain';
+
 import type { BankId, NoticeKind, ParsedNotice, RawNotice } from './types/BankNotice';
 
 /**
@@ -94,16 +96,25 @@ function plain(text: string): string {
 }
 
 /**
- * «38.900,00», «38,900.00», «38.900», «1.250.000» and «38900» are all pesos.
+ * Reads the digits of an amount into the minor unit of `currency`, the person's
+ * home currency (a notice is taken to speak in it).
+ *
+ * In pesos «38.900,00», «38,900.00», «38.900», «1.250.000» and «38900» are all
+ * the same whole number: there is no minor unit, so the cents are dropped. In a
+ * currency with cents they are kept: «38.50» is 3850, «1,234.50» and «1.234,50»
+ * are 123450, «38» is 3800. A lone mark followed by exactly three digits groups
+ * thousands in every currency («1.234» is one thousand…), never decimals.
  * Returns `null` when the digits could mean two different numbers.
  */
-export function parseAmount(raw: string): number | null {
+export function parseAmount(raw: string, currency: CurrencyCode = 'COP'): number | null {
+  const exponent = MINOR_UNIT_EXPONENT[currency];
   const digits = raw.replace(/[.,]+$/, '');
   if (!/^\d[\d.,]*$/.test(digits)) return null;
 
   const lastDot = digits.lastIndexOf('.');
   const lastComma = digits.lastIndexOf(',');
   let whole = digits;
+  let cents = '';
 
   if (lastDot !== -1 && lastComma !== -1) {
     // Both marks: the later one is the decimal mark, and it must close the number
@@ -112,6 +123,7 @@ export function parseAmount(raw: string): number | null {
     const decimals = digits.slice(decimalAt + 1);
     if (!/^\d{1,2}$/.test(decimals)) return null;
     whole = digits.slice(0, decimalAt);
+    cents = decimals;
   } else if (lastDot !== -1 || lastComma !== -1) {
     const mark = lastDot !== -1 ? '.' : ',';
     const parts = digits.split(mark);
@@ -122,6 +134,7 @@ export function parseAmount(raw: string): number | null {
     } else if (parts.length === 2 && /^\d{1,2}$/.test(tail)) {
       // «12500,00»: one mark and cents after it.
       whole = parts[0] ?? '';
+      cents = tail;
     } else {
       return null;
     }
@@ -133,7 +146,9 @@ export function parseAmount(raw: string): number | null {
     if (head.length === 0 || head.length > 3) return null;
     if (!rest.every((part) => part.length === 3)) return null;
   }
-  const value = Number(grouped.join(''));
+  // «38.5» is fifty cents; a currency without a minor unit has nowhere to put them.
+  const minor = cents.padEnd(exponent, '0').slice(0, exponent);
+  const value = Number(grouped.join('') + minor);
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
@@ -298,7 +313,14 @@ function senderOf(notice: RawNotice): string | null | undefined {
   return named ?? notice.appName?.trim() ?? null;
 }
 
-export function parseNotice(notice: RawNotice): ParsedNotice | null {
+/**
+ * `currency` is the person's home currency: the amount comes back in its minor
+ * unit. A notice in some other currency is not told apart here.
+ */
+export function parseNotice(
+  notice: RawNotice,
+  currency: CurrencyCode = 'COP',
+): ParsedNotice | null {
   const bank = bankOf(notice);
   // Any bank may be read, by its wording alone; only people's chats and
   // personal messages are turned away before reading.
@@ -317,7 +339,7 @@ export function parseNotice(notice: RawNotice): ParsedNotice | null {
   const amounts = [...flat.matchAll(AMOUNT)];
   if (amounts.length !== 1) return null;
   const found = amounts[0];
-  const amount = found ? parseAmount(found[1] ?? found[2] ?? '') : null;
+  const amount = found ? parseAmount(found[1] ?? found[2] ?? '', currency) : null;
   if (amount === null || found === undefined) return null;
 
   const amountAt = found.index ?? 0;

@@ -19,7 +19,11 @@ import {
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { fromIsoDate, toIsoDate } from '@/shared/presentation/utils/dates';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import {
   ChargeAlreadySettledError,
@@ -232,7 +236,7 @@ export function SubscriptionsScreen() {
               color={theme.colors.textTertiary}
               style={{ fontSize: 19, fontWeight: '300' }}
             >
-              $
+              {currencySymbol(data.currency)}
             </Text>
             <Text
               tabular

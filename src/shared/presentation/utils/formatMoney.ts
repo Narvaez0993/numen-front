@@ -10,6 +10,15 @@ const SYMBOLS: Record<CurrencyCode, string> = {
   MXN: '$',
 };
 
+/**
+ * Every symbol `formatMoney` can print, as a regex character class («[$€]»).
+ * Whatever looks for amounts inside a sentence builds on this, so a currency
+ * added above is found (and hidden in privacy mode) without a second list.
+ */
+export const MONEY_SYMBOL_CLASS = `[${[...new Set(Object.values(SYMBOLS))]
+  .map((symbol) => symbol.replace(/[\\\]^-]/g, '\\$&'))
+  .join('')}]`;
+
 type Separators = { group: string; decimal: string };
 
 const SEPARATORS: Record<string, Separators> = {

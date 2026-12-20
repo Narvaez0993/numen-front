@@ -7,7 +7,11 @@ import { Icon, SHEET_TOP, SheetShell, Text } from '@/shared/presentation/compone
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { dayLabel } from '@/shared/presentation/utils/dates';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import { debtProgress, initialOf } from '../../domain';
 import { useDebtsContext } from '../context/DebtsContext';
@@ -188,7 +192,7 @@ export function DeudaDetailSheet({
                 color={theme.colors.textTertiary}
                 style={{ fontSize: 19, fontWeight: '300' }}
               >
-                $
+                {currencySymbol(currency)}
               </Text>
               <Text
                 tabular

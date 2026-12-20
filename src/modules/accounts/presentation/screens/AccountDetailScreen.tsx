@@ -7,7 +7,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Aurora, Icon, RetryState, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import { CreatePocketSheet } from '../components/CreatePocketSheet';
 import { MovePocketSheet } from '../components/MovePocketSheet';
@@ -152,7 +156,7 @@ export function AccountDetailScreen({ accountId }: Props) {
               color={theme.colors.textTertiary}
               style={{ fontSize: 19, fontWeight: '300' }}
             >
-              $
+              {currencySymbol(currency)}
             </Text>
             <Text tabular style={{ fontSize: 41, fontWeight: '500', letterSpacing: -2 }}>
               {amountDigits(balance, currency)}

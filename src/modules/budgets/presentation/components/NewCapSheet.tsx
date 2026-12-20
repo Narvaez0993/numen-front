@@ -11,7 +11,7 @@ import {
 } from '@/modules/expenses/presentation/components/EntryParts';
 import { useMovements } from '@/modules/movements/presentation/hooks/useMovements';
 import { useMovementsSummary } from '@/modules/movements/presentation/hooks/useMovementsSummary';
-import type { CurrencyCode } from '@/shared/domain';
+import { type CurrencyCode, currencyOr } from '@/shared/domain';
 import {
   Icon,
   SheetHeaderButton,
@@ -19,6 +19,7 @@ import {
   Text,
 } from '@/shared/presentation/components';
 import { SHEET_TOP } from '@/shared/presentation/components/SheetShell';
+import { useCurrencyStore } from '@/shared/presentation/currency/useCurrencyStore';
 import { useKeyboardInset } from '@/shared/presentation/hooks/useKeyboardInset';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
@@ -124,7 +125,8 @@ export function NewCapSheet() {
   });
 
   const snapshot = budgets.data;
-  const currency = (snapshot?.currency ?? 'COP') as CurrencyCode;
+  const homeCurrency = useCurrencyStore((s) => s.currency);
+  const currency = currencyOr(snapshot?.currency, homeCurrency);
   const taken = useMemo(
     () =>
       new Set(snapshot ? capsOf(snapshot).map((cap) => `${cap.kind}:${cap.refId}`) : []),

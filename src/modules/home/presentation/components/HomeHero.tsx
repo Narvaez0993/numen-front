@@ -5,7 +5,11 @@ import { Pressable, View } from 'react-native';
 import type { Objective } from '@/shared/domain';
 import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import type { HeroGoal } from '../../domain/types/HomeOverview';
 
@@ -338,7 +342,7 @@ function Shape({
             color={theme.colors.textTertiary}
             style={{ fontSize: 19, fontWeight: '300' }}
           >
-            {amount < 0 ? '−$' : '$'}
+            {`${amount < 0 ? '−' : ''}${currencySymbol()}`}
           </Text>
           <Text
             tabular

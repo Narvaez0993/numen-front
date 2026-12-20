@@ -1,4 +1,4 @@
-import type { CurrencyCode } from '@/shared/domain';
+import { safeCurrency } from '@/shared/infrastructure/currency/homeCurrency';
 
 import type {
   CapturedVia,
@@ -40,7 +40,7 @@ export function toMovement(dto: MovementResponse): Movement {
     type: dto.type as MovementType,
     description: dto.description,
     amount: dto.amount,
-    currency: dto.currency as CurrencyCode,
+    currency: safeCurrency(dto.currency),
     source: { type: dto.source_type as SourceType, id: dto.source_id },
     destination: toSourceRef(dto.destination_type, dto.destination_id),
     categoryId: dto.category_id,

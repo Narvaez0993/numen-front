@@ -45,6 +45,39 @@ describe('formatMoneyShort', () => {
   });
 });
 
+describe('formatMoneyShort · symbol', () => {
+  it('uses the symbol of the currency, in the same place', () => {
+    expect(formatMoneyShort(2_846_300_00, 'es', 'EUR')).toBe(`€2,8${NBSP}M`);
+    expect(formatMoneyShort(386_400_00, 'en', 'EUR')).toBe('€386k');
+    expect(formatMoneyShort(900_00, 'es', 'EUR')).toBe('€900');
+    expect(formatMoneyShort(-386_400_00, 'es', 'MXN')).toBe(`-$386${NBSP}mil`);
+  });
+});
+
+describe('amounts in euros', () => {
+  it('are their own run, so privacy mode masks them like «$»', () => {
+    expect(highlightRuns('Son €412,60 cada mes: el 14 % de lo que gastaste.')).toEqual([
+      { text: 'Son ', kind: 'plain' },
+      { text: '€412,60', kind: 'money' },
+      { text: ' cada mes: el ', kind: 'plain' },
+      { text: `14${NBSP}%`, kind: 'pct' },
+      { text: ' de lo que gastaste.', kind: 'plain' },
+    ]);
+    expect(
+      highlightRuns(`Bajó ${MINUS}€5 y -€1.234,50.`).filter((r) => r.kind === 'money'),
+    ).toEqual([
+      { text: `${MINUS}€5`, kind: 'money' },
+      { text: '-€1.234,50', kind: 'money' },
+    ]);
+  });
+
+  it('are dropped as a lead-in like «$»', () => {
+    expect(withoutLeadIn('Te quedaron €797,75: guardaste el 23 % de lo que entró.')).toBe(
+      `Guardaste el 23${NBSP}% de lo que entró.`,
+    );
+  });
+});
+
 describe('splitHeadline', () => {
   it('makes the first sentence the title and the rest the lead', () => {
     expect(

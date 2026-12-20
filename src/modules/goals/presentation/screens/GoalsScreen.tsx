@@ -18,7 +18,11 @@ import {
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { monthName, toIsoDate } from '@/shared/presentation/utils/dates';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import { GoalLimitReachedError, GoalNotEmptyError, type Goal } from '../../domain';
 import { ContributionSheet } from '../components/ContributionSheet';
@@ -234,7 +238,7 @@ export function GoalsScreen() {
               color={theme.colors.textTertiary}
               style={{ fontSize: 19, fontWeight: '300' }}
             >
-              $
+              {currencySymbol(currency)}
             </Text>
             <Text
               tabular

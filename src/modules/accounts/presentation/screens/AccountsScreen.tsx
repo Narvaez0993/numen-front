@@ -25,7 +25,11 @@ import {
 } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { toIsoDate } from '@/shared/presentation/utils/dates';
-import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  amountDigits,
+  currencySymbol,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import {
   AccountLimitReachedError,
@@ -301,7 +305,7 @@ export function AccountsScreen() {
               color={theme.colors.textTertiary}
               style={{ fontSize: 19, fontWeight: '300' }}
             >
-              $
+              {currencySymbol(currency)}
             </Text>
             <Text
               tabular
