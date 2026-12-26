@@ -54,3 +54,19 @@ export class AgentUnavailableError extends DomainError {
     super('The assistant is unavailable right now, try again');
   }
 }
+
+/**
+ * Confirming an action draft was refused — by the assistant (something is still
+ * missing) or by the module that owns the thing (the plan's limit, an account
+ * that still has movements). The draft stays pending; `reason` is the server's
+ * code, which the card turns into a sentence when it knows one.
+ */
+export class ActionDraftRejectedError extends DomainError {
+  readonly code = 'assistant.action_draft_rejected';
+  constructor(
+    readonly reason: string,
+    message = 'This action could not be applied',
+  ) {
+    super(message);
+  }
+}

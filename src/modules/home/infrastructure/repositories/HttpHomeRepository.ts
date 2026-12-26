@@ -64,7 +64,7 @@ type HomeOverviewResponse = {
   upcoming: {
     subscription_id: string;
     charge_on: string;
-    amount: number;
+    amount: number | null;
     status: string;
     charge_id: string | null;
   }[];
@@ -151,7 +151,7 @@ function toUpcomingCharge(dto: HomeOverviewResponse['upcoming'][number]): Upcomi
   return {
     subscriptionId: dto.subscription_id,
     chargeOn: dto.charge_on,
-    amount: dto.amount,
+    amount: dto.amount ?? null,
     status: dto.status as UpcomingCharge['status'],
     chargeId: dto.charge_id,
   };

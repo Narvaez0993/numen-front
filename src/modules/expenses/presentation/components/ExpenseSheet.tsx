@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { useAccounts } from '@/modules/accounts/presentation/hooks/useAccounts';
+import { ActionDraftCard } from '@/modules/assistant/presentation/components/ActionDraftCard';
 import { DebtDraftCard } from '@/modules/assistant/presentation/components/DebtDraftCard';
 import { useConfirmDraft } from '@/modules/assistant/presentation/hooks/useAssistantMutations';
 import {
@@ -267,10 +268,12 @@ export function ExpenseSheet({ showFab = false }: Props) {
     if (own.length === 0) return null;
     const descriptions = own.map((item) => item.description).join(', ');
     if (result.phase === 'incomplete') {
-      const missing = own.filter((item) => item.record === null).length;
+      const waiting = own.filter((item) => item.record === null);
       return {
         phase: 'incomplete',
-        title: t('expenses.quick.result.missing', { count: missing }),
+        title: waiting.every((item) => item.kind === 'action')
+          ? t('expenses.quick.result.toConfirm')
+          : t('expenses.quick.result.missing', { count: waiting.length }),
         meta: descriptions,
       };
     }
@@ -356,29 +359,37 @@ export function ExpenseSheet({ showFab = false }: Props) {
 
   // ── The review ─────────────────────────────────────────────────────────
 
-  const pendingCount = items.filter((item) => item.record === null).length;
+  const pendingItems = items.filter((item) => item.record === null);
+  const pendingCount = pendingItems.length;
   const headline: ReviewHeadline | null = (() => {
     if (items.length === 0) return null;
     if (pendingCount > 0) {
       return {
         tone: 'incomplete',
-        label: t('expenses.quick.review.missing', { count: pendingCount }),
+        label: pendingItems.every((item) => item.kind === 'action')
+          ? t('expenses.quick.result.toConfirm')
+          : t('expenses.quick.review.missing', { count: pendingCount }),
       };
     }
-    const { expenses, incomes, total } = sameKind(items);
+    // A confirmed action is not a movement: it does not count as one.
+    const money = items.filter((item) => item.kind !== 'action');
+    if (money.length === 0) {
+      return { tone: 'saved', label: t('expenses.quick.review.actionsDone') };
+    }
+    const { expenses, incomes, total } = sameKind(money);
     return {
       tone: 'saved',
       label: expenses
         ? t('expenses.quick.review.savedExpenses', {
-            count: items.length,
+            count: money.length,
             total: formatMoney(total, currency),
           })
         : incomes
           ? t('expenses.quick.review.savedIncomes', {
-              count: items.length,
+              count: money.length,
               total: formatMoney(total, currency),
             })
-          : t('expenses.quick.review.savedMixed', { count: items.length }),
+          : t('expenses.quick.review.savedMixed', { count: money.length }),
     };
   })();
 
@@ -442,6 +453,24 @@ export function ExpenseSheet({ showFab = false }: Props) {
       fresh: item.fresh,
       onEdit: () => setCorrecting(item.id),
     };
+
+    if (item.kind === 'action' && item.actionDraft) {
+      // Its own card before and after the yes: once confirmed it stays to say
+      // what was done, since an action has no amount or chips to show for itself.
+      return {
+        ...base,
+        onEdit: () => undefined,
+        chips: [],
+        replacement: (
+          <ActionDraftCard
+            actionDraft={item.actionDraft}
+            today={today}
+            onConfirm={(overrides) => capture.answerAction(item.id, overrides)}
+            onDiscard={() => capture.undo([item.id])}
+          />
+        ),
+      };
+    }
 
     if (item.kind === 'debt') {
       if (item.record === null && item.debtDraft !== null) {

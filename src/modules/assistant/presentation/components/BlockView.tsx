@@ -5,6 +5,8 @@ import { Icon, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 
 import type {
+  ActionDraft,
+  ActionDraftOverrides,
   AssistantBlock,
   DebtDraft,
   DebtDraftOverrides,
@@ -12,6 +14,7 @@ import type {
   MovementDraft,
 } from '../../domain/types/Assistant';
 import { isAssistantRoute } from '../../domain/types/Assistant';
+import { ActionDraftCard } from './ActionDraftCard';
 import { DebtDraftCard } from './DebtDraftCard';
 import { DraftCard } from './DraftCard';
 import { FormattedText } from './FormattedText';
@@ -32,9 +35,17 @@ export type DebtDraftHandlers = {
   busyDraftId: string | null;
 };
 
+export type ActionDraftHandlers = {
+  today: string;
+  onConfirm: (draft: ActionDraft, overrides?: ActionDraftOverrides) => void;
+  onDiscard: (draft: ActionDraft) => void;
+  busyDraftId: string | null;
+};
+
 export type BlockHandlers = {
   draftHandlers?: DraftHandlers;
   debtDraftHandlers?: DebtDraftHandlers;
+  actionDraftHandlers?: ActionDraftHandlers;
 };
 
 type Props = BlockHandlers & {
@@ -42,7 +53,12 @@ type Props = BlockHandlers & {
 };
 
 /** One agent block → the component that already knew how to draw it. */
-export function BlockView({ block, draftHandlers, debtDraftHandlers }: Props) {
+export function BlockView({
+  block,
+  draftHandlers,
+  debtDraftHandlers,
+  actionDraftHandlers,
+}: Props) {
   const { theme } = useTheme();
 
   switch (block.type) {
@@ -121,6 +137,19 @@ export function BlockView({ block, draftHandlers, debtDraftHandlers }: Props) {
             debtDraftHandlers.onConfirm(block.debtDraft, overrides)
           }
           onDiscard={() => debtDraftHandlers.onDiscard(block.debtDraft)}
+        />
+      );
+    case 'action_draft':
+      if (!actionDraftHandlers) return null;
+      return (
+        <ActionDraftCard
+          actionDraft={block.actionDraft}
+          today={actionDraftHandlers.today}
+          busy={actionDraftHandlers.busyDraftId === block.actionDraft.id}
+          onConfirm={(overrides) =>
+            actionDraftHandlers.onConfirm(block.actionDraft, overrides)
+          }
+          onDiscard={() => actionDraftHandlers.onDiscard(block.actionDraft)}
         />
       );
     default:

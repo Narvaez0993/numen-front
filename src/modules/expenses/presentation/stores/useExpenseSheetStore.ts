@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type {
+  ActionDraft,
   CapturedRecord,
   DebtDraft,
   MovementDraft,
@@ -22,9 +23,12 @@ export type CaptureItem = {
   id: string;
   /** Which capture it came from: the result card undoes only its own. */
   captureId: number;
-  kind: 'movement' | 'debt';
+  kind: 'movement' | 'debt' | 'action';
   movementDraft: MovementDraft | null;
   debtDraft: DebtDraft | null;
+  /** Set on an `action`: something that is not money moving — a payment that
+   *  repeats, a category — which always waits for a yes on its own card. */
+  actionDraft?: ActionDraft | null;
   type: MovementType;
   /** A debt the user is owed, or an income: drawn in the money-in colour. */
   incoming: boolean;

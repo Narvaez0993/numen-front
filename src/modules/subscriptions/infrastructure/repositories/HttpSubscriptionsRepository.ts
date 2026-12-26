@@ -19,7 +19,7 @@ import { mapApiError } from '../mappers/mapApiError';
 type SubscriptionResponse = {
   id: string;
   name: string;
-  amount: number;
+  amount: number | null;
   currency: string;
   frequency: string;
   first_charge_on: string;
@@ -45,7 +45,7 @@ type ChargeResponse = {
   id: string;
   subscription_id: string;
   due_on: string;
-  amount: number;
+  amount: number | null;
   currency: string;
   status: string;
   movement_id: string | null;
@@ -164,7 +164,7 @@ function toSubscription(dto: SubscriptionResponse): Subscription {
   return {
     id: dto.id,
     name: dto.name,
-    amount: dto.amount,
+    amount: dto.amount ?? null,
     currency: dto.currency as CurrencyCode,
     frequency: dto.frequency as Frequency,
     firstChargeOn: dto.first_charge_on,
@@ -183,7 +183,7 @@ function toCharge(dto: ChargeResponse): SubscriptionCharge {
     id: dto.id,
     subscriptionId: dto.subscription_id,
     dueOn: dto.due_on,
-    amount: dto.amount,
+    amount: dto.amount ?? null,
     currency: dto.currency as CurrencyCode,
     status: dto.status as ChargeStatus,
     movementId: dto.movement_id,

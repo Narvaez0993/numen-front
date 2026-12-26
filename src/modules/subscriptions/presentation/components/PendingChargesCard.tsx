@@ -1,12 +1,17 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 import { withAlpha } from '@/shared/presentation/theme/tokens';
 import { daysBetween } from '@/shared/presentation/utils/dates';
-import { formatMoney } from '@/shared/presentation/utils/formatMoney';
+import {
+  currencySymbol,
+  formatAmountDigits,
+  formatMoney,
+} from '@/shared/presentation/utils/formatMoney';
 
 import type { Subscription, SubscriptionCharge } from '../../domain';
 
@@ -18,7 +23,8 @@ type Props = {
   sourceName: (subscription: Subscription) => string | undefined;
   today: string;
   busy?: boolean;
-  onConfirm: (chargeId: string) => void;
+  /** `amount` comes only from a charge that had none: the user just typed it. */
+  onConfirm: (chargeId: string, amount?: number) => void;
   onSkip: (chargeId: string) => void;
 };
 
@@ -33,6 +39,10 @@ type Props = {
  * One card per charge rather than a list inside one card. Each is a separate
  * yes-or-no about real money, and stacking them in a single box makes the second
  * one look like a detail of the first.
+ *
+ * A charge without an amount — the bill that changes every month — cannot be
+ * answered with a bare yes: the card asks how much it was first, and «Sí» waits
+ * for it. «Todavía no» never needs a figure.
  */
 export function PendingChargesCard({
   charges,
@@ -45,6 +55,8 @@ export function PendingChargesCard({
 }: Props) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  /** What was typed on each charge that has no amount of its own. */
+  const [typed, setTyped] = useState<Record<string, string>>({});
 
   if (charges.length === 0) return null;
 
@@ -63,6 +75,10 @@ export function PendingChargesCard({
             : days < 0
               ? t('subscriptions.pending.dueAgo', { count: Math.abs(days) })
               : t('subscriptions.pending.dueIn', { count: days });
+        const asksAmount = charge.amount === null;
+        const digits = typed[charge.id] ?? '';
+        const amount = Number(digits || '0');
+        const canConfirm = !busy && (!asksAmount || amount > 0);
 
         return (
           <View
@@ -107,7 +123,9 @@ export function PendingChargesCard({
               style={{ fontSize: 11.5, marginBottom: 13 }}
             >
               {[
-                formatMoney(charge.amount, charge.currency),
+                charge.amount !== null
+                  ? formatMoney(charge.amount, charge.currency)
+                  : null,
                 due,
                 sourceName(subscription),
               ]
@@ -115,11 +133,60 @@ export function PendingChargesCard({
                 .join(' · ')}
             </Text>
 
+            {asksAmount ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  minHeight: 46,
+                  paddingHorizontal: 16,
+                  marginBottom: 10,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: theme.colors.borderSubtle,
+                  backgroundColor: theme.colors.bgFloat,
+                }}
+              >
+                {digits ? (
+                  <Text color={theme.colors.textSecondary} style={{ fontSize: 14 }}>
+                    {currencySymbol(charge.currency)}
+                  </Text>
+                ) : null}
+                <TextInput
+                  accessibilityLabel={t('subscriptions.pending.amountAsk')}
+                  value={formatAmountDigits(digits, charge.currency)}
+                  onChangeText={(text) =>
+                    setTyped((current) => ({
+                      ...current,
+                      [charge.id]: text.replace(/\D/g, '').slice(0, 12),
+                    }))
+                  }
+                  placeholder={t('subscriptions.pending.amountAsk')}
+                  placeholderTextColor={theme.colors.textTertiary}
+                  keyboardType="number-pad"
+                  editable={!busy}
+                  selectionColor={theme.palette.acc}
+                  style={{
+                    flex: 1,
+                    fontSize: 14,
+                    color: theme.colors.textPrimary,
+                    fontFamily: 'Geist_400Regular',
+                    fontVariant: ['tabular-nums'],
+                    padding: 0,
+                  }}
+                />
+              </View>
+            ) : null}
+
             <View style={{ flexDirection: 'row', gap: 9 }}>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => onConfirm(charge.id)}
-                disabled={busy}
+                accessibilityState={{ disabled: !canConfirm }}
+                onPress={() =>
+                  asksAmount ? onConfirm(charge.id, amount) : onConfirm(charge.id)
+                }
+                disabled={!canConfirm}
                 style={({ pressed }) => ({
                   flex: 1,
                   minHeight: 44,
@@ -127,7 +194,7 @@ export function PendingChargesCard({
                   justifyContent: 'center',
                   borderRadius: 14,
                   backgroundColor: theme.colors.textPrimary,
-                  opacity: busy ? 0.5 : pressed ? 0.9 : 1,
+                  opacity: !canConfirm ? 0.5 : pressed ? 0.9 : 1,
                 })}
               >
                 <Text

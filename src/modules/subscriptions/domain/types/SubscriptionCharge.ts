@@ -16,7 +16,8 @@ export type SubscriptionCharge = {
   id: string;
   subscriptionId: string;
   dueOn: string;
-  amount: number;
+  /** `null` on a payment without a fixed amount: confirming has to say it. */
+  amount: number | null;
   currency: CurrencyCode;
   status: ChargeStatus;
   movementId: string | null;

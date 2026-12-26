@@ -32,6 +32,9 @@ type Props = {
  * makes one after another — they are a shelf to glance at. The one that is due
  * turns over on tap and shows Confirmar / Cancelar on its back, so the choice
  * lives on the thing it is about instead of in a sheet somewhere else.
+ *
+ * A due charge without an amount cannot be confirmed from a card this small —
+ * the yes needs a figure — so its tap goes to the list, where it is asked.
  */
 export function AutoCharges({
   items,
@@ -98,7 +101,7 @@ export function AutoCharges({
               key={charge.subscriptionId + charge.chargeOn}
               accessibilityRole="button"
               onPress={() =>
-                due && charge.chargeId
+                due && charge.chargeId && charge.amount !== null
                   ? setFlipped(open ? null : charge.subscriptionId)
                   : onSeeAll()
               }
@@ -215,12 +218,18 @@ export function AutoCharges({
                   <Text style={{ fontSize: 12.5, fontWeight: '500', marginBottom: 4 }}>
                     {name}
                   </Text>
-                  <Text
-                    tabular
-                    style={{ fontSize: 14, fontWeight: '500', letterSpacing: -0.4 }}
-                  >
-                    {formatMoney(charge.amount)}
-                  </Text>
+                  {charge.amount === null ? (
+                    <Text color={theme.colors.textTertiary} style={{ fontSize: 12.5 }}>
+                      {t('subscriptions.noAmount')}
+                    </Text>
+                  ) : (
+                    <Text
+                      tabular
+                      style={{ fontSize: 14, fontWeight: '500', letterSpacing: -0.4 }}
+                    >
+                      {formatMoney(charge.amount)}
+                    </Text>
+                  )}
                   <Text
                     color={due ? theme.palette.acc2 : theme.colors.textTertiary}
                     style={{ fontSize: 10.5, marginTop: 6 }}

@@ -128,13 +128,20 @@ export function SubscriptionRow({
         </Text>
       </View>
 
-      <Text
-        tabular
-        color={settled ? theme.colors.textPrimary : theme.colors.textSecondary}
-        style={{ fontSize: 14.5, fontWeight: '500' }}
-      >
-        {formatMoney(amount, currency)}
-      </Text>
+      {amount === null ? (
+        // Not a zero: the figure is only known the day it is paid.
+        <Text color={theme.colors.textTertiary} style={{ fontSize: 12.5 }}>
+          {t('subscriptions.noAmount')}
+        </Text>
+      ) : (
+        <Text
+          tabular
+          color={settled ? theme.colors.textPrimary : theme.colors.textSecondary}
+          style={{ fontSize: 14.5, fontWeight: '500' }}
+        >
+          {formatMoney(amount, currency)}
+        </Text>
+      )}
     </Pressable>
   );
 }

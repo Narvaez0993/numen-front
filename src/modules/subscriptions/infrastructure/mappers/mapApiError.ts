@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import {
   ChargeAlreadySettledError,
+  ChargeAmountRequiredError,
   ChargeNotFoundError,
   InvalidSubscriptionError,
   SubscriptionCategoryNotFoundError,
@@ -17,6 +18,7 @@ const BY_CODE: Record<string, (message?: string) => Error> = {
   'subscriptions.invalid': () => new InvalidSubscriptionError(),
   'subscriptions.charge_not_found': () => new ChargeNotFoundError(),
   'subscriptions.charge_already_settled': () => new ChargeAlreadySettledError(),
+  'subscriptions.charge_amount_required': () => new ChargeAmountRequiredError(),
   'subscriptions.source_currency_mismatch': (message) =>
     new SubscriptionSourceCurrencyMismatchError(message),
 };

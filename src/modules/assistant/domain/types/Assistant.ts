@@ -75,17 +75,78 @@ export type DebtDraft = {
   debtId: string | null;
 };
 
+/** How a row's raw value is meant to be read. `money` is an integer in the minor
+ *  unit, `percent` a fraction (0.112 = 11,2 %), `date` a `YYYY-MM-DD`, and
+ *  `choice` a key the app translates. */
+export type ActionRowFormat =
+  | 'text'
+  | 'money'
+  | 'date'
+  | 'percent'
+  | 'number'
+  | 'bool'
+  | 'choice';
+
+export type ActionRowValue = string | number | boolean | null;
+
+/**
+ * One field of an action, before and after. `before: null` — it did not exist;
+ * `after: null` — it stops existing; both equal — nothing changes, the row is
+ * there to say what the thing is. References arrive already as names.
+ */
+export type ActionDraftRow = {
+  field: string;
+  before: ActionRowValue;
+  after: ActionRowValue;
+  format: ActionRowFormat;
+};
+
+/**
+ * Anything else the app can do — create a category, pause a payment, change a
+ * goal — staged by the agent and waiting for a yes.
+ *
+ * One generic shape instead of a draft type per entity: the server owns the
+ * payload that runs on confirm, and the client only needs to show what would
+ * change (`rows`) and answer what the agent could not know (`missing`).
+ */
+export type ActionDraft = {
+  id: string;
+  /** `subscription`, `category`, `account`… — a key the app translates. */
+  entity: string;
+  /** `create`, `update`, `delete`, `pause`… — a key the app translates. */
+  action: string;
+  targetId: string | null;
+  /** The thing's own name. Empty for the month's cap and the reminder settings. */
+  title: string;
+  subtitle: string | null;
+  rows: ActionDraftRow[];
+  /** Fields the card has to ask for before it can confirm. */
+  missing: string[];
+  status: MovementDraftStatus;
+  resultId: string | null;
+  currency: string;
+};
+
+/** The card's answers, keyed by the same `field` the rows and `missing` use. */
+export type ActionDraftOverrides = Record<string, ActionRowValue>;
+
 /** The only places a navigate chip may point at — the server enforces the
  * same allowlist; this typed twin keeps the client honest too. */
 export const ASSISTANT_ROUTES = [
   '/accounts',
+  '/bank-notices',
   '/budgets',
   '/categories',
+  '/detected',
   '/deudas',
   '/goals',
+  '/loans',
+  '/loans/new',
   '/movements',
+  '/payment-reminders',
   '/plan',
   '/profile',
+  '/resumenes',
   '/subscriptions',
 ] as const;
 
@@ -107,7 +168,8 @@ export type AssistantBlock =
   | { type: 'chart'; kind: 'bars' | 'line'; title: string; points: ChartPoint[] }
   | { type: 'navigate'; label: string; route: string }
   | { type: 'draft'; draft: MovementDraft }
-  | { type: 'debt_draft'; debtDraft: DebtDraft };
+  | { type: 'debt_draft'; debtDraft: DebtDraft }
+  | { type: 'action_draft'; actionDraft: ActionDraft };
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -194,7 +256,10 @@ export type ConfirmedDebtDraft = {
 export type CapturedRecord =
   | { kind: 'movement'; movementId: string }
   | { kind: 'debt'; debtId: string }
-  | { kind: 'payment'; debtId: string; movementId: string };
+  | { kind: 'payment'; debtId: string; movementId: string }
+  /** An action the user confirmed on its card. There is no undo for it from the
+   *  capture: what it did is corrected where the thing lives. */
+  | { kind: 'action'; draftId: string };
 
 /** Where the words of a capture came from — stamped on the draft's provenance. */
 export type CaptureSource = 'voice' | 'text';
@@ -206,6 +271,8 @@ export type CaptureSource = 'voice' | 'text';
 export type ParseOutcome = {
   drafts: MovementDraft[];
   debtDrafts: DebtDraft[];
+  /** Everything that is not money moving: «recuérdame pagar el internet los 10». */
+  actionDrafts: ActionDraft[];
   clarification: string | null;
   /** What the capture heard but could NOT record — the monthly quota running out
    *  mid-sentence, mostly. Understanding three things and saving one used to look

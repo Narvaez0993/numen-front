@@ -126,7 +126,13 @@ export async function flushOutbox(deps: FlushDeps): Promise<FlushResult> {
         }
         return 'next';
       }
-      if (outcome.drafts.length + outcome.debtDrafts.length === 0) {
+      if (
+        outcome.drafts.length +
+          outcome.debtDrafts.length +
+          // Entries queued before actions existed were stored without the list.
+          (outcome.actionDrafts?.length ?? 0) ===
+        0
+      ) {
         store().block(entry.id, { reason: 'unclear', message: outcome.clarification });
         return 'next';
       }

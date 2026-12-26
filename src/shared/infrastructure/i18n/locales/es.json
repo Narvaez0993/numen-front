@@ -377,7 +377,8 @@
       "dueIn_one": "vence en {{count}} día",
       "dueIn_other": "vence en {{count}} días",
       "yes": "Sí, me cobró",
-      "notYet": "Todavía no"
+      "notYet": "Todavía no",
+      "amountAsk": "¿Cuánto fue?"
     },
     "add": "Anotar otra suscripción",
     "empty": "Aún no registras suscripciones. Agrega la primera y verás cuánto se te va cada mes.",
@@ -414,7 +415,8 @@
         "monthly": "Cada mes",
         "yearly": "Cada año"
       },
-      "help": "Deshka te pregunta el día del cobro antes de registrarlo."
+      "help": "Deshka te pregunta el día del cobro antes de registrarlo.",
+      "helpNoAmount": "Si cambia cada mes, déjalo vacío: el día del pago te pregunto cuánto fue."
     },
     "error": {
       "title": "No pudimos cargar tus suscripciones.",
@@ -425,7 +427,8 @@
       "generic": "No pudimos guardar. Intenta de nuevo.",
       "deleteFailed": "No pudimos eliminarla.",
       "alreadySettled": "Ese cobro ya se registró.",
-      "currencyMismatch": "Esa cuenta está registrada en otra moneda. Revísala en Cuentas antes de usarla aquí."
+      "currencyMismatch": "Esa cuenta está registrada en otra moneda. Revísala en Cuentas antes de usarla aquí.",
+      "amountRequired": "Dime cuánto fue para poder registrarlo."
     },
     "hero": {
       "label": "Todos los meses",
@@ -439,7 +442,8 @@
       "inDays_one": "En {{count}} día",
       "inDays_other": "En {{count}} días",
       "paused": "Pausada"
-    }
+    },
+    "noAmount": "Sin monto"
   },
   "accounts": {
     "title": "Cuentas y tarjetas",
@@ -917,6 +921,198 @@
       "voiceUnavailable": "El dictado no está disponible aquí — escríbelo",
       "nothingHeard": "No te escuché — intenta de nuevo o escríbelo",
       "micDenied": "Permite el micrófono en Ajustes para hablarme"
+    },
+    "action": {
+      "entityFallback": "Cambio en tu app",
+      "verbFallback": "Cambio",
+      "entity": {
+        "subscription": "Pago que se repite",
+        "category": "Categoría",
+        "account": "Cuenta",
+        "credit_card": "Tarjeta de crédito",
+        "pocket": "Bolsillo",
+        "budget": "Tope",
+        "goal": "Meta",
+        "loan": "Crédito",
+        "movement": "Movimiento",
+        "reminder_settings": "Avisos de pagos",
+        "debt": "Deuda"
+      },
+      "verb": {
+        "create": "Nuevo",
+        "update": "Cambio",
+        "delete": "Eliminar",
+        "pause": "Pausar",
+        "resume": "Reactivar",
+        "set": "Definir",
+        "remove": "Quitar",
+        "archive": "Archivar",
+        "reopen": "Reabrir",
+        "contribute": "Aporte",
+        "withdraw": "Retiro",
+        "adjust_balance": "Ajuste de saldo",
+        "write_off": "Dar por perdida"
+      },
+      "confirm": {
+        "create": "Crear",
+        "update": "Guardar cambio",
+        "delete": "Eliminar",
+        "pause": "Pausar",
+        "resume": "Reactivar",
+        "set": "Guardar",
+        "remove": "Quitar",
+        "archive": "Archivar",
+        "reopen": "Reabrir",
+        "contribute": "Aportar",
+        "withdraw": "Retirar",
+        "adjust_balance": "Guardar saldo",
+        "write_off": "Dar por perdida"
+      },
+      "confirmSubscription": "Crear pago",
+      "done": {
+        "create": "Creado",
+        "update": "Guardado",
+        "delete": "Eliminado",
+        "pause": "En pausa",
+        "resume": "Activo",
+        "set": "Guardado",
+        "remove": "Quitado",
+        "archive": "Listo",
+        "reopen": "Listo",
+        "contribute": "Listo",
+        "withdraw": "Listo",
+        "adjust_balance": "Guardado",
+        "write_off": "Listo"
+      },
+      "hint": {
+        "update": "Lo demás queda igual",
+        "delete": "Esto no se puede deshacer",
+        "pause": "No se cobra ni te aviso mientras esté en pausa",
+        "resume": "Vuelve a cobrarse y te vuelvo a avisar",
+        "remove": "Ese tope deja de aplicar",
+        "archive": "Sale de tus metas activas. La puedes reabrir después",
+        "write_off": "Deja de contar como pendiente"
+      },
+      "field": {
+        "name": "Nombre",
+        "amount": "Monto",
+        "frequency": "Frecuencia",
+        "first_charge_on": "Primer pago",
+        "source_id": "Sale de",
+        "category_id": "Categoría",
+        "remind": "Aviso",
+        "flow": "Tipo",
+        "color": "Color",
+        "kind": "Tipo",
+        "balance": "Saldo",
+        "limit": "Cupo",
+        "debt": "Deuda",
+        "cutoff_day": "Día de corte",
+        "due_day": "Día de pago",
+        "account_id": "Cuenta",
+        "move_in": "Entra",
+        "move_out": "Sale",
+        "target": "Tope",
+        "target_date": "Fecha",
+        "bank": "Banco",
+        "rate_ea": "Tasa E.A.",
+        "inflation_ea": "Inflación al año",
+        "payment": "Cuota",
+        "insurance": "Seguros",
+        "pay_day": "Día de pago",
+        "extra_monthly": "Abono extra al mes",
+        "description": "Descripción",
+        "occurred_on": "Fecha",
+        "enabled": "Avisos",
+        "hour": "Hora",
+        "default_remind": "Pagos nuevos",
+        "due_on": "Vence",
+        "note": "Nota"
+      },
+      "choice": {
+        "frequency": {
+          "monthly": "Cada mes",
+          "weekly": "Cada semana",
+          "yearly": "Cada año"
+        },
+        "remind": {
+          "same_day": "El mismo día",
+          "day_before": "Un día antes",
+          "three_days": "Tres días antes",
+          "week_before": "Una semana antes",
+          "none": "No avisar"
+        },
+        "flow": {
+          "expense": "Gasto",
+          "income": "Ingreso"
+        },
+        "color": {
+          "amber": "Ámbar",
+          "coral": "Coral",
+          "mint": "Menta",
+          "neutral": "Gris",
+          "pink": "Rosa",
+          "purple": "Morado"
+        },
+        "kind": {
+          "cash": "Efectivo",
+          "debit": "Débito",
+          "fixed": "Cuota fija en pesos",
+          "uvr": "UVR"
+        }
+      },
+      "bool": {
+        "yes": "Sí",
+        "no": "No"
+      },
+      "removed": "Se quita",
+      "subscription": {
+        "first": "Primero el {{date}}",
+        "noAmount": "Sin monto",
+        "remind": {
+          "same_day": "Te aviso el mismo día",
+          "day_before": "Te aviso un día antes",
+          "three_days": "Te aviso tres días antes",
+          "week_before": "Te aviso una semana antes",
+          "none": "Sin aviso"
+        }
+      },
+      "amount": {
+        "label": "¿Cuánto es?",
+        "placeholder": "Monto, si lo sabes"
+      },
+      "ask": {
+        "source": "¿De qué cuenta sale?",
+        "account": {
+          "create": "¿En qué cuenta va?",
+          "contribute": "¿De qué cuenta sale?",
+          "withdraw": "¿A qué cuenta vuelve?"
+        }
+      },
+      "noAccounts": "Aún no tienes cuentas. Crea una y vuelve a pedírmelo.",
+      "missingOther": "Me falta un dato para hacerlo. Dímelo en el chat.",
+      "saved": "Listo, quedó hecho",
+      "errors": {
+        "generic": "No se pudo hacer. Intenta de nuevo.",
+        "notPending": "Eso ya estaba hecho o descartado.",
+        "assistant_action_draft_incomplete": "Falta un dato para poder hacerlo.",
+        "assistant_action_draft_invalid_override": "Ese dato no sirve. Revísalo e intenta de nuevo.",
+        "assistant_action_not_supported": "Eso todavía no lo puedo hacer desde aquí.",
+        "accounts_limit_reached": "Llegaste al límite de cuentas de tu plan.",
+        "accounts_card_limit_reached": "Llegaste al límite de tarjetas de tu plan.",
+        "accounts_pocket_exceeds_free": "La cuenta no tiene tanta plata libre.",
+        "accounts_pocket_exceeds_balance": "La cuenta no tiene tanta plata.",
+        "categories_limit_reached": "Llegaste al límite de categorías de tu plan.",
+        "categories_name_taken": "Ya tienes una categoría con ese nombre.",
+        "budgets_limit_reached": "Llegaste al límite de topes de tu plan.",
+        "budgets_already_exists": "Ya tienes un tope ahí.",
+        "goals_limit_reached": "Llegaste al límite de metas de tu plan.",
+        "goals_not_empty": "Esa meta todavía tiene plata. Retírala antes de borrarla.",
+        "goals_insufficient": "La meta no tiene tanta plata.",
+        "goals_archived": "Esa meta está archivada. Reábrela primero.",
+        "debts_overpaid": "Eso es más de lo que queda de la deuda.",
+        "subscriptions_source_currency_mismatch": "Esa cuenta está en otra moneda. Revísala en Cuentas."
+      }
     }
   },
   "onboarding": {
@@ -1845,7 +2041,8 @@
         "missing_other": "Faltan {{count}} datos",
         "complete": "Completar",
         "write": "Escribir",
-        "byHand": "A mano"
+        "byHand": "A mano",
+        "toConfirm": "Revísalo y confirma"
       },
       "review": {
         "more": "¿Algo más? Dilo o escríbelo",
@@ -1858,14 +2055,16 @@
         "missing_one": "Falta un dato",
         "missing_other": "Faltan {{count}} datos",
         "undoAll_one": "Deshacer",
-        "undoAll_other": "Deshacer los {{count}}"
+        "undoAll_other": "Deshacer los {{count}}",
+        "actionsDone": "Listo"
       },
       "problem": {
         "noSource": "Elige de qué cuenta salió para guardarlo.",
         "noAccount": "Aún no tienes cuentas: agrega una y lo guardo ahí.",
         "saveFailed": "No se pudo guardar. Toca un dato para intentarlo otra vez.",
         "debtQuestion": "Falta un dato para guardarla.",
-        "editFailed": "No se pudo guardar el cambio. Inténtalo otra vez."
+        "editFailed": "No se pudo guardar el cambio. Inténtalo otra vez.",
+        "actionReview": "Revísalo y confirma."
       }
     }
   },

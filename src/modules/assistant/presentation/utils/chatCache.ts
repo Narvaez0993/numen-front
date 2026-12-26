@@ -5,6 +5,7 @@
  */
 
 import type {
+  ActionDraft,
   AssistantBlock,
   ChatHistory,
   ChatMessage,
@@ -57,6 +58,25 @@ export function replaceDebtDraft(
         (block): AssistantBlock =>
           block.type === 'debt_draft' && block.debtDraft.id === debtDraft.id
             ? { ...block, debtDraft }
+            : block,
+      ),
+    })),
+  };
+}
+
+export function replaceActionDraft(
+  history: ChatHistory | undefined,
+  actionDraft: ActionDraft,
+): ChatHistory {
+  const base = history ?? { messages: [], nextBefore: null };
+  return {
+    ...base,
+    messages: base.messages.map((message) => ({
+      ...message,
+      blocks: message.blocks.map(
+        (block): AssistantBlock =>
+          block.type === 'action_draft' && block.actionDraft.id === actionDraft.id
+            ? { ...block, actionDraft }
             : block,
       ),
     })),

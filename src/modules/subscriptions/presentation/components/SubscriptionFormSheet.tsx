@@ -128,7 +128,8 @@ export function SubscriptionFormSheet({
   useEffect(() => {
     if (!visible) return;
     setName(subscription?.name ?? '');
-    setDigits(subscription ? String(subscription.amount) : '');
+    // A payment without an amount opens with the field empty, as it was left.
+    setDigits(subscription?.amount ? String(subscription.amount) : '');
     setFrequency(subscription?.frequency ?? 'monthly');
     setFirstChargeOn(subscription?.firstChargeOn ?? today);
     setSourceKey(subscription ? refKey(subscription.source) : null);
@@ -146,8 +147,11 @@ export function SubscriptionFormSheet({
     }
   }, [sourceKey, sourceOptions]);
 
-  const amount = Number(digits || '0');
-  const valid = name.trim().length >= 2 && amount > 0 && sourceKey !== null;
+  // No amount is a real answer — the bill that changes every month — so the
+  // form saves without one and the charge asks on the day it is paid.
+  const typed = Number(digits || '0');
+  const amount = typed > 0 ? typed : null;
+  const valid = name.trim().length >= 2 && sourceKey !== null;
 
   // Derived, never stored: a label like "tomorrow" is wrong the next day.
   const dateLabel =
@@ -177,7 +181,14 @@ export function SubscriptionFormSheet({
         onDigits={setDigits}
         currency={currency}
         label={t(`subscriptions.form.amountLabel.${frequency}`)}
-        help={errorMessage ?? t('subscriptions.form.help')}
+        help={
+          errorMessage ??
+          t(
+            amount === null
+              ? 'subscriptions.form.helpNoAmount'
+              : 'subscriptions.form.help',
+          )
+        }
         amountColor={errorMessage ? theme.colors.accentCoral : undefined}
         primaryLabel={t('subscriptions.form.save')}
         primaryDisabled={!valid || saving}

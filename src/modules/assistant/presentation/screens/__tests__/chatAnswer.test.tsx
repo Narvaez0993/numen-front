@@ -106,6 +106,8 @@ jest.mock('../../hooks/useAssistantMutations', () => ({
   useDiscardDraft: () => mockIdle(),
   useConfirmDebtDraft: () => mockIdle(),
   useDiscardDebtDraft: () => mockIdle(),
+  useConfirmActionDraft: () => mockIdle(),
+  useDiscardActionDraft: () => mockIdle(),
 }));
 
 function mount() {
