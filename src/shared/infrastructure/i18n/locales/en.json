@@ -377,7 +377,8 @@
       "dueIn_one": "due in {{count}} day",
       "dueIn_other": "due in {{count}} days",
       "yes": "Yes, it did",
-      "notYet": "Not yet"
+      "notYet": "Not yet",
+      "amountAsk": "How much was it?"
     },
     "add": "Add another subscription",
     "empty": "No subscriptions yet. Add the first one to see what leaves every month.",
@@ -414,7 +415,8 @@
         "monthly": "Every month",
         "yearly": "Every year"
       },
-      "help": "Deshka asks you on the day before recording the charge."
+      "help": "Deshka asks you on the day before recording the charge.",
+      "helpNoAmount": "If it changes every month, leave it empty: I'll ask how much it was on the day you pay."
     },
     "error": {
       "title": "We could not load your subscriptions.",
@@ -425,7 +427,8 @@
       "generic": "We could not save it. Try again.",
       "deleteFailed": "We could not delete it.",
       "alreadySettled": "That charge was already registered.",
-      "currencyMismatch": "That account is registered in another currency. Check it in Accounts first."
+      "currencyMismatch": "That account is registered in another currency. Check it in Accounts first.",
+      "amountRequired": "Tell me how much it was so I can record it."
     },
     "hero": {
       "label": "Every month",
@@ -439,7 +442,8 @@
       "inDays_one": "In {{count}} day",
       "inDays_other": "In {{count}} days",
       "paused": "Paused"
-    }
+    },
+    "noAmount": "No amount"
   },
   "accounts": {
     "title": "Accounts and cards",
@@ -917,6 +921,198 @@
       "voiceUnavailable": "Dictation isn't available here — type it instead",
       "nothingHeard": "I didn't hear you — try again or type it",
       "micDenied": "Allow the microphone in Settings to talk to me"
+    },
+    "action": {
+      "entityFallback": "Change in your app",
+      "verbFallback": "Change",
+      "entity": {
+        "subscription": "Recurring payment",
+        "category": "Category",
+        "account": "Account",
+        "credit_card": "Credit card",
+        "pocket": "Pocket",
+        "budget": "Cap",
+        "goal": "Goal",
+        "loan": "Loan",
+        "movement": "Movement",
+        "reminder_settings": "Payment reminders",
+        "debt": "Debt"
+      },
+      "verb": {
+        "create": "New",
+        "update": "Change",
+        "delete": "Delete",
+        "pause": "Pause",
+        "resume": "Resume",
+        "set": "Set",
+        "remove": "Remove",
+        "archive": "Archive",
+        "reopen": "Reopen",
+        "contribute": "Contribution",
+        "withdraw": "Withdrawal",
+        "adjust_balance": "Balance adjustment",
+        "write_off": "Write off"
+      },
+      "confirm": {
+        "create": "Create",
+        "update": "Save change",
+        "delete": "Delete",
+        "pause": "Pause",
+        "resume": "Resume",
+        "set": "Save",
+        "remove": "Remove",
+        "archive": "Archive",
+        "reopen": "Reopen",
+        "contribute": "Add",
+        "withdraw": "Withdraw",
+        "adjust_balance": "Save balance",
+        "write_off": "Write off"
+      },
+      "confirmSubscription": "Create payment",
+      "done": {
+        "create": "Created",
+        "update": "Saved",
+        "delete": "Deleted",
+        "pause": "Paused",
+        "resume": "Active",
+        "set": "Saved",
+        "remove": "Removed",
+        "archive": "Done",
+        "reopen": "Done",
+        "contribute": "Done",
+        "withdraw": "Done",
+        "adjust_balance": "Saved",
+        "write_off": "Done"
+      },
+      "hint": {
+        "update": "Everything else stays the same",
+        "delete": "This can't be undone",
+        "pause": "It won't be charged and I won't remind you while it's paused",
+        "resume": "It's charged again and I'll remind you again",
+        "remove": "That cap stops applying",
+        "archive": "It leaves your active goals. You can reopen it later",
+        "write_off": "It stops counting as pending"
+      },
+      "field": {
+        "name": "Name",
+        "amount": "Amount",
+        "frequency": "Frequency",
+        "first_charge_on": "First payment",
+        "source_id": "Paid from",
+        "category_id": "Category",
+        "remind": "Reminder",
+        "flow": "Type",
+        "color": "Color",
+        "kind": "Type",
+        "balance": "Balance",
+        "limit": "Limit",
+        "debt": "Debt",
+        "cutoff_day": "Statement day",
+        "due_day": "Payment day",
+        "account_id": "Account",
+        "move_in": "In",
+        "move_out": "Out",
+        "target": "Cap",
+        "target_date": "Date",
+        "bank": "Bank",
+        "rate_ea": "Annual rate",
+        "inflation_ea": "Yearly inflation",
+        "payment": "Payment",
+        "insurance": "Insurance",
+        "pay_day": "Payment day",
+        "extra_monthly": "Extra per month",
+        "description": "Description",
+        "occurred_on": "Date",
+        "enabled": "Reminders",
+        "hour": "Time",
+        "default_remind": "New payments",
+        "due_on": "Due",
+        "note": "Note"
+      },
+      "choice": {
+        "frequency": {
+          "monthly": "Every month",
+          "weekly": "Every week",
+          "yearly": "Every year"
+        },
+        "remind": {
+          "same_day": "Same day",
+          "day_before": "A day before",
+          "three_days": "Three days before",
+          "week_before": "A week before",
+          "none": "Don't remind"
+        },
+        "flow": {
+          "expense": "Expense",
+          "income": "Income"
+        },
+        "color": {
+          "amber": "Amber",
+          "coral": "Coral",
+          "mint": "Mint",
+          "neutral": "Gray",
+          "pink": "Pink",
+          "purple": "Purple"
+        },
+        "kind": {
+          "cash": "Cash",
+          "debit": "Debit",
+          "fixed": "Fixed payment",
+          "uvr": "UVR"
+        }
+      },
+      "bool": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "removed": "Removed",
+      "subscription": {
+        "first": "First on {{date}}",
+        "noAmount": "No amount",
+        "remind": {
+          "same_day": "I'll remind you that day",
+          "day_before": "I'll remind you a day before",
+          "three_days": "I'll remind you three days before",
+          "week_before": "I'll remind you a week before",
+          "none": "No reminder"
+        }
+      },
+      "amount": {
+        "label": "How much is it?",
+        "placeholder": "Amount, if you know it"
+      },
+      "ask": {
+        "source": "Which account pays it?",
+        "account": {
+          "create": "Which account holds it?",
+          "contribute": "Which account does it come from?",
+          "withdraw": "Which account does it go back to?"
+        }
+      },
+      "noAccounts": "You don't have accounts yet. Create one and ask me again.",
+      "missingOther": "I'm missing a detail to do it. Tell me in the chat.",
+      "saved": "Done",
+      "errors": {
+        "generic": "Couldn't do it. Try again.",
+        "notPending": "That was already done or discarded.",
+        "assistant_action_draft_incomplete": "One detail is missing to do it.",
+        "assistant_action_draft_invalid_override": "That value doesn't work. Check it and try again.",
+        "assistant_action_not_supported": "I can't do that from here yet.",
+        "accounts_limit_reached": "You've reached your plan's account limit.",
+        "accounts_card_limit_reached": "You've reached your plan's card limit.",
+        "accounts_pocket_exceeds_free": "The account doesn't have that much free money.",
+        "accounts_pocket_exceeds_balance": "The account doesn't have that much money.",
+        "categories_limit_reached": "You've reached your plan's category limit.",
+        "categories_name_taken": "You already have a category with that name.",
+        "budgets_limit_reached": "You've reached your plan's cap limit.",
+        "budgets_already_exists": "You already have a cap there.",
+        "goals_limit_reached": "You've reached your plan's goal limit.",
+        "goals_not_empty": "That goal still has money. Withdraw it before deleting.",
+        "goals_insufficient": "The goal doesn't have that much money.",
+        "goals_archived": "That goal is archived. Reopen it first.",
+        "debts_overpaid": "That's more than what is left of the debt.",
+        "subscriptions_source_currency_mismatch": "That account is in another currency. Check it in Accounts."
+      }
     }
   },
   "onboarding": {
@@ -1835,7 +2031,8 @@
         "missing_other": "{{count}} details missing",
         "complete": "Complete",
         "write": "Type it",
-        "byHand": "By hand"
+        "byHand": "By hand",
+        "toConfirm": "Check it and confirm"
       },
       "review": {
         "more": "Anything else? Say it or type it",
@@ -1848,14 +2045,16 @@
         "missing_one": "One detail missing",
         "missing_other": "{{count}} details missing",
         "undoAll_one": "Undo",
-        "undoAll_other": "Undo all {{count}}"
+        "undoAll_other": "Undo all {{count}}",
+        "actionsDone": "Done"
       },
       "problem": {
         "noSource": "Pick the account it came from to save it.",
         "noAccount": "You have no accounts yet: add one and I'll save it there.",
         "saveFailed": "Couldn't save it. Tap a detail to try again.",
         "debtQuestion": "One detail missing to save it.",
-        "editFailed": "Couldn't save the change. Try again."
+        "editFailed": "Couldn't save the change. Try again.",
+        "actionReview": "Check it and confirm."
       }
     }
   },

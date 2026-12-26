@@ -30,6 +30,8 @@ import {
   RegistrationLimitReachedError,
 } from '@/modules/assistant/domain';
 import type {
+  ActionDraft,
+  ActionDraftOverrides,
   CaptureSource,
   DebtDraft,
   DebtDraftOverrides,
@@ -38,12 +40,15 @@ import type {
   ParseOutcome,
 } from '@/modules/assistant/domain/types/Assistant';
 import {
+  useConfirmActionDraft,
   useConfirmDebtDraft,
   useConfirmDraft,
+  useDiscardActionDraft,
   useDiscardDebtDraft,
   useDiscardDraft,
   useParseCapture,
 } from '@/modules/assistant/presentation/hooks/useAssistantMutations';
+import { actionErrorMessage } from '@/modules/assistant/presentation/utils/actionDraftView';
 import {
   useDeleteDebt,
   useRemoveDebtPayment,
@@ -93,6 +98,14 @@ export type ItemChange = {
   countsIn?: string | null;
 };
 
+/** The capture heard words and made nothing of them. */
+const understoodNothing = (outcome: ParseOutcome) =>
+  outcome.drafts.length +
+    outcome.debtDrafts.length +
+    // A capture kept by the outbox before actions existed has no such list.
+    (outcome.actionDrafts?.length ?? 0) ===
+  0;
+
 const spendable = (ref: SourceRef | null): ref is SourceRef =>
   ref !== null && (ref.type === 'account' || ref.type === 'credit_card');
 
@@ -105,6 +118,8 @@ export function useQuickCapture() {
   const confirmDebtDraft = useConfirmDebtDraft(today);
   const discardDraft = useDiscardDraft();
   const discardDebtDraft = useDiscardDebtDraft();
+  const confirmActionDraft = useConfirmActionDraft(today);
+  const discardActionDraft = useDiscardActionDraft();
   const updateMovement = useUpdateMovement();
   const deleteMovement = useDeleteMovement();
   const deleteDebt = useDeleteDebt();
@@ -323,13 +338,51 @@ export function useQuickCapture() {
     [confirmDebtDraft, failedConfirm, t, today],
   );
 
+  /**
+   * An action never saves itself. A movement said out loud is a fact the user
+   * just lived; «recuérdame pagar el internet los 10» creates something that
+   * keeps acting later, so it waits on its card for a yes.
+   */
+  const stageAction = useCallback(
+    (draft: ActionDraft, captureId: number, fresh: boolean): CaptureItem => ({
+      id: draft.id,
+      captureId,
+      kind: 'action',
+      movementDraft: null,
+      debtDraft: null,
+      actionDraft: draft,
+      type: 'expense',
+      incoming: false,
+      description:
+        draft.title ||
+        t(`assistant.action.entity.${draft.entity}`, {
+          defaultValue: t('assistant.action.entityFallback'),
+        }),
+      amount: 0,
+      categoryId: null,
+      source: null,
+      pocketId: null,
+      occurredOn: today,
+      countsIn: null,
+      countsInRemembered: false,
+      record: null,
+      problem: t('expenses.quick.problem.actionReview'),
+      note: null,
+      fresh,
+    }),
+    [t, today],
+  );
+
   const saveOutcome = useCallback(
     async (outcome: ParseOutcome, captureId: number, fresh: boolean) =>
       Promise.all([
         ...outcome.drafts.map((draft) => saveMovement(draft, captureId, fresh)),
         ...outcome.debtDrafts.map((draft) => saveDebt(draft, captureId, fresh)),
+        ...(outcome.actionDrafts ?? []).map((draft) =>
+          stageAction(draft, captureId, fresh),
+        ),
       ]),
-    [saveDebt, saveMovement],
+    [saveDebt, saveMovement, stageAction],
   );
 
   // Captures made without signal go out from here: the conductor already knows how
@@ -375,7 +428,7 @@ export function useQuickCapture() {
 
       try {
         const outcome = await parse.mutateAsync({ text: said, source });
-        if (outcome.drafts.length + outcome.debtDrafts.length === 0) {
+        if (understoodNothing(outcome)) {
           if (current()) {
             store.setResult({
               id,
@@ -434,7 +487,7 @@ export function useQuickCapture() {
       setReviewBusy(true);
       try {
         const outcome = await parse.mutateAsync({ text: said, source });
-        if (outcome.drafts.length + outcome.debtDrafts.length === 0) {
+        if (understoodNothing(outcome)) {
           setInlineError(outcome.clarification ?? t('expenses.sheet.parseFailed'));
           if (source === 'text') setText(said);
           return;
@@ -724,6 +777,30 @@ export function useQuickCapture() {
     [confirmDebtDraft, t],
   );
 
+  /** An action's card, answered with a yes. A refusal leaves the card as it was. */
+  const answerAction = useCallback(
+    (id: string, overrides: ActionDraftOverrides | undefined) => {
+      const item = useExpenseSheetStore.getState().items.find((entry) => entry.id === id);
+      if (!item?.actionDraft) return;
+      setInlineError(null);
+      confirmActionDraft.mutate(
+        { draftId: item.actionDraft.id, overrides },
+        {
+          onSuccess: (done) => {
+            useExpenseSheetStore.getState().patchItem(id, {
+              record: { kind: 'action', draftId: done.id },
+              actionDraft: done,
+              problem: null,
+            });
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          },
+          onError: (error) => setInlineError(actionErrorMessage(error, t)),
+        },
+      );
+    },
+    [confirmActionDraft, t],
+  );
+
   /**
    * Undo is a real revert, and it is not one operation. A movement is deleted;
    * a new debt is deleted with its loan transfer; an abono is undone by deleting
@@ -738,7 +815,11 @@ export function useQuickCapture() {
         const record = item.record;
         if (record === null) {
           if (item.kind === 'movement') discardDraft.mutate(item.id);
+          else if (item.kind === 'action') discardActionDraft.mutate(item.id);
           else discardDebtDraft.mutate(item.id);
+        } else if (record.kind === 'action') {
+          // Confirmed on its card: there is nothing here to take back, the card
+          // only leaves the list.
         } else if (record.kind === 'movement') {
           deleteMovement.mutate(record.movementId, { onError: failed });
         } else if (record.kind === 'debt') {
@@ -753,7 +834,15 @@ export function useQuickCapture() {
       store.removeItems(ids);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     },
-    [deleteDebt, deleteMovement, discardDebtDraft, discardDraft, removeDebtPayment, t],
+    [
+      deleteDebt,
+      deleteMovement,
+      discardActionDraft,
+      discardDebtDraft,
+      discardDraft,
+      removeDebtPayment,
+      t,
+    ],
   );
 
   /** Closing the screen mid-listen throws the words away — unless «Listo» sent them. */
@@ -802,6 +891,7 @@ export function useQuickCapture() {
     setInlineError,
     updateItem,
     answerDebt,
+    answerAction,
     undo,
     /** The words as they are recognised. */
     transcript: speech.transcript,

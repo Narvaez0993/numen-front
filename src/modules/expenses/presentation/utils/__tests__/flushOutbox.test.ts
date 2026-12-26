@@ -33,6 +33,7 @@ const draft = (id: string): MovementDraft => ({
 const outcome = (overrides: Partial<ParseOutcome> = {}): ParseOutcome => ({
   drafts: [draft('d-1')],
   debtDrafts: [],
+  actionDrafts: [],
   clarification: null,
   notice: null,
   usage: {} as ParseOutcome['usage'],

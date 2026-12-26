@@ -21,6 +21,7 @@ import { useQuickCapture } from '../useQuickCapture';
 
 const mockParse = jest.fn();
 const mockConfirm = jest.fn();
+const mockConfirmAction = jest.fn();
 
 jest.mock('@/modules/assistant/presentation/hooks/useAssistantMutations', () => ({
   useParseCapture: () => ({ mutateAsync: mockParse }),
@@ -28,6 +29,8 @@ jest.mock('@/modules/assistant/presentation/hooks/useAssistantMutations', () => 
   useConfirmDebtDraft: () => ({ mutateAsync: jest.fn(), mutate: jest.fn() }),
   useDiscardDraft: () => ({ mutate: jest.fn() }),
   useDiscardDebtDraft: () => ({ mutate: jest.fn() }),
+  useConfirmActionDraft: () => ({ mutateAsync: jest.fn(), mutate: mockConfirmAction }),
+  useDiscardActionDraft: () => ({ mutate: jest.fn() }),
 }));
 jest.mock('@/modules/deudas/presentation/hooks/useDebtMutations', () => ({
   useDeleteDebt: () => ({ mutate: jest.fn() }),
@@ -94,6 +97,7 @@ beforeAll(async () => {
 beforeEach(() => {
   mockParse.mockReset();
   mockConfirm.mockReset();
+  mockConfirmAction.mockReset();
   reportReachable();
   useAuthStore.setState({ session: { userId: 'ana' } as never });
   useOutboxStore.setState({ entries: [], hydrated: true, sending: false });
@@ -156,5 +160,60 @@ describe('capturing without signal', () => {
     await waitFor(() => expect(useOutboxStore.getState().entries).toEqual([]));
     expect(mockParse).not.toHaveBeenCalled();
     expect(useExpenseSheetStore.getState().result).toBeNull();
+  });
+});
+
+describe('a capture that is not money moving', () => {
+  const action = {
+    id: 'ad-1',
+    entity: 'subscription',
+    action: 'create',
+    targetId: null,
+    title: 'Internet',
+    subtitle: null,
+    rows: [],
+    missing: ['source_id'],
+    status: 'pending',
+    resultId: null,
+    currency: 'COP',
+  };
+
+  it('waits on its card for a yes instead of saving itself', async () => {
+    mockParse.mockResolvedValue({
+      drafts: [],
+      debtDrafts: [],
+      actionDrafts: [action],
+      clarification: null,
+      notice: null,
+    });
+    const { result } = renderHook(() => useQuickCapture());
+
+    act(() => result.current.submitTyped('background', 'recuérdame el internet los 10'));
+
+    await waitFor(() =>
+      expect(useExpenseSheetStore.getState().result).toMatchObject({
+        phase: 'incomplete',
+      }),
+    );
+    expect(mockConfirmAction).not.toHaveBeenCalled();
+    expect(useExpenseSheetStore.getState().items).toMatchObject([
+      { id: 'ad-1', kind: 'action', description: 'Internet', record: null },
+    ]);
+
+    // The card's yes carries what it asked, and the item settles with the answer.
+    mockConfirmAction.mockImplementation((_input, options) =>
+      options.onSuccess({ ...action, status: 'confirmed', missing: [] }),
+    );
+    act(() => result.current.answerAction('ad-1', { source_id: 'acc-1' }));
+
+    expect(mockConfirmAction.mock.calls[0]?.[0]).toEqual({
+      draftId: 'ad-1',
+      overrides: { source_id: 'acc-1' },
+    });
+    expect(useExpenseSheetStore.getState().items[0]).toMatchObject({
+      record: { kind: 'action', draftId: 'ad-1' },
+      actionDraft: { status: 'confirmed' },
+      problem: null,
+    });
   });
 });

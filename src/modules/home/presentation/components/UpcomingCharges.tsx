@@ -110,7 +110,9 @@ export function UpcomingCharges({
                   tabular
                   style={{ marginTop: 2 }}
                 >
-                  {formatMoney(charge.amount)}
+                  {charge.amount === null
+                    ? t('subscriptions.noAmount')
+                    : formatMoney(charge.amount)}
                 </Text>
               </View>
 
@@ -136,7 +138,7 @@ export function UpcomingCharges({
                 </Text>
               </View>
 
-              {pending && chargeId !== null ? (
+              {pending && chargeId !== null && charge.amount !== null ? (
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   <Answer
                     label={t('home.upcoming.confirm')}

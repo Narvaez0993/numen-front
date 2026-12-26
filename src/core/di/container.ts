@@ -13,8 +13,10 @@ import { HttpAccountsRepository } from '@/modules/accounts/infrastructure';
 import type { NoticesSource } from '@/modules/detected/application/ports/NoticesSource';
 import { noticesBridge } from '@/modules/detected/infrastructure';
 import type { AssistantRepository } from '@/modules/assistant/application/ports/AssistantRepository';
+import { ConfirmActionDraftUseCase } from '@/modules/assistant/application/use-cases/ConfirmActionDraftUseCase';
 import { ConfirmDebtDraftUseCase } from '@/modules/assistant/application/use-cases/ConfirmDebtDraftUseCase';
 import { ConfirmDraftUseCase } from '@/modules/assistant/application/use-cases/ConfirmDraftUseCase';
+import { DiscardActionDraftUseCase } from '@/modules/assistant/application/use-cases/DiscardActionDraftUseCase';
 import { DiscardDebtDraftUseCase } from '@/modules/assistant/application/use-cases/DiscardDebtDraftUseCase';
 import { DiscardDraftUseCase } from '@/modules/assistant/application/use-cases/DiscardDraftUseCase';
 import { DismissInsightUseCase } from '@/modules/assistant/application/use-cases/DismissInsightUseCase';
@@ -185,6 +187,12 @@ export const getAssistantUsageUseCase = new GetAssistantUsageUseCase(assistantRe
 export const confirmDraftUseCase = new ConfirmDraftUseCase(assistantRepository);
 export const confirmDebtDraftUseCase = new ConfirmDebtDraftUseCase(assistantRepository);
 export const discardDebtDraftUseCase = new DiscardDebtDraftUseCase(assistantRepository);
+export const confirmActionDraftUseCase = new ConfirmActionDraftUseCase(
+  assistantRepository,
+);
+export const discardActionDraftUseCase = new DiscardActionDraftUseCase(
+  assistantRepository,
+);
 export const parseCaptureUseCase = new ParseCaptureUseCase(assistantRepository);
 export const getAssistantFeedUseCase = new GetAssistantFeedUseCase(assistantRepository);
 export const dismissInsightUseCase = new DismissInsightUseCase(assistantRepository);
@@ -280,6 +288,8 @@ export const container = {
   confirmDraftUseCase,
   confirmDebtDraftUseCase,
   discardDebtDraftUseCase,
+  confirmActionDraftUseCase,
+  discardActionDraftUseCase,
   parseCaptureUseCase,
   getAssistantFeedUseCase,
   dismissInsightUseCase,

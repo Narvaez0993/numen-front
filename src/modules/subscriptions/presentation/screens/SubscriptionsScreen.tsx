@@ -23,6 +23,7 @@ import { amountDigits, formatMoney } from '@/shared/presentation/utils/formatMon
 
 import {
   ChargeAlreadySettledError,
+  ChargeAmountRequiredError,
   InvalidSubscriptionError,
   SubscriptionSourceCurrencyMismatchError,
   type Subscription,
@@ -132,7 +133,9 @@ export function SubscriptionsScreen() {
       failed(
         error instanceof ChargeAlreadySettledError
           ? t('subscriptions.errors.alreadySettled')
-          : t('subscriptions.errors.generic'),
+          : error instanceof ChargeAmountRequiredError
+            ? t('subscriptions.errors.amountRequired')
+            : t('subscriptions.errors.generic'),
       ),
     );
 
@@ -264,7 +267,9 @@ export function SubscriptionsScreen() {
             sourceName={sourceOf}
             today={today}
             busy={confirm.isPending || skip.isPending}
-            onConfirm={(id) => confirm.mutate({ id }, { onError: settleError })}
+            onConfirm={(id, amount) =>
+              confirm.mutate({ id, amount }, { onError: settleError })
+            }
             onSkip={(id) => skip.mutate(id, { onError: settleError })}
           />
         </View>

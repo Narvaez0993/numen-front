@@ -108,7 +108,8 @@ export type MonthSummary = {
 export type UpcomingCharge = {
   subscriptionId: string;
   chargeOn: string;
-  amount: number;
+  /** `null`: a payment whose amount is only known once it is paid. */
+  amount: number | null;
   status: 'pending' | 'scheduled';
   chargeId: string | null;
 };

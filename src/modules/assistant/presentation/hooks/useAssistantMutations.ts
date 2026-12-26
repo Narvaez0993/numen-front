@@ -1,17 +1,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
+  confirmActionDraftUseCase,
   confirmDebtDraftUseCase,
   confirmDraftUseCase,
+  discardActionDraftUseCase,
   discardDebtDraftUseCase,
   discardDraftUseCase,
   parseCaptureUseCase,
   sendChatMessageUseCase,
 } from '@/core/di/container';
+import { LOANS_KEY } from '@/modules/loans/presentation/hooks/useLoans';
+import { REMINDER_SETTINGS_KEY } from '@/modules/notifications/presentation/hooks/useReminderSettings';
 import { invalidateMoneyViews } from '@/shared/presentation/query/moneyViews';
 
 import { ChatLimitReachedError } from '../../domain';
 import type {
+  ActionDraft,
+  ActionDraftOverrides,
   CaptureSource,
   ChatHistory,
   ChatTurn,
@@ -27,6 +33,7 @@ import {
   appendMessages,
   localUserMessage,
   removeMessage,
+  replaceActionDraft,
   replaceDebtDraft,
   replaceDraft,
 } from '../utils/chatCache';
@@ -193,6 +200,59 @@ export function useDiscardDebtDraft() {
     onSuccess: (draft) => {
       queryClient.setQueryData<ChatHistory>(CHAT_HISTORY_KEY, (old) =>
         replaceDebtDraft(old, draft),
+      );
+    },
+  });
+}
+
+/**
+ * An action can touch anything the app has — a category, a payment, a credit,
+ * the reminder settings — and the card does not know which screens show it. So
+ * every view repaints, the same deliberately blunt rule as `invalidateMoneyViews`:
+ * a spare refetch costs nothing next to a screen that still shows the old thing.
+ */
+export function useConfirmActionDraft(today: string) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    ActionDraft,
+    Error,
+    { draftId: string; overrides?: ActionDraftOverrides }
+  >({
+    mutationFn: async ({ draftId, overrides }) => {
+      const result = await confirmActionDraftUseCase.execute(
+        draftId,
+        overrides ?? {},
+        today,
+      );
+      if (!result.ok) {
+        throw result.error;
+      }
+      return result.value;
+    },
+    onSuccess: (draft) => {
+      queryClient.setQueryData<ChatHistory>(CHAT_HISTORY_KEY, (old) =>
+        replaceActionDraft(old, draft),
+      );
+      invalidateMoneyViews(queryClient);
+      void queryClient.invalidateQueries({ queryKey: LOANS_KEY });
+      void queryClient.invalidateQueries({ queryKey: REMINDER_SETTINGS_KEY });
+    },
+  });
+}
+
+export function useDiscardActionDraft() {
+  const queryClient = useQueryClient();
+  return useMutation<ActionDraft, Error, string>({
+    mutationFn: async (draftId) => {
+      const result = await discardActionDraftUseCase.execute(draftId);
+      if (!result.ok) {
+        throw result.error;
+      }
+      return result.value;
+    },
+    onSuccess: (draft) => {
+      queryClient.setQueryData<ChatHistory>(CHAT_HISTORY_KEY, (old) =>
+        replaceActionDraft(old, draft),
       );
     },
   });

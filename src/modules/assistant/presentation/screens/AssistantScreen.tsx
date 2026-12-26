@@ -29,6 +29,8 @@ import { toIsoDate } from '@/shared/presentation/utils/dates';
 
 import { ChatLimitReachedError } from '../../domain';
 import type {
+  ActionDraft,
+  ActionDraftOverrides,
   DebtDraft,
   DebtDraftOverrides,
   DraftOverrides,
@@ -44,13 +46,16 @@ import { TypingIndicator } from '../components/TypingIndicator';
 import { useAssistantUsage } from '../hooks/useAssistantUsage';
 import { useChatDictation } from '../hooks/useChatDictation';
 import {
+  useConfirmActionDraft,
   useConfirmDebtDraft,
   useConfirmDraft,
+  useDiscardActionDraft,
   useDiscardDebtDraft,
   useDiscardDraft,
   useSendMessage,
 } from '../hooks/useAssistantMutations';
 import { useChatHistory } from '../hooks/useChatHistory';
+import { actionErrorMessage } from '../utils/actionDraftView';
 
 const CHIP_KEYS = ['month', 'topSpend', 'upcoming'] as const;
 
@@ -91,6 +96,8 @@ export function AssistantScreen() {
   const discard = useDiscardDraft();
   const confirmDebt = useConfirmDebtDraft(today);
   const discardDebt = useDiscardDebtDraft();
+  const confirmAction = useConfirmActionDraft(today);
+  const discardAction = useDiscardActionDraft();
   const openSheet = useExpenseSheetStore((s) => s.openSheet);
   const name = useAuthStore((s) => s.session?.displayName ?? '');
 
@@ -202,6 +209,36 @@ export function AssistantScreen() {
     },
     [discardDebt, t],
   );
+
+  const onConfirmActionDraft = useCallback(
+    (draft: ActionDraft, overrides?: ActionDraftOverrides) => {
+      confirmAction.mutate(
+        { draftId: draft.id, overrides },
+        {
+          onSuccess: () => setToast(t('assistant.action.saved')),
+          // Refused by a rule — the plan's limit, a name already taken — the
+          // draft is still pending, so the card stays and the toast says why.
+          onError: (error) => setToast(failed(actionErrorMessage(error, t))),
+        },
+      );
+    },
+    [confirmAction, t],
+  );
+
+  const onDiscardActionDraft = useCallback(
+    (draft: ActionDraft) => {
+      discardAction.mutate(draft.id, {
+        onError: () => setToast(failed(t('assistant.errors.discardFailed'))),
+      });
+    },
+    [discardAction, t],
+  );
+
+  const busyActionDraftId = confirmAction.isPending
+    ? (confirmAction.variables?.draftId ?? null)
+    : discardAction.isPending
+      ? (discardAction.variables ?? null)
+      : null;
 
   const busyDebtDraftId = confirmDebt.isPending
     ? (confirmDebt.variables?.draftId ?? null)
@@ -361,6 +398,12 @@ export function AssistantScreen() {
                   onConfirm: onConfirmDebtDraft,
                   onDiscard: onDiscardDebtDraft,
                   busyDraftId: busyDebtDraftId,
+                },
+                actionDraftHandlers: {
+                  today,
+                  onConfirm: onConfirmActionDraft,
+                  onDiscard: onDiscardActionDraft,
+                  busyDraftId: busyActionDraftId,
                 },
               }}
             />

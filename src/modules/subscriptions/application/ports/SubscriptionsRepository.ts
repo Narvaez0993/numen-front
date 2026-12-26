@@ -15,7 +15,8 @@ export interface SubscriptionsRepository {
 
   /** Charges of the caller, optionally filtered by status. */
   listCharges(status?: string): Promise<SubscriptionCharge[]>;
-  /** Registers the expense. `amount` overrides it when the real price differs. */
+  /** Registers the expense. `amount` overrides it when the real price differs,
+   *  and is required when the charge has none of its own. */
   confirmCharge(id: string, amount?: number): Promise<SubscriptionCharge>;
   /** It did not happen: no movement. */
   skipCharge(id: string): Promise<SubscriptionCharge>;

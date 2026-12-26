@@ -10,6 +10,9 @@ import {
 } from '../../domain/types/AgentFeed';
 import type { AssistantRepository } from '../../application/ports/AssistantRepository';
 import type {
+  ActionDraft,
+  ActionDraftOverrides,
+  ActionDraftRow,
   AssistantBlock,
   AssistantUsage,
   CaptureSource,
@@ -24,7 +27,7 @@ import type {
   MovementDraft,
   ParseOutcome,
 } from '../../domain/types/Assistant';
-import { mapApiError } from '../mappers/mapApiError';
+import { mapActionApiError, mapApiError } from '../mappers/mapApiError';
 
 /** A model turn takes seconds, not the client's global 15 s worst case. */
 const CHAT_TIMEOUT_MS = 60_000;
@@ -62,7 +65,22 @@ type BlockResponse =
     }
   | { type: 'navigate'; label: string; route: string }
   | { type: 'draft'; draft: DraftResponse }
-  | { type: 'debt_draft'; debt_draft: DebtDraftResponse };
+  | { type: 'debt_draft'; debt_draft: DebtDraftResponse }
+  | { type: 'action_draft'; action_draft: ActionDraftResponse };
+
+export type ActionDraftResponse = {
+  id: string;
+  entity: string;
+  action: string;
+  target_id: string | null;
+  title: string;
+  subtitle: string | null;
+  rows: ActionDraftRow[];
+  missing: string[];
+  status: MovementDraft['status'];
+  result_id: string | null;
+  currency: string;
+};
 
 type DebtDraftResponse = {
   id: string;
@@ -358,6 +376,7 @@ type FeedResponse = {
 type ParseResponse = {
   drafts: DraftResponse[];
   debt_drafts: DebtDraftResponse[];
+  action_drafts?: ActionDraftResponse[];
   clarification: string | null;
   notice: string | null;
   usage: UsageResponse;
@@ -411,6 +430,7 @@ export class HttpAssistantRepository implements AssistantRepository {
       return {
         drafts: data.drafts.map(toDraft),
         debtDrafts: (data.debt_drafts ?? []).map(toDebtDraft),
+        actionDrafts: (data.action_drafts ?? []).map(toActionDraft),
         clarification: data.clarification,
         notice: data.notice ?? null,
         usage: toUsage(data.usage),
@@ -609,6 +629,35 @@ export class HttpAssistantRepository implements AssistantRepository {
       throw mapApiError(error);
     }
   }
+
+  async confirmActionDraft(
+    draftId: string,
+    overrides: ActionDraftOverrides,
+    today: string,
+  ): Promise<ActionDraft> {
+    try {
+      const { data } = await this.http.post<{ draft: ActionDraftResponse }>(
+        `/assistant/action-drafts/${draftId}/confirm`,
+        Object.keys(overrides).length > 0 ? { overrides } : {},
+        { params: { today } },
+      );
+      return toActionDraft(data.draft);
+    } catch (error) {
+      throw mapActionApiError(error);
+    }
+  }
+
+  async discardActionDraft(draftId: string): Promise<ActionDraft> {
+    try {
+      const { data } = await this.http.post<{ draft: ActionDraftResponse }>(
+        `/assistant/action-drafts/${draftId}/discard`,
+        {},
+      );
+      return toActionDraft(data.draft);
+    } catch (error) {
+      throw mapApiError(error);
+    }
+  }
 }
 
 function toMessage(response: ChatMessageResponse): ChatMessage {
@@ -633,9 +682,32 @@ function toBlock(block: BlockResponse): AssistantBlock {
       return { type: 'draft', draft: toDraft(block.draft) };
     case 'debt_draft':
       return { type: 'debt_draft', debtDraft: toDebtDraft(block.debt_draft) };
+    case 'action_draft':
+      return { type: 'action_draft', actionDraft: toActionDraft(block.action_draft) };
     default:
       return block;
   }
+}
+
+export function toActionDraft(draft: ActionDraftResponse): ActionDraft {
+  return {
+    id: draft.id,
+    entity: draft.entity,
+    action: draft.action,
+    targetId: draft.target_id,
+    title: draft.title ?? '',
+    subtitle: draft.subtitle ?? null,
+    rows: (draft.rows ?? []).map((row) => ({
+      field: row.field,
+      before: row.before ?? null,
+      after: row.after ?? null,
+      format: row.format,
+    })),
+    missing: draft.missing ?? [],
+    status: draft.status,
+    resultId: draft.result_id ?? null,
+    currency: draft.currency,
+  };
 }
 
 function toDebtDraft(draft: DebtDraftResponse): DebtDraft {

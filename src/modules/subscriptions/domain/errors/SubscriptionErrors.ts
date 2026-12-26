@@ -43,6 +43,14 @@ export class ChargeAlreadySettledError extends DomainError {
   }
 }
 
+/** A charge without an amount was confirmed without saying how much it was. */
+export class ChargeAmountRequiredError extends DomainError {
+  readonly code = 'subscriptions.charge_amount_required';
+  constructor() {
+    super('This charge needs an amount to be confirmed');
+  }
+}
+
 /**
  * The source and the home currency disagree. Its own error because it is the one
  * failure no form field can fix — it means the account was stamped in another

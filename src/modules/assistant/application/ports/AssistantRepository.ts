@@ -1,5 +1,7 @@
 import type { AgentFeed, AgentOutput } from '../../domain/types/AgentFeed';
 import type {
+  ActionDraft,
+  ActionDraftOverrides,
   AssistantUsage,
   CaptureSource,
   ChatHistory,
@@ -55,4 +57,12 @@ export interface AssistantRepository {
     today: string,
   ): Promise<ConfirmedDebtDraft>;
   discardDebtDraft(draftId: string): Promise<DebtDraft>;
+  /** Runs the staged action. `overrides` answers what the draft listed as
+   *  `missing`, keyed by field; a refusal leaves the draft pending. */
+  confirmActionDraft(
+    draftId: string,
+    overrides: ActionDraftOverrides,
+    today: string,
+  ): Promise<ActionDraft>;
+  discardActionDraft(draftId: string): Promise<ActionDraft>;
 }
