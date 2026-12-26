@@ -21,14 +21,54 @@ import java.text.Normalizer
 class BankNoticeListenerService : NotificationListenerService() {
   override fun onListenerConnected() {
     connected = true
+    instance = this
+    ReaderHealth.alive(applicationContext)
+    sweepActive()
   }
 
   override fun onListenerDisconnected() {
     connected = false
+    instance = null
+  }
+
+  override fun onDestroy() {
+    connected = false
+    instance = null
+    super.onDestroy()
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
-    val posted = sbn ?: return
+    ReaderHealth.alive(applicationContext)
+    keep(sbn ?: return)
+  }
+
+  override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+    ReaderHealth.alive(applicationContext)
+  }
+
+  /**
+   * Reads what is still on the notification shade, with the same rule as a new
+   * notification: a bank notice that arrived while the reader was gone is
+   * still caught, as long as the person has not cleared it.
+   */
+  private fun sweepActive() {
+    val active: Array<StatusBarNotification>? = try {
+      activeNotifications
+    } catch (_: Exception) {
+      null
+    }
+    if (active == null) return
+    ReaderHealth.alive(applicationContext)
+    for (one in active) {
+      try {
+        keep(one)
+      } catch (_: Exception) {
+      }
+    }
+  }
+
+  /** The one rule for what is written down; everything else is dropped here. */
+  private fun keep(posted: StatusBarNotification) {
     val from = posted.packageName
     if (from == packageName) return
     val isMessages = MESSAGE_APPS.contains(from)
@@ -66,6 +106,14 @@ class BankNoticeListenerService : NotificationListenerService() {
     /** Whether the system is handing notifications to this service right now. */
     @Volatile
     var connected = false
+
+    @Volatile
+    private var instance: BankNoticeListenerService? = null
+
+    /** Looks again at what is on the shade, if the reader is connected. */
+    fun sweep() {
+      instance?.sweepActive()
+    }
 
     // With its sign, or bare with its thousands grouped («54,000.00»).
     private val AMOUNT = Regex("\\$\\s?\\d|(?<![\\d.,*])\\d{1,3}([.,]\\d{3})+")

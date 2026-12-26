@@ -37,10 +37,12 @@ import {
   useLoans,
 } from '@/modules/loans/presentation/hooks/useLoans';
 import { NoticesSheet } from '@/modules/detected/presentation/components/NoticesSheet';
+import { ReaderGapBar } from '@/modules/detected/presentation/components/ReaderGapBar';
 import {
   useDetected,
   useDetectedSync,
 } from '@/modules/detected/presentation/hooks/useDetected';
+import { useKeepAlive } from '@/modules/detected/presentation/hooks/useKeepAlive';
 import { useDetectedStore } from '@/modules/detected/presentation/stores/useDetectedStore';
 import { useDeleteMovement } from '@/modules/movements/presentation/hooks/useMovementMutations';
 import { HomeHeader } from '../components/HomeHeader';
@@ -88,6 +90,7 @@ export function HomeScreen() {
   // Payments the bank announced, and the rest of what the bell has to say.
   useDetectedSync();
   const detected = useDetected();
+  const keepAlive = useKeepAlive();
   const loans = useLoans();
   const seenNotices = useDetectedStore((s) => s.seenNotices);
   const markNoticesSeen = useDetectedStore((s) => s.markNoticesSeen);
@@ -278,11 +281,19 @@ export function HomeScreen() {
           <View style={{ gap: 18 }}>
             <HomeHero
               below={
-                detected.count > 0 ? (
-                  <DetectedBar
-                    count={detected.count}
-                    onPress={() => router.push('/detected')}
-                  />
+                keepAlive.gap || detected.count > 0 ? (
+                  <>
+                    {keepAlive.gap ? (
+                      <ReaderGapBar
+                        onPress={() => router.push('/bank-notices')}
+                        onDismiss={keepAlive.dismissGap}
+                      />
+                    ) : null}
+                    <DetectedBar
+                      count={detected.count}
+                      onPress={() => router.push('/detected')}
+                    />
+                  </>
                 ) : loanIdea ? (
                   <TextLink
                     testID="home-loan-idea"

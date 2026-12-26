@@ -1131,7 +1131,17 @@
       "turnOn": "Activar",
       "next": "Te llevamos a los ajustes del teléfono: activa Deshka y vuelve.",
       "on": "Activado",
-      "turnOff": "Apagar en los ajustes del teléfono"
+      "turnOff": "Apagar en los ajustes del teléfono",
+      "keepAlive": {
+        "title": "Deja que Deshka siga atenta",
+        "sub": "Tu teléfono cierra las apps que no usas, y así Deshka no ve los avisos del banco. Activa su inicio automático.",
+        "open": "Abrir los ajustes",
+        "done": "Ya lo activé"
+      }
+    },
+    "gap": {
+      "bar": "Tu teléfono tuvo cerrada a Deshka. Pudo perderse algún pago.",
+      "dismiss": "Cerrar aviso"
     },
     "defaults": {
       "transfer_out": "Transferencia",
