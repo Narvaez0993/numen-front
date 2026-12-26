@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Aurora, Icon, InkButton, Text } from '@/shared/presentation/components';
 import { useTheme } from '@/shared/presentation/theme';
 
 import { syncDetected } from '../hooks/useDetected';
+import { useKeepAlive } from '../hooks/useKeepAlive';
 import { useNoticeAccessState } from '../hooks/useNoticeAccessState';
 
 /**
@@ -15,11 +16,16 @@ import { useNoticeAccessState } from '../hooks/useNoticeAccessState';
  * Android's own screen for this permission is written to scare, and it should
  * be: it is a wide permission. So the person reads here, in three plain lines,
  * what Deshka does with it and what it leaves alone, and only then goes there.
+ *
+ * On phones that close background apps there is a second step once the reading
+ * is on: letting Deshka start by itself. It is one more line of the same list,
+ * and the button takes its turn at the bottom until the person says it is done.
  */
 export function BankNoticesScreen() {
   const { theme } = useTheme();
   const { t } = useTranslation();
   const access = useNoticeAccessState();
+  const keepAlive = useKeepAlive();
   if (access.granted) syncDetected();
 
   const lines = ['reads', 'ignores', 'asks'] as const;
@@ -53,7 +59,11 @@ export function BankNoticesScreen() {
           </Pressable>
         </View>
 
-        <View style={{ flex: 1, paddingTop: 28 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingTop: 28, paddingBottom: 16 }}
+          showsVerticalScrollIndicator={false}
+        >
           <Text style={{ fontSize: 30, fontWeight: '600', letterSpacing: -0.8 }}>
             {t('detected.setup.title')}
           </Text>
@@ -68,10 +78,41 @@ export function BankNoticesScreen() {
                 </Text>
               </View>
             ))}
+            {keepAlive.step !== 'hidden' ? (
+              <View testID="keep-alive-step" style={{ gap: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: '500' }}>
+                  {t('detected.setup.keepAlive.title')}
+                </Text>
+                <Text color={theme.colors.textSecondary} style={{ fontSize: 14.5 }}>
+                  {t('detected.setup.keepAlive.sub')}
+                </Text>
+              </View>
+            ) : null}
           </View>
-        </View>
+        </ScrollView>
 
-        {access.granted ? (
+        {access.granted && keepAlive.step === 'todo' ? (
+          <>
+            <InkButton
+              label={t('detected.setup.keepAlive.open')}
+              onPress={keepAlive.openSettings}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={keepAlive.confirm}
+              style={({ pressed }) => ({
+                minHeight: 48,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Text color={theme.colors.textSecondary} style={{ fontSize: 14.5 }}>
+                {t('detected.setup.keepAlive.done')}
+              </Text>
+            </Pressable>
+          </>
+        ) : access.granted ? (
           <>
             <View
               style={{

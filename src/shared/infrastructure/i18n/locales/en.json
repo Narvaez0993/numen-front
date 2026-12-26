@@ -1131,7 +1131,17 @@
       "turnOn": "Turn on",
       "next": "We take you to the phone's settings: turn Deshka on and come back.",
       "on": "On",
-      "turnOff": "Turn off in the phone's settings"
+      "turnOff": "Turn off in the phone's settings",
+      "keepAlive": {
+        "title": "Let Deshka keep watching",
+        "sub": "Your phone closes the apps you are not using, and then Deshka can't see your bank's notices. Turn on autostart for it.",
+        "open": "Open settings",
+        "done": "I turned it on"
+      }
+    },
+    "gap": {
+      "bar": "Your phone had Deshka closed. A payment may be missing.",
+      "dismiss": "Close notice"
     },
     "defaults": {
       "transfer_out": "Transfer",

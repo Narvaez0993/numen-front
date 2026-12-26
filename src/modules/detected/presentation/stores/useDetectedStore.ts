@@ -26,7 +26,13 @@ type DetectedState = {
     saved: { name: string; amount: number }[];
     reviewed: number;
   } | null;
+  /** When the person said the phone lets Deshka start by itself; the app cannot read it. */
+  keepAliveConfirmedAt: number | null;
+  /** `endedAt` of the last gap whose Home notice the person closed. */
+  dismissedGapAt: number;
   hydrated: boolean;
+  confirmKeepAlive: (at: number) => void;
+  dismissGap: (endedAt: number) => void;
   markNoticesSeen: (ids: string[]) => void;
   setLastReview: (review: DetectedState['lastReview']) => void;
   add: (payments: WaitingPayment[], seenKeys: string[]) => void;
@@ -43,7 +49,11 @@ export const useDetectedStore = create<DetectedState>()(
       seen: [],
       seenNotices: [],
       lastReview: null,
+      keepAliveConfirmedAt: null,
+      dismissedGapAt: 0,
       hydrated: false,
+      confirmKeepAlive: (keepAliveConfirmedAt) => set({ keepAliveConfirmedAt }),
+      dismissGap: (dismissedGapAt) => set({ dismissedGapAt }),
       markNoticesSeen: (ids) =>
         set((state) => ({
           seenNotices: [
@@ -81,6 +91,8 @@ export const useDetectedStore = create<DetectedState>()(
         waiting: state.waiting,
         seen: state.seen,
         seenNotices: state.seenNotices,
+        keepAliveConfirmedAt: state.keepAliveConfirmedAt,
+        dismissedGapAt: state.dismissedGapAt,
       }),
       onRehydrateStorage: () => (state) => {
         const oldest = Date.now() - MAX_AGE;
